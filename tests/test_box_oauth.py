@@ -1,0 +1,78 @@
+"""Mocked HTTPS only. No Box account is contacted by these tests."""
+
+import json
+import unittest
+from unittest.mock import Mock, patch
+from urllib.parse import parse_qs, urlsplit
+
+from fornivo.box_oauth import API, Login, PersonalBox, request
+from fornivo.scope import Blocked
+
+
+class OAuthTests(unittest.TestCase):
+    def setUp(self):
+        self.login = Login("client", "private", "http://127.0.0.1:8765/box/callback")
+        url = self.login.start("browser")
+        args = parse_qs(urlsplit(url).query)
+        self.assertEqual(args["scope"], ["root_readonly"])
+        self.assertNotIn("private", url)
+        self.query = "code=once&state=" + args["state"][0]
+
+    @patch("fornivo.box_oauth.request")
+    def test_mock_login_is_single_use_and_browser_bound(self, send):
+        for browser, query in (
+            ("other", self.query),
+            ("browser", self.query + "x"),
+            ("browser", self.query + "&state=more"),
+        ):
+            with self.assertRaises(Blocked):
+                self.login.complete(browser, query)
+        send.assert_not_called()
+        send.side_effect = [
+            b'{"access_token":"test","token_type":"bearer","expires_in":3600}',
+            b'{"id":"123"}',
+        ]
+        reader = self.login.complete("browser", self.query)
+        self.assertEqual(reader.account, "123")
+        with self.assertRaises(Blocked):
+            self.login.complete("browser", self.query)
+
+    @patch("fornivo.box_oauth.request")
+    def test_mock_box_pagination_and_pin(self, send):
+        item = {
+            "type": "file",
+            "id": "6",
+            "file_version": {"id": "8"},
+            "name": "One.xlsx",
+            "parent": {"id": "0"},
+        }
+        send.side_effect = [
+            b'{"id":"12"}',
+            json.dumps({"entries": [item], "next_marker": "a&b"}),
+            json.dumps(item),
+            b"data",
+        ]
+        reader = PersonalBox("test", 300)
+        page = reader.page("0", "x&y")
+        self.assertIn("marker=x%26y", send.call_args.args[1])
+        self.assertEqual(page.items[0], reader.metadata("6"))
+        self.assertEqual(reader.download("6", "8", 4), b"data")
+        self.assertEqual(send.call_args.args[1], "/2.0/files/6/content?version=8")
+
+    @patch("fornivo.box_oauth.http.client.HTTPSConnection")
+    def test_mock_redirect_never_forwards_authorization(self, connection):
+        first, second = Mock(), Mock()
+        connection.side_effect = [first, first, second]
+        res = first.getresponse.return_value
+        res.status = 302
+        res.getheader.side_effect = [
+            "https://dl.boxcloud.com.other.invalid/d/1",
+            "https://dl.boxcloud.com/d/1",
+        ]
+        second.getresponse.return_value.status = 200
+        second.getresponse.return_value.read.return_value = b"x"
+        path = "/2.0/files/1/content?version=2"
+        with self.assertRaises(Blocked):
+            request(API, path, 10, token="test")
+        self.assertEqual(request(API, path, 10, token="test"), b"x")
+        self.assertEqual(second.request.call_args.args[-1], {})
