@@ -23,6 +23,8 @@ REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 SHEET = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml."
 TYPES = "[Content_Types].xml"
+RELS_TYPE = "application/vnd.openxmlformats-package.relationships+xml"
+CORE_REL = PACKAGE + "/relationships/metadata/core-properties"
 
 
 def _parts(data: bytes) -> dict[str, Element]:
@@ -102,7 +104,9 @@ class Parts:
         ns = f"{{{PACKAGE}/content-types}}"
         require(types.tag == ns + "Types", "Invalid content types")
         defaults = {
-            "rels": "application/vnd.openxmlformats-package.relationships+xml",
+            "rels": RELS_TYPE,
+            "png": "image/png",
+            "jpeg": "image/jpeg",
             "xml": "application/xml",
         }
         for item in types:
@@ -121,8 +125,14 @@ class Parts:
                     and name[1:] not in self.types,
                     "Invalid type override",
                 )
-                self.types[portable(name[1:])] = content
-        require(not defaults, "Missing default types")
+                path = name[1:]
+                if path.endswith(".rels"):
+                    require(
+                        content == RELS_TYPE and path in self.remaining,
+                        "Invalid relationship override",
+                    )
+                self.types[path if path == "_rels/.rels" else portable(path)] = content
+        require(not {"rels", "xml"}.intersection(defaults), "Missing default types")
 
     def take(self, path: str, kind: str | None = None) -> Element:
         require(path in self.remaining, "Missing or multiply referenced workbook part")
@@ -137,19 +147,22 @@ class Parts:
         location = PurePosixPath(owner)
         part = str(location.parent / "_rels" / (location.name + ".rels"))
         root = self.take(part)
+        self.types.pop(part, None)
         ns = f"{{{PACKAGE}/relationships}}"
         require(root.tag == ns + "Relationships", "Invalid relationship document")
         result = {}
         for edge in root:
             rid = edge.get("Id")
-            kind = edge.get("Type", "").removeprefix(REL + "/")
+            uri = edge.get("Type", "")
+            kind = "core-properties" if uri == CORE_REL else uri.removeprefix(REL + "/")
             require(
                 edge.tag == ns + "Relationship"
                 and not len(edge)
                 and bool(rid)
                 and rid not in result
                 and kind in allowed
-                and edge.get("Type") == REL + "/" + kind,
+                and uri
+                == (CORE_REL if kind == "core-properties" else REL + "/" + kind),
                 "Unsupported or duplicate relationship",
             )
             external = kind == "externalLinkPath"

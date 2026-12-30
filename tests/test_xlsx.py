@@ -69,6 +69,26 @@ class ReaderTest(unittest.TestCase):
             with self.subTest(change=new), self.assertRaises(Blocked):
                 inspect(rewrite(self.report, {old: new}))
 
+    def test_ignores_only_known_unused_defaults_and_matching_relationship_types(self):
+        rels = "application/vnd.openxmlformats-package.relationships+xml"
+        additions = (
+            '<Default Extension="png" ContentType="image/png"/>'
+            '<Default Extension="jpeg" ContentType="image/jpeg"/>'
+            f'<Override PartName="/_rels/.rels" ContentType="{rels}"/>'
+        )
+        styled = rewrite(self.report, {"</Types>": additions + "</Types>"})
+        self.assertEqual(inspect(styled), inspect(self.report))
+        for change in (
+            {"image/png": "image/other"},
+            {"image/jpeg": "text/plain"},
+            {additions: additions * 2},
+            {additions: additions.replace(rels, "text/xml")},
+        ):
+            with self.subTest(change=change), self.assertRaises(Blocked):
+                inspect(rewrite(styled, change))
+        with self.assertRaises(Blocked):
+            inspect(rewrite(styled, {}, {"xl/media/img.png": b"test"}))
+
     def test_bad_archives_and_unlisted_parts(self):
         for data in (
             b"<html/>",
