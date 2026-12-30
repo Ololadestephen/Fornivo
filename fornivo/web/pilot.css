@@ -58,6 +58,7 @@ h1 {
 }
 .jump {
   display: flex;
+  width: fit-content;
   margin: var(--md) auto 0;
   font-size: var(--small);
 }

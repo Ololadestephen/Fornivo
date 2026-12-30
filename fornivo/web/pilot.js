@@ -80,7 +80,7 @@ function upload(target = "") {
  ${button("choose", target ? "Choose source" : "Choose files")}
  <p>${target ? "Or drop the source file here" : "Or drop a linked XLSX pair, a ZIP of the pair, or one CSV or TSV"}</p>
  <p class="fine">Up to 2 MiB per file or 4 MiB per ZIP. Use non-sensitive files only.</p></div>
- ${target ? restart : button("example", "Try a sample workbook", "cell", "jump")}`,
+ ${target ? restart : `<a class="jump" id="example" href="/demo">${icon("cell")}Judge demo</a>`}`,
   );
   const picker = $("#picker"),
     drop = $(".drop");
@@ -96,7 +96,6 @@ function upload(target = "") {
     drop.classList.remove("over");
     choose([...e.dataTransfer.files]);
   };
-  if (!target) $("#example").onclick = trySample;
   function choose(selected) {
     picker.value = "";
     if (selected.length)

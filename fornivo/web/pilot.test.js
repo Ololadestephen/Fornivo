@@ -60,7 +60,11 @@ test(
     assert.equal(page.url(), origin + "/workspace");
     assert.equal(await page.locator("#choose svg, #steps i").count(), 0);
     await page.locator(".brand").click();
-    await home.getByText("Try a sample").click();
+    await home.getByText("Judge demo").click();
+    assert.equal(page.url(), origin + "/demo");
+    await page.waitForSelector("#quiz");
+    assert.deepEqual(dispatched, []);
+    await page.getByText("Review the sample").click();
     await page.waitForSelector("#verify");
     assert.equal(await page.locator("#restart svg").count(), 0);
     assert.equal(page.url(), origin + "/workspace");
@@ -80,8 +84,11 @@ test(
     for (const excel of process.env.FORNIVO_CALC_TEST === "1"
       ? [false, true]
       : [false]) {
-      if (excel) await page.click("#example");
-      else await pick("a,b\n1,2");
+      if (excel) {
+        await page.click("#example");
+        await page.waitForSelector("#quiz");
+        await page.getByText("Review the sample").click();
+      } else await pick("a,b\n1,2");
       await page.waitForSelector("#verify");
       assert.ok(await page.isDisabled("#verify"));
       await page.check("#approve");

@@ -65,7 +65,9 @@ class PilotTests(unittest.TestCase):
         home = pages["/"][1]
         self.assertIn(b"Visitors share 25 verification attempts", home)
         self.assertIn(b"https://example.org/preview.png", home)
-        self.assertIn(b'href="/workspace?sample=1"', home)
+        self.assertIn(b'href="/demo"', home)
+        self.assertIn(b'href="/workspace?sample=1"', pages["/demo"][1])
+        self.assertEqual(pages["/demo"], pages["/demo/"])
         self.assertNotIn(b"{{", home)
         self.assertNotIn(b"/pilot.js", home)
         self.assertIn(b"/pilot.js", pages["/workspace"][1])
