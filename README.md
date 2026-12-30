@@ -2,6 +2,25 @@
 
 Fornivo is an experiment in checking whether a linked workbook can be handed to a recipient who has no access to the sender's account.
 
+## Open the local workspace
+
+With the private run evidence available, use Python 3.11+ and the dependency in `requirements.txt`. From the repository root, run
+
+```sh
+python3 -m fornivo.workspace
+```
+
+Open [Fornivo on this computer](http://127.0.0.1:8765/). The server listens only on loopback. Stop it with Ctrl+C. No Fly sessions, Box requests or uploads are involved.
+
+- **Workspace** opens the latest recorded synthetic release. Select a workbook to inspect the path, linked cell, source value and file hash. The report name opens the release selector.
+- **Verification checks** explains the five recorded controls. **Recheck evidence** validates the saved receipts and compares both workbooks with the local snapshot. A current badge applies only to this snapshot.
+- **Release history** shows what changed between the two pinned versions. An older receipt stays with its original versions. Missing, mismatched or unavailable inputs block export.
+- **Review export** requires consent to both entire files and the refresh instructions. The downloaded ZIP matches the recorded archive. Save the recipient instructions separately to preserve those exact bytes. The app keeps a local copy and decision log in the private configuration directory under `exports/`. Downloading the redacted JSON receipt alone never authorizes export.
+
+The workspace expects the two saved synthetic releases. The configuration and evidence are deliberately excluded from Git. Use `--config PATH` or the default `.evidence/m3/workspace.json`. The JSON object takes a display `name`, paths named `run` (M2 directory), `origin` (Gate 0 directory), `history` (M1 SQLite file) and `snapshot` (Box metadata and workbook copies). Supply independently trusted `index_sha256`, `ledger_sha256` and `history_sha256` for the M2 index, M2 database and M1 database respectively. Relative paths resolve from the working directory. Keep this file and the private evidence under your control. A checkout without these files can still run the offline sample below.
+
+The optional browser test uses Node, Playwright and local Chromium. Set `CHROME_PATH` for a custom executable and `FORNIVO_TEST_CONFIG` for a different configuration. Run `node --test fornivo/web/app.test.js` with Playwright on the Node module path. The test uses a temporary snapshot and export ledger and skips when private evidence is absent.
+
 ## Review a release offline
 
 Use Python 3.11+ on macOS or Linux with the dependency in `requirements.txt`. The CLI works on a private local snapshot. It makes no Box or Fly requests.
