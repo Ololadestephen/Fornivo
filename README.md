@@ -28,13 +28,38 @@ python3 -m fornivo "$demo" --history --ledger "$demo/history.sqlite"
 | Currentness against the selected snapshot | `CURRENT` for matching pins, `OUTDATED` for changed inputs, `BLOCKED` for missing inputs, `UNKNOWN` when comparison fails |
 | Recipient readiness for the archived versions | `UNVERIFIED`, `BLOCKED`, `REFRESH REQUIRED` or `VERIFIED ON TESTED ENGINE` |
 
-A previous receipt stays with its version. Changed or unavailable inputs invalidate approval. Review a new release for changed files. A snapshot can only establish what was present when captured. New independent engine observations and current Box checks require the live controller. The M2 transport rehearsal is mock-only and cannot authorize export.
+A previous receipt stays with its version. Changed or unavailable inputs invalidate approval. Review a new release for changed files. A snapshot can only establish what was present when captured. New independent engine observations and current Box checks require the live controller. The transport rehearsal in `fornivo.controller` is mock-only and cannot authorize export. The separate live test uses the restricted Box controller and the local Fly CLI broker described below.
 
 ### Snapshot and supported workbooks
 
 A snapshot contains `box.json` and workbook copies at their exact relative paths. The JSON object has a numeric-string `root` folder ID and an `items` array. Each entry has `kind` (`file` or `folder`), `name`, `id` and `parent`. A file also needs a numeric-string `version` ID, string `etag`, integer byte `size` and hexadecimal `sha1`. The private manifest adds computed SHA-256 digests. Keep the snapshot, evidence and SQLite ledger private. The ledger stores workbook bytes, pins, decisions and receipts locally, without encryption. Its default path is `.evidence/releases.sqlite`.
 
 The resolver follows workbook relationships to one direct relative XLSX source in the same folder or a child folder. The supported subset uses visible numeric sheets and a direct external A1 cell reference with at most one arithmetic operation against a numeric literal. Each workbook is limited to 8 MiB with at most 128 parts. Extra features such as styling parts, macros, connections, additional linked books or unsupported formulas block review. The historical Gate 0 importer supports one checked formula cell. It makes no claim about Excel or other engines.
+
+## Live verification of the synthetic pair
+
+The M2 run used a controller with the approved Box connection and five serial Sprites 2 forks of a separate, credential-free checkpoint. The controller fetched the pinned rate-4 originals and built the ZIP. The rate-3 checks used the exact earlier archive. A local operator started the broker and prepared the template. The broker handled worker dispatch, isolated input transfer, receipt collection and retirement. The controller reopened the release, checked Box again and attached the evidence to its private ledger. No public service is required.
+
+| Independent control | Saved | Display without updates | Explicit Calc refresh |
+| --- | ---: | ---: | ---: |
+| Source omitted | 20 | 20 | Blocked |
+| Preserved rate 3 | 20 | 20 | 30 |
+| Current rate 4 at check time | 20 | 20 | 40 |
+| Offline replay of the same rate-3 ZIP | 20 | 20 | 30 |
+| Separate fresh control | 30 | 30 | 30 |
+
+These are synthetic observations of one formula on LibreOffice Calc 26.2.7.3. The report remained unchanged and requires refresh. The fresh control was generated for testing only. The live verifier accepts only the exact approved synthetic bytes. The offline dependency reader supports a wider set of filenames and cell positions.
+
+### Recheck a saved run offline
+
+With trusted private copies of the M2 run directory and original Gate 0 directory, provide separately retained SHA-256 digests for the M2 index and controller database. Keep the original run directory name. The command checks the control receipts, inputs, worker identities, isolation and cleanup, then opens a scratch copy of the ledger. It never requests credentials or contacts Fly or Box.
+
+```sh
+python3 -m fornivo.audit "$M2_DIR" "$GATE0_DIR" \
+  --index-sha256 "$INDEX_SHA256" --ledger-sha256 "$LEDGER_SHA256"
+```
+
+The result describes the original check time. Recheck the live inputs before any new export decision. Keep the database and receipts private because they contain whole workbooks and account-specific identifiers.
 
 ## Local Gate 0
 
