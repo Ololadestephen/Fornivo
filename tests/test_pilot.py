@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from fornivo.pilot import Pilot, Tickets
-from fornivo.public import assets, pilot_tickets
+from fornivo.public import Web, assets, pilot_tickets
 from fornivo.release import Readiness, canonical, digest
 from fornivo.scope import Blocked
 from fornivo.tables import check_table
@@ -93,6 +93,22 @@ class PilotTests(unittest.TestCase):
             self.assertNotIn(sensitive, self.path.read_bytes())
         with self.assertRaises(Blocked):
             Tickets(self.path, 1, 4102444800).issue("another", "review")
+
+    def test_maintenance_preserves_approval_and_attempt(self):
+        pause = self.path.with_name("pause")
+        pause.touch()
+        api = Web("https://example.org", self.api, pause)
+        env = {
+            "HTTP_ORIGIN": api.origin,
+            "PATH_INFO": "/api/verify",
+            "HTTP_X_FILES": canonical(self.args[0]).decode(),
+            "HTTP_X_APPROVE": "verify",
+            "HTTP_X_TICKET": self.review["ticket"],
+        }
+        with self.assertRaisesRegex(Blocked, "paused"):
+            api.process(env, self.args[1])
+        pause.unlink()
+        self.assertIn("delivery", api.process(env, self.args[1]))
 
     def test_expiry_change_and_consent(self):
         token = self.review["ticket"]

@@ -11,7 +11,7 @@ from urllib.parse import quote, unquote
 from fornivo.http_service import Service, serve
 from fornivo.pilot import Pilot, Tickets
 from fornivo.release import digest
-from fornivo.scope import require
+from fornivo.scope import Blocked, require
 from fornivo.uploads import resolve
 from gate0.fixture import package
 
@@ -38,6 +38,8 @@ ASSETS = {
     "type/source-sans-LICENSE.txt": "text/plain",
     "pilot.css": "text/css",
     "pilot.js": "text/javascript",
+    "box-save.js": "text/javascript",
+    "box-save.css": "text/css",
     "shared.js": "text/javascript",
     "mark.svg": "image/svg+xml",
     "inspection.svg": "image/svg+xml",
@@ -118,11 +120,15 @@ class Workers:
 class Web:
     routes = ("/api/review", "/api/verify", "/api/download")
 
-    def __init__(self, origin: str, pilot: Pilot):
-        self.origin, self.pilot = origin, pilot
+    def __init__(self, origin: str, pilot: Pilot, pause: Path | None = None):
+        self.origin, self.pilot, self.pause = origin, pilot, pause
 
     def process(self, env: dict[str, str], data: bytes) -> dict[str, object] | bytes:
         require(env.get("HTTP_ORIGIN") == self.origin, "Open the original workspace.")
+        if env["PATH_INFO"] == "/api/verify" and self.pause and self.pause.exists():
+            raise Blocked(
+                "Verification is paused for maintenance. Try again shortly. No attempt was used."
+            )
         header = env["HTTP_X_FILES"]
         require(len(header) <= MAX_METADATA, "Upload names too long.")
         entries = json.loads(unquote(header, errors="strict"))
@@ -145,4 +151,6 @@ if __name__ == "__main__":
     origin, missing, replay, bridge, deadline = sys.argv[1:]
     tickets = pilot_tickets(Path("usage.sqlite"), int(deadline))
     pilot = Pilot(tickets, Workers(missing, replay), bridge)
-    serve(application(Web(origin, pilot)), 8080)
+    serve(
+        application(Web(origin, pilot, Path("/opt/fornivo/.verification-paused"))), 8080
+    )

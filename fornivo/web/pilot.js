@@ -1,3 +1,4 @@
+import { boxSave, sha256 } from "./box-save.js";
 import { $, esc, icon, main } from "./shared.js";
 
 const stage = $("#stage");
@@ -183,8 +184,8 @@ async function review(selected, sample) {
         ? "Checking the original table and its ZIP copy…"
         : "Checking the missing source and replaying the ZIP in Calc. Allow about a minute…",
       async () => {
-        const { receipt } = await send("verify", "verify");
-        results(receipt);
+        const { receipt, delivery } = await send("verify", "verify");
+        results(receipt, delivery);
       },
     ),
   );
@@ -194,6 +195,7 @@ function enable(selector, fn) {
   btn.disabled = true;
   $("#approve").onchange = (e) => {
     btn.disabled = !e.target.checked;
+    if ($("#to-box")) $("#to-box").disabled = btn.disabled;
   };
   btn.onclick = fn;
 }
@@ -241,7 +243,7 @@ function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
-function results(receipt) {
+function results(receipt, delivery) {
   const { selection: s, result: r } = receipt;
   const refresh = r.readiness === "REFRESH REQUIRED";
   show(
@@ -250,7 +252,7 @@ function results(receipt) {
  <p class="${refresh ? "alert" : "success"}">${advice(s, r, refresh)}</p>
  ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}${observations(s, r)}${list(s)}
  ${consent("I approve export of the whole original files." + (refresh ? " I understand that recipients must refresh links." : ""))}
- <div class="actions">${button("download", "Download ZIP")}${button("receipt", "Save receipt", "receipt", "btn")}${restart}</div>`,
+ <div class="actions">${button("download", "Download ZIP")}<button type="button" id="to-box" class="btn" disabled>Save to Box</button>${button("receipt", "Save receipt", "receipt", "btn")}${restart}</div>`,
   );
   $("#receipt").onclick = () =>
     save(
@@ -259,22 +261,18 @@ function results(receipt) {
       }),
       "Fornivo-receipt.json",
     );
+  async function approvedZip() {
+    if (!$("#approve").checked)
+      throw new Error("Approve the whole files first.");
+    const blob = await send("download", refresh ? "export-refresh" : "export");
+    if ((await sha256(blob)) !== s.archive)
+      throw new Error("ZIP mismatch. Start a new review.");
+    return blob;
+  }
+  $("#to-box").onclick = () => boxSave(delivery, s.archive, approvedZip);
   enable("#download", () =>
     task("Checking the ZIP against the receipt…", async () => {
-      const blob = await send(
-        "download",
-        refresh ? "export-refresh" : "export",
-      );
-      const hash = await crypto.subtle.digest(
-        "SHA-256",
-        await blob.arrayBuffer(),
-      );
-      if (
-        Array.from(new Uint8Array(hash), (b) =>
-          b.toString(16).padStart(2, "0"),
-        ).join("") !== s.archive
-      )
-        throw new Error("ZIP mismatch. Start a new review.");
+      const blob = await approvedZip();
       save(blob, refresh ? "Fornivo-refresh-required.zip" : "Fornivo.zip");
     }),
   );

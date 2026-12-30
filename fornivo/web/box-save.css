@@ -1,0 +1,79 @@
+dialog.save-box {
+  font: inherit;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(32rem, calc(100% - 2rem));
+  max-height: 90dvh;
+  height: fit-content;
+  overflow-y: auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  background: white;
+  border: 1px solid #c6c8dc;
+  color: #18192d;
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+dialog.save-box[open] {
+  display: block;
+}
+.save-box::backdrop {
+  background: rgb(20 20 48 / 38%);
+}
+.save-box [hidden] {
+  display: none;
+}
+.save-box h2 {
+  font-size: 2rem;
+}
+.save-box p,
+.save-box ul,
+.save-box .actions {
+  margin-block: 1rem;
+}
+.save-box ul {
+  padding-inline-start: 1.25rem;
+}
+.save-box pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+}
+.save-box summary,
+.save-box .links button {
+  color: #3b219e;
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+.save-box .links button {
+  margin: 0;
+  font-size: 1rem;
+  text-decoration: underline;
+}
+.save-box .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.save-box [role="status"]:not(:empty),
+.save-box .destination:not(:empty) {
+  background: #efeffc;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+}
+.save-box p:empty {
+  display: none;
+}
+.save-box .manual {
+  border-top: 1px solid #c6c8dc;
+}
+.save-box .manual summary {
+  font-size: 1rem;
+}
+.save-box .actions .btn {
+  min-height: 44px;
+}
