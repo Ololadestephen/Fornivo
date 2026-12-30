@@ -203,6 +203,25 @@ figure:has(label:last-child input:checked) .last {
   border-top: 1px solid var(--rule);
   font-size: var(--small);
 }
+.delivery {
+  grid-template-columns: 44% 48%;
+  border-bottom: 1px solid var(--rule);
+}
+.package {
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
+  color: var(--ink);
+}
+.delivery .jump {
+  color: var(--deep);
+  margin-top: var(--md);
+  text-decoration: underline;
+  text-underline-offset: var(--hair);
+}
+.delivery .note {
+  margin-top: var(--hair);
+}
 .guide,
 .questions .split {
   align-items: start;
@@ -274,6 +293,11 @@ footer.top {
   .drawing {
     width: min(90%, 24rem);
     justify-self: center;
+  }
+  .package {
+    grid-row: auto;
+    justify-self: center;
+    max-width: 24rem;
   }
   header nav {
     display: none;

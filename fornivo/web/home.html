@@ -13,7 +13,7 @@
     />
     <meta
       property="og:description"
-      content="Compare the numbers in a linked spreadsheet before and after refreshing. Download the original files in a verified ZIP."
+      content="Compare a spreadsheet before and after refreshing. Download the verified ZIP or save it directly to Box with a receipt and recipient instructions."
     />
     <meta property="og:image" content="{{origin}}/preview.png" />
     <meta property="og:image:width" content="1200" />
@@ -26,7 +26,7 @@
     <meta name="theme-color" content="#fafbff" />
     <meta
       name="description"
-      content="Check what a linked spreadsheet shows on opening and after a refresh. Verify CSV and TSV structure and download the unchanged files in a ZIP."
+      content="Check linked XLSX files or verify CSV and TSV structure. Download the originals in a verified ZIP or save the release directly to Box."
     />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <link
@@ -53,6 +53,7 @@
       >
       <nav aria-label="On this page">
         <a href="#example">Example</a>
+        <a href="#save">Save to Box</a>
         <a href="#how">How it works</a>
         <a href="#questions">FAQ</a>
       </nav>
@@ -67,8 +68,8 @@
           </h1>
           <p>
             See what your linked spreadsheet shows when it opens and what
-            changes after a refresh. Share the original files together in a
-            verified ZIP.
+            changes after a refresh. Download the verified ZIP or save it
+            directly to Box.
           </p>
           <div class="actions">
             <a class="btn primary" href="/workspace">Verify your files</a>
@@ -85,7 +86,7 @@
             >
           </div>
           <p class="note">
-            No account needed. Supports linked XLSX, CSV and TSV.
+            Check linked XLSX, CSV and TSV files without an account.
           </p>
         </div>
         <img
@@ -146,6 +147,78 @@
           </figure>
         </div>
       </section>
+      <section
+        class="shell split delivery"
+        id="save"
+        aria-labelledby="box-title"
+      >
+        <div>
+          <h2 id="box-title">Save to Box</h2>
+          <p>
+            Keep the verified ZIP, receipt and recipient instructions together.
+            Sign in to Box, choose where to save and confirm the three files.
+            Fornivo creates a new private folder and leaves your originals
+            untouched.
+          </p>
+          <a class="jump" href="/demo#box">Inspect the recorded Box save</a>
+          <p class="note">
+            Try the demo without signing in or using an attempt.
+          </p>
+        </div>
+        <svg class="package" viewBox="0 0 500 340" aria-hidden="true">
+          <defs>
+            <pattern
+              id="shade"
+              width="5"
+              height="5"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(38)"
+            >
+              <path d="M0 0v5" stroke-width="2.4" />
+            </pattern>
+            <pattern
+              id="tint"
+              width="6"
+              height="6"
+              patternUnits="userSpaceOnUse"
+            >
+              <path d="M1 1h.1m3 3h.1" stroke="#5443a9" stroke-width="1.6" />
+            </pattern>
+          </defs>
+          <g transform="rotate(-5 250 180)" stroke-width="2.5">
+            <path d="M61 88H194L211 109H419V289H61Z" fill="#aa9bf9" />
+            <path d="M78 99H151" stroke-width="4" />
+            <g transform="rotate(-7 190 174)">
+              <path d="M103 61H236L268 93V237H103Z" fill="white" />
+              <path d="M236 61V93H268" fill="#e0dcff" />
+              <path d="M123 84H193M123 98H163" stroke-width="4" />
+              <path
+                d="M123 117H247V187H123ZM123 140H247M123 163H247M165 117V187M206 117V187"
+              />
+            </g>
+            <g transform="rotate(12 326 167)">
+              <path d="M236 47H361L394 80V241H236Z" fill="white" />
+              <path d="M361 47V80H394" fill="#e0dcff" />
+              <path d="M259 73H315M259 87H292" stroke-width="4" />
+              <path d="M260 109H370M260 121H351M260 133H370M260 145H324" />
+            </g>
+            <path d="M81 161H457L422 296H58Z" fill="url(#shade)" />
+            <path d="M74 153H450L415 288H51Z" fill="#d7d2ff" />
+            <path d="M82 160H440L409 281H60Z" fill="url(#tint)" stroke="none" />
+            <path d="M74 153H202L215 170H445" fill="none" />
+            <g transform="translate(106 192)">
+              <rect width="158" height="60" rx="4" fill="white" />
+              <path d="M19 20H126M19 32H92M19 44H65" stroke-width="3.5" />
+            </g>
+            <g transform="translate(382 225) rotate(15)">
+              <circle cx="5" cy="5" r="45" fill="#18192d" />
+              <circle r="45" fill="#e1f7ed" />
+              <circle r="37" fill="none" stroke-dasharray="2 5" />
+              <path d="M-18 0L-5 13L19 -13" fill="none" stroke-width="6" />
+            </g>
+          </g>
+        </svg>
+      </section>
       <section id="how" class="shell split guide" aria-labelledby="method">
         <div>
           <h2 id="method">How it works</h2>
@@ -172,10 +245,10 @@
             </p>
           </li>
           <li>
-            <h3>Download the originals</h3>
+            <h3>Download or save to Box</h3>
             <p>
-              Approve the full files for export. Save the ZIP and its separate
-              receipt. If the report needs a refresh, tell recipients to extract
+              Approve the full files for export. Choose Download ZIP or Save to
+              Box. If the report needs a refresh, tell recipients to extract
               both files together and update the links.
             </p>
           </li>
@@ -232,10 +305,15 @@
             <details>
               <summary>Do I need Box?</summary>
               <p>
-                No. You can upload, verify and download without an account.
-                After verification, Save to Box offers optional ways to keep the
-                ZIP, receipt and recipient instructions together. The two
-                verification workers have no Box access.
+                No. You can upload, verify and download without an account. If
+                you choose Save to Box, sign in with your existing Box account.
+                You don’t need Box Drive or a developer account. Saving uses no
+                additional verification attempt.
+              </p>
+              <p>
+                Box requests read and write access. Fornivo uses it for one
+                save, checks the uploaded files and requests disconnection. The
+                two verification workers have no Box access.
               </p>
             </details>
             <details>

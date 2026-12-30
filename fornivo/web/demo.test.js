@@ -27,6 +27,19 @@ test(
       }
       return route.continue();
     });
+    await page.goto(origin);
+    await page.click('nav a[href="#save"]');
+    await page.click('#save a[href="/demo#box"]');
+    await page.waitForSelector("#compare");
+    assert.equal(page.url(), origin + "/demo#box");
+    await page.getByRole("heading", { name: "Save to Box" }).waitFor();
+    assert.ok(
+      await page
+        .locator("#box-title")
+        .evaluate(
+          (element) => element.getBoundingClientRect().bottom < innerHeight,
+        ),
+    );
     await page.goto(origin + "/demo");
     await page.waitForSelector("#quiz");
     const summary = await (
