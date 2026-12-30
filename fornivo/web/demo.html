@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#fafbff" />
     <meta
       name="description"
-      content="Predict what a linked spreadsheet will show. Compare five recorded checks from independent Fly Sprites."
+      content="Predict what a linked spreadsheet will show, then compare the sample ZIP with the recorded Save to Box receipt."
     />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <link
@@ -34,6 +34,7 @@
         Can you predict what the recipient will see? Explore five recorded
         checks on synthetic files. This demo uses no verification attempts.
       </p>
+      <a class="jump box-link" href="#box">Explore Save to Box</a>
       <details id="method">
         <summary>How Fornivo used Box and Fly Sprites</summary>
         <p>
@@ -49,14 +50,15 @@
         </p>
         <dl id="proof"></dl>
         <p>
-          In a later check, a private controller saved the rate 4 ZIP, receipt
-          and instructions to a new Box folder. It downloaded each saved version
-          and compared the bytes. Both original workbooks stayed unchanged.
-          Recipients still need to refresh links.
+          In a separate connector check, a private controller saved the rate 4
+          ZIP, receipt and instructions to a new Box folder. It downloaded each
+          saved version and compared the bytes. Both original workbooks stayed
+          unchanged. Recipients still need to refresh links.
         </p>
         <p>
-          The public verification workers have no Box access. After a fresh
-          check you can choose Save to Box or download the ZIP directly.
+          The direct Save to Box test used Box sign-in instead. Fornivo checked
+          the new file versions, sizes and SHA-1 checksums Box returned for the
+          same three files. The verification workers had no Box access.
         </p>
         <a class="jump" href="/demo.json" download="Fornivo-recorded-demo.json"
           >Save the recorded evidence</a
@@ -128,6 +130,9 @@
                   View summary
                 </button>
                 <button class="jump" id="reset">Start over</button>
+                <a class="jump" id="rate4-save" href="#box" hidden
+                  >Explore Save to Box</a
+                >
               </div>
               <details id="evidence">
                 <summary>Inspect the recorded check</summary>
@@ -164,6 +169,47 @@
               class="jump"
               download="Fornivo-recorded-demo.json"
               >Save evidence</a
+            >
+          </div>
+        </section>
+        <section id="box" tabindex="-1" aria-labelledby="box-title">
+          <div>
+            <p class="caption">Recorded save · Rate 4</p>
+            <h2 id="box-title">Save to Box</h2>
+            <p>
+              After verification, sign in to Box, choose a destination and
+              confirm the three files. Fornivo creates a private folder and
+              leaves the originals untouched.
+            </p>
+            <p>
+              Try comparing the sample ZIP with the receipt from our real save.
+              This demo never signs you in or writes to Box.
+            </p>
+            <button class="btn primary" id="compare">Check sample ZIP</button>
+            <p role="status" id="match"></p>
+          </div>
+          <div class="folder">
+            <h3>
+              <svg
+                aria-hidden="true"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M2 5Q2 4 3 4H9L12 7H21Q22 7 22 8V19Q22 20 21 20H3Q2 20 2 19Z"
+                />
+                <path d="M2 10H22" /></svg
+              >Private Box folder
+            </h3>
+            <p id="save-date"></p>
+            <div id="saved-files"></div>
+            <p id="save-checks"></p>
+            <a
+              class="jump"
+              download="Fornivo-recorded-demo.json"
+              href="/demo.json"
+              >Download recorded evidence</a
             >
           </div>
         </section>

@@ -176,6 +176,7 @@ function reveal(prediction) {
       : `Your prediction was ${prediction}. The recorded result was ${actual === "Blocked" ? "blocked" : actual}.`;
   byId("decision").textContent = scenario.decision;
   byId("note").textContent = scenario.note;
+  byId("rate4-save").hidden = active !== "rate4";
   byId("quiz").hidden = true;
   byId("result").hidden = false;
   seen.add(active);
@@ -184,6 +185,86 @@ function reveal(prediction) {
   byId("next").hidden = seen.size === keys.length;
   byId("finish").hidden = seen.size !== keys.length;
   byId("feedback").focus();
+}
+
+const releaseFiles = {
+  "Fornivo-refresh-required.zip":
+    "The unchanged report and its linked source. Extract both files together and refresh trusted links before using the figures.",
+  "Verification.json":
+    "The verification receipt records which files were checked and what Calc displayed.",
+  "Recipient instructions.txt":
+    "Refresh required. Saving to Box leaves the report’s saved value intact.",
+};
+
+function showDirectSave() {
+  const save = data.oauth_save;
+  const payloads = save.payload_sha256;
+  const readback = data.box_save.readback_sha256;
+  if (
+    save.originals_unchanged !== true ||
+    save.private_folder !== true ||
+    save.token_revoked !== true ||
+    save.confirmed_by_box.join() !== "version,size,sha1" ||
+    Object.keys(payloads).length !== 3 ||
+    Object.keys(releaseFiles).some(
+      (name) => !payloads[name] || payloads[name] !== readback[name],
+    )
+  )
+    throw new Error();
+
+  byId("save-date").textContent =
+    new Intl.DateTimeFormat("en-GB", {
+      dateStyle: "long",
+      timeStyle: "medium",
+      timeZone: "UTC",
+    }).format(new Date(save.recorded)) + " UTC";
+  for (const [name, description] of Object.entries(releaseFiles)) {
+    const item = document.createElement("details");
+    const label = document.createElement("summary");
+    const note = document.createElement("p");
+    const hash = document.createElement("code");
+    label.textContent = name;
+    note.textContent = description;
+    hash.textContent = "Upload SHA-256 " + payloads[name];
+    item.append(label, note, hash);
+    byId("saved-files").append(item);
+  }
+  byId("save-checks").textContent =
+    "Box confirmed all three versions, sizes and SHA-1 checksums. Both originals stayed unchanged. Box access was revoked.";
+  byId("compare").onclick = compareSample;
+}
+
+async function checkedArchive(path, expected, signal) {
+  const response = await fetch(path, { signal, redirect: "error" });
+  if (!response.ok) throw new Error();
+  const blob = await response.blob();
+  const bytes = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+  const hash = Array.from(new Uint8Array(bytes), (v) =>
+    v.toString(16).padStart(2, "0"),
+  ).join("");
+  if (hash !== expected) throw new Error();
+  return blob;
+}
+
+async function compareSample() {
+  const button = byId("compare");
+  const message = byId("match");
+  button.disabled = true;
+  message.textContent = "Checking the sample in your browser…";
+  try {
+    await checkedArchive(
+      scenarios.rate4.archive,
+      data.oauth_save.payload_sha256["Fornivo-refresh-required.zip"],
+    );
+    message.textContent =
+      "SHA-256 matched the ZIP sent to Box. Refresh required. The report opens at 20 and refreshes to 40 in Calc.";
+    byId("saved-files").firstElementChild.open = true;
+  } catch {
+    message.textContent =
+      "Couldn’t confirm a match with the recorded ZIP. Try again.";
+  } finally {
+    button.disabled = false;
+  }
 }
 
 async function saveArchive() {
@@ -196,21 +277,8 @@ async function saveArchive() {
   button.disabled = true;
   message.textContent = "Comparing the ZIP with the recorded hash…";
   try {
-    const response = await fetch(scenario.archive, {
-      signal,
-      redirect: "error",
-    });
-    if (!response.ok) throw new Error();
-    const blob = await response.blob();
-    const bytes = await crypto.subtle.digest(
-      "SHA-256",
-      await blob.arrayBuffer(),
-    );
-    const hash = Array.from(new Uint8Array(bytes), (v) =>
-      v.toString(16).padStart(2, "0"),
-    ).join("");
+    const blob = await checkedArchive(scenario.archive, sample.zip, signal);
     if (signal.aborted) return;
-    if (hash !== sample.zip) throw new Error();
     const link = document.createElement("a");
     link.download = `Fornivo-rate-${sample.source}-refresh-required.zip`;
     link.href = URL.createObjectURL(blob);
@@ -232,6 +300,7 @@ async function start() {
   if (!response.ok) throw new Error();
   data = await response.json();
   showConnectorRun();
+  showDirectSave();
   showRecap();
   for (const key of keys) {
     if (!data.cases[key]) throw new Error();
@@ -261,6 +330,7 @@ async function start() {
   select(keys[0], false);
   byId("loading").hidden = true;
   byId("demo").hidden = false;
+  if (location.hash === "#box") byId("box").scrollIntoView();
 }
 
 start().catch(() => {
