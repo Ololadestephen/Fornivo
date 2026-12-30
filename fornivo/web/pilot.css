@@ -142,6 +142,10 @@ td:last-child {
 footer {
   margin: var(--lg) var(--hair);
 }
+.sample-link {
+  color: var(--deep);
+  text-decoration: underline;
+}
 footer summary {
   color: var(--ink);
 }

@@ -59,6 +59,25 @@ test(
         mimeType: "text/csv",
         buffer: Buffer.from(text),
       });
+    await page.route(
+      "**/api/review",
+      (route) =>
+        route.fulfill({
+          status: 400,
+          json: { error: "Unexpected default content type" },
+        }),
+      { times: 1 },
+    );
+    await page.setInputFiles("#picker", {
+      name: "styled.xlsx",
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("synthetic"),
+    });
+    await page
+      .locator("#error")
+      .filter({ hasText: "No verification attempt was used" })
+      .waitFor();
+    assert.ok(!dispatched.includes("/api/verify"));
     await pick("a,b\n1,=2");
     await page.locator("#error").filter({ hasText: "Formula-like" }).waitFor();
     for (const excel of process.env.FORNIVO_CALC_TEST === "1"

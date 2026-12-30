@@ -57,9 +57,19 @@ async function send(action, consent = "") {
   });
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
-    throw new Error(
-      result.error || "The service is unavailable. Please try again shortly.",
-    );
+    const reason =
+      result.error || "The service is unavailable. Please try again shortly.";
+    if (
+      action === "review" &&
+      /workbook part|content type|type override|relationship|worksheet or workbook feature|workbook formatting|macro part|default types/i.test(
+        reason,
+      )
+    ) {
+      throw new Error(
+        "This workbook contains unsupported features. Try a copy with visible numeric cells, simple styles and one relative link. The Judge demo includes compatible examples. No verification attempt was used.",
+      );
+    }
+    throw new Error(reason);
   }
   if (action === "download") return response.blob();
   const data = await response.json();
