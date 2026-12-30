@@ -10,6 +10,8 @@ A consultant’s quote could open at $20,000 and jump to $40,000 after refreshin
 
 **Try it in a minute.** In the demo, reveal the rate 3 and rate 4 results, then replay the old ZIP. Open **How Fornivo used Box and Fly Sprites** for the connector evidence. Finish all five cases for a side-by-side comparison. These recorded checks need no account or live attempt.
 
+**[Inspect the direct Save to Box test](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo#box).** Expand the three file names to inspect the uploaded hashes. Choose **Check sample ZIP** to compare the public sample in your browser with the SHA-256 recorded at upload. This checks the package without contacting Box. The workbook still needs a refresh. To save your own files, verify them in the workspace and approve the export.
+
 ## Where Box and Fly Sprites fit
 
 | Path | What ran | What you can inspect |
@@ -19,7 +21,7 @@ A consultant’s quote could open at $20,000 and jump to $40,000 after refreshin
 | Private workspace | A local release ledger tracks version changes and blocks outdated exports. Optional personal Box access uses a separately configured OAuth app. | [Workflow](fornivo/workflow.py), [ledger](fornivo/ledger.py), [Box sign-in](fornivo/box_oauth.py) |
 | Private Box save | A temporary controller rechecked both synthetic originals and saved three new files in a private folder. It read each saved version back, compared every byte and rechecked both originals. | [Create-only controller](fornivo/box_save.py), [recipient documents](fornivo/delivery.py), [mocked failure tests](tests/test_box_save.py) |
 
-The public [evidence summary](fornivo/web/demo.json) includes the five original cases and a separate `connector_run` record. Compare its rate 4 ZIP hash with `cases.rate4.zip`. The later `box_save.readback_sha256` record includes the same ZIP and the hashes of the two companion files. The hashes bind the runs to the same package. They do not establish the current state of Box. Private provider receipts, account identifiers and credentials stay outside the repository.
+The public [evidence summary](fornivo/web/demo.json) includes the five original cases and a separate `connector_run` record. Compare its rate 4 ZIP hash with `cases.rate4.zip`. The later `box_save.readback_sha256` record includes the same ZIP and the hashes of the two companion files. The direct sign-in test recorded the upload hashes in `oauth_save.payload_sha256` and checked the versions, sizes and SHA-1 checksums Box returned. These records describe the tested versions only. Private provider receipts, account identifiers and credentials stay outside the repository.
 
 ## Check the samples locally
 
