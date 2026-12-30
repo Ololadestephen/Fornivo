@@ -15,10 +15,11 @@ A consultant’s quote could open at $20,000 and jump to $40,000 after refreshin
 | Path | What ran | What you can inspect |
 | --- | --- | --- |
 | Recorded Box integration | A restricted controller used the **Box connector on Fly Sprites** to read pinned synthetic files. A separate follow-up run recorded ten version-pinned downloads, five independent verifier forks and nine Calc profiles. The workers had no Box access. | [Connector guard](gate0/box_probe.py), [pinned downloads](fornivo/live_box.py), [isolation and receipt checks](fornivo/acceptance.py) |
-| Public pilot | A web Sprite accepts anonymous uploads. Two private Sprites test the missing source and replay the package in separate Calc profiles. They are reused across jobs. Public uploads never reach Box. | [Verification and approvals](fornivo/pilot.py), [private worker](fornivo/worker_api.py), [result validation](fornivo/readback.py) |
+| Public pilot | A web Sprite accepts anonymous uploads. Two private Sprites test the missing source and replay the package in separate Calc profiles. They are reused across jobs. The public servers have no Box permissions. You can save through Box Drive on your device. | [Verification and approvals](fornivo/pilot.py), [private worker](fornivo/worker_api.py), [result validation](fornivo/readback.py) |
 | Private workspace | A local release ledger tracks version changes and blocks outdated exports. Optional personal Box access uses a separately configured OAuth app. | [Workflow](fornivo/workflow.py), [ledger](fornivo/ledger.py), [Box sign-in](fornivo/box_oauth.py) |
+| Private Box save | A temporary controller rechecked both synthetic originals and saved three new files in a private folder. It read each saved version back, compared every byte and rechecked both originals. | [Create-only controller](fornivo/box_save.py), [recipient documents](fornivo/delivery.py), [mocked failure tests](tests/test_box_save.py) |
 
-The public [evidence summary](fornivo/web/demo.json) includes the five original cases and a separate `connector_run` record. Compare its rate 4 ZIP hash with `cases.rate4.zip`. The hashes bind the two runs to the same package. They do not establish the current state of Box. Private provider receipts, account identifiers and credentials stay outside the repository.
+The public [evidence summary](fornivo/web/demo.json) includes the five original cases and a separate `connector_run` record. Compare its rate 4 ZIP hash with `cases.rate4.zip`. The later `box_save.readback_sha256` record includes the same ZIP and the hashes of the two companion files. The hashes bind the runs to the same package. They do not establish the current state of Box. Private provider receipts, account identifiers and credentials stay outside the repository.
 
 ## Check the samples locally
 
@@ -53,6 +54,16 @@ The pilot accepts files up to 2 MiB each and ZIPs up to 4 MiB. Tables are limite
 Each step sends your files to the pilot over HTTPS. It processes one request at a time. Two private Sprites are reused across jobs with fresh Calc processes and temporary profiles. The application persists usage counts, approval hashes, snapshot digests and expiration metadata. Files and receipts are unavailable to other visitors through the app. Save your receipt before leaving. Each approval expires in 15 minutes. A receipt covers only the uploaded snapshot.
 
 Visitors share 25 verification attempts. The persistent counter includes four earlier deployment checks, giving a lifetime limit of 29. New checks close on 14 January 2027 at 00:00 UTC or earlier if attempts or credits run out. The three Sprites occupy all free-plan slots. The private workspace below needs empty slots for fresh runs.
+
+### Save a release to Box
+
+After verification, review the result and approve export. **Download ZIP** still works without Box. To keep a release in your Box account, choose **Save to Box**. This uses no additional verification attempt.
+
+1. Review the three files. The ZIP contains the byte-identical originals. `Verification.json` contains the checked values or table dimensions, hashes and result. `Recipient instructions.txt` explains what to do before using the files.
+2. On a computer with Box Drive and a browser that supports folder selection, choose a private folder inside Box Drive. Confirm the destination and select **Save 3 files**. Anyone with access to the folder can read the original contents.
+3. Fornivo creates a new subfolder and reads each file back locally. Check [Box Drive sync](https://support.box.com/hc/en-us/articles/50770831834003-Box-Drive-How-Moves-and-Copies-Reach-Box) before sharing. If a write stops, discard the incomplete copy and retry in a new folder.
+
+With Box on the web, download the three files individually and upload them together to a new private folder. The browser cannot confirm cloud sync. Only the recorded synthetic controller run used the Box API for a remote readback. It had separate approval for the exact package, receipt and instructions. The public pilot has no access to that controller or its Box account.
 
 ### Deployment checks
 
