@@ -18,13 +18,9 @@ footer,
   margin: var(--gap) auto var(--room);
 }
 #steps {
+  justify-content: space-between;
   gap: var(--sm);
   margin-bottom: var(--lg);
-}
-#steps i {
-  height: 1px;
-  flex: 1;
-  background: var(--rule);
 }
 #steps b {
   color: var(--accent);

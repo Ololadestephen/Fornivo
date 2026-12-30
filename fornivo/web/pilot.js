@@ -12,15 +12,15 @@ function show(step, html) {
         ? `<b aria-current="step">${i + 1}. ${name}</b>`
         : `<span>${i + 1}. ${name}</span>`,
     )
-    .join("<i></i>");
+    .join("");
   stage.innerHTML = html;
   if (step !== 0) main.focus({ preventScroll: true });
 }
 
 function button(id, label, glyph, cls = "btn primary") {
-  return `<button id="${id}" class="${cls}">${icon(glyph)}${label}</button>`;
+  return `<button id="${id}" class="${cls}">${glyph ? icon(glyph) : ""}${label}</button>`;
 }
-const restart = button("restart", "Start over", "refresh", "jump");
+const restart = button("restart", "Start over", null, "jump");
 
 async function task(message, fn) {
   if (busy) return;
@@ -77,7 +77,7 @@ function upload(target = "") {
     `<div class="intro"><h1>${target ? "Add the linked source" : "Verify your files"}</h1>
  <p>${target ? `Your report needs <strong>${esc(target)}</strong>. Select that workbook to continue.` : "Check linked spreadsheet values or table structure, then download the originals together in a verified ZIP."}</p></div>
  <div class="drop"><input id="picker" type="file" hidden ${target ? 'accept=".xlsx"' : 'multiple accept=".xlsx,.zip,.csv,.tsv"'}>
- ${button("choose", target ? "Choose source" : "Choose files", "upload")}
+ ${button("choose", target ? "Choose source" : "Choose files")}
  <p>${target ? "Or drop the source file here" : "Or drop a linked XLSX pair, a ZIP of the pair, or one CSV or TSV"}</p>
  <p class="fine">Up to 2 MiB per file or 4 MiB per ZIP. Use non-sensitive files only.</p></div>
  ${target ? restart : button("example", "Try a sample workbook", "cell", "jump")}`,
@@ -190,7 +190,7 @@ function results(receipt) {
  <p class="${refresh ? "alert" : "success"}">${refresh ? "The original report can open with stale values. Unzip both files together and refresh links before using the results." : s.table ? "Row widths and file bytes matched after ZIP replay. No formulas were calculated." : "The linked values matched on the tested engine. Keep both files together when extracting."}</p>
  ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}${list(s)}
  ${consent("I approve export of the whole original files." + (refresh ? " I understand that recipients must refresh links." : ""))}
- <div class="actions">${button("download", "Download ZIP", "download")}${button("receipt", "Save receipt", "receipt", "btn")}${restart}</div>`,
+ <div class="actions">${button("download", "Download ZIP")}${button("receipt", "Save receipt", "receipt", "btn")}${restart}</div>`,
   );
   $("#receipt").onclick = () =>
     save(

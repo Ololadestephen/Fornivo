@@ -264,7 +264,7 @@ summary::after {
   font: 400 var(--sub)/1 var(--body);
 }
 details[open] > summary::after {
-  content: "−";
+  content: "×";
 }
 details p {
   color: var(--muted);
