@@ -67,3 +67,32 @@ class BrokerTest(unittest.TestCase):
         ]:
             with self.assertRaises(Blocked):
                 check_limit({**info, **field}, "rate4")
+
+    def test_fork_requires_checkpoint_lineage_even_with_expected_name(self):
+        name = self.fly.name("rate3")
+        self.fly.record("checkpoint", {"id": "v1"})
+        template = {
+            "ref": "clean",
+            "spend_limit": {"amount_cents": 10, "reached": False},
+            "config": {"ephemeral_disk": False},
+            "url_settings": {"auth": "sprite"},
+            "secret_env_names": [],
+        }
+        with (
+            patch.object(self.fly, "preflight"),
+            patch.object(self.fly, "detail", return_value=template),
+            patch.object(self.fly, "command", return_value={"name": name}),
+            patch.object(
+                self.fly,
+                "get",
+                return_value={
+                    "fork_origin": {
+                        "source_compute_ref": "controller",
+                        "checkpoint_id": "v1",
+                    }
+                },
+            ),
+            self.assertRaisesRegex(Blocked, "lineage"),
+        ):
+            self.fly.provision("rate3")
+        self.assertFalse((self.fly.folder / "rate3-created.json").exists())

@@ -225,7 +225,8 @@ class Fly:
         self.preflight(role)
         name = self.name(role)
         if role in CASES:
-            check_limit(self.detail("template"), "template")
+            template = self.detail("template")
+            check_limit(template, "template")
             args = (
                 "fork",
                 self.name("template"),
@@ -252,6 +253,16 @@ class Fly:
             )
         raw = self.command(*args)
         created = raw.get("sprite", raw)
+        require(created["name"] == name, "Unexpected Sprite name")
+        if role in CASES:
+            created = self.get("sprites/" + name)
+            require(
+                created["fork_origin"]["source_compute_ref"] == template["ref"]
+                and created["fork_origin"]["checkpoint_id"]
+                == self.read("checkpoint")["id"]
+                and created["config"]["ephemeral_disk"] is True,
+                "Unexpected fork lineage",
+            )
         require(created["name"] == name and created["id"], "Unexpected created Sprite")
         self.record(
             role + "-created", {"id": created["id"], "name": name, "time": now()}
