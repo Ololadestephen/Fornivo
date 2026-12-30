@@ -110,8 +110,14 @@ class Web:
         )
 
 
+def application(web: Web) -> Service:
+    pages = assets(web.pilot.tickets, web.origin)
+    missing = pages.pop("/missing.html")
+    return Service(web, pages, missing=missing)
+
+
 if __name__ == "__main__":
     origin, missing, replay, bridge, deadline = sys.argv[1:]
     tickets = Tickets(Path("usage.sqlite"), 20, int(deadline))
     pilot = Pilot(tickets, Workers(missing, replay), bridge)
-    serve(Service(Web(origin, pilot), assets(tickets, origin)), 8080)
+    serve(application(Web(origin, pilot)), 8080)

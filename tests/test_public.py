@@ -52,9 +52,7 @@ class WebTest(unittest.TestCase):
         self.pilot.handle.assert_not_called()
 
     def test_html_error_keeps_404_and_leaves_api_errors_plain(self):
-        self.app = Service(
-            self.app.handler, {"/missing.html": ("text/html", b"Go home")}
-        )
+        self.app = Service(self.app.handler, missing=("text/html", b"Go home"))
         for path in ("/missing.html", "/unknown"):
             self.assertEqual(
                 self.request(REQUEST_METHOD="GET", PATH_INFO=path), (404, b"Go home")

@@ -28,10 +28,10 @@ SECURITY = [
 
 
 class Service:
-    def __init__(self, handler, assets=None):
+    def __init__(self, handler, assets=None, *, missing=("text/plain", b"Not found")):
         self.handler = handler
-        self.assets = dict(assets or {})
-        self.missing = self.assets.pop("/missing.html", ("text/plain", b"Not found"))
+        self.assets = assets or {}
+        self.missing = missing
         self.lock = threading.Lock()
         self.recent: deque[float] = deque()
 
