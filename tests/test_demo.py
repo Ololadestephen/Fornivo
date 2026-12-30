@@ -1,0 +1,69 @@
+"""Only public synthetic observations and byte-identical samples belong here."""
+
+import json
+import unittest
+from pathlib import Path
+
+from fornivo.public import sample_archives
+from fornivo.release import digest
+from fornivo.scope import Blocked
+from gate0.fixture import hashes, package
+
+
+class DemoEvidence(unittest.TestCase):
+    def setUp(self):
+        raw = Path("fornivo/web/demo.json").read_bytes()
+        self.summary = json.loads(raw)
+        self.cases = self.summary["cases"]
+        self.downloads = sample_archives(raw)
+
+    def test_expected_cases_and_public_fields(self):
+        self.assertEqual(
+            set(self.summary), {"description", "engine", "cell", "formula", "cases"}
+        )
+        self.assertEqual(
+            set(self.cases), {"missing", "rate3", "rate4", "fresh", "replay"}
+        )
+        for key, sample in self.cases.items():
+            self.assertEqual(
+                set(sample),
+                {
+                    "saved",
+                    "opened",
+                    "refreshed",
+                    "source",
+                    "status",
+                    "files",
+                    "zip",
+                    "observed",
+                },
+            )
+            files = package(sample["source"], fresh=key == "fresh")
+            self.assertEqual(sample["files"], hashes(files))
+            saved = 30 if key == "fresh" else 20
+            self.assertEqual((sample["saved"], sample["opened"]), (saved, str(saved)))
+        self.assertEqual(self.cases["missing"]["status"], "BLOCKED_MISSING_SOURCE")
+        self.assertIsNone(self.cases["missing"]["refreshed"])
+        self.assertIsNone(self.cases["missing"]["zip"])
+        self.assertEqual(self.cases["fresh"]["refreshed"], "30")
+        self.assertIsNone(self.cases["fresh"]["zip"])
+
+    def test_both_archives_and_offline_replay(self):
+        self.assertEqual(set(self.downloads), {"/demo/rate3.zip", "/example.zip"})
+        for key, path, result in (
+            ("rate3", "/demo/rate3.zip", "30"),
+            ("replay", "/demo/rate3.zip", "30"),
+            ("rate4", "/example.zip", "40"),
+        ):
+            sample = self.cases[key]
+            self.assertEqual(sample["status"], "REFRESH_REQUIRED")
+            self.assertEqual(sample["refreshed"], result)
+            self.assertEqual(sample["zip"], digest(self.downloads[path][1]))
+        self.assertLess(
+            self.cases["rate4"]["observed"], self.cases["replay"]["observed"]
+        )
+
+    def test_substituted_replay_cannot_be_served(self):
+        self.cases["replay"]["zip"] = self.cases["rate4"]["zip"]
+        with self.assertRaises(Blocked):
+            sample_archives(json.dumps(self.summary).encode())

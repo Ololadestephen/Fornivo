@@ -1,0 +1,72 @@
+{
+  "description": "Recorded synthetic checks on five independent Fly Sprites. Public summary only.",
+  "engine": "LibreOffice 26.2.7.3 620(Build:3)",
+  "cell": "Sheet1!A1",
+  "formula": "='Inputs/Rates.xlsx'#$Sheet1.A1*10",
+  "cases": {
+    "rate3": {
+      "saved": 20,
+      "opened": "20",
+      "refreshed": "30",
+      "source": 3,
+      "status": "REFRESH_REQUIRED",
+      "files": {
+        "Inputs/Rates.xlsx": "f48423582fdba4cd1400ba564641bd3fa082c37c4f99ba5396139b05c9277ba1",
+        "Report.xlsx": "84f40a0a8b47432b37857f2fb189d40c875379e3061642aafa1b79611038de38"
+      },
+      "zip": "86d0d4cca06419cec38b790f0865fc5c8060e572fdb7075de955dc7f92233fb1",
+      "observed": "2026-12-30T09:56:14.923309+00:00"
+    },
+    "rate4": {
+      "saved": 20,
+      "opened": "20",
+      "refreshed": "40",
+      "source": 4,
+      "status": "REFRESH_REQUIRED",
+      "files": {
+        "Inputs/Rates.xlsx": "eb6ef1fc288cf1fe75abacd9d28011267415de4b825ea551b5b30da96c547efc",
+        "Report.xlsx": "84f40a0a8b47432b37857f2fb189d40c875379e3061642aafa1b79611038de38"
+      },
+      "zip": "5ec99f1bb8ff0d0c40ecdbcd172e2d028e9e73792414820d81d15abcf4cafe67",
+      "observed": "2026-12-30T09:57:49.677237+00:00"
+    },
+    "missing": {
+      "saved": 20,
+      "opened": "20",
+      "refreshed": null,
+      "source": null,
+      "status": "BLOCKED_MISSING_SOURCE",
+      "files": {
+        "Report.xlsx": "84f40a0a8b47432b37857f2fb189d40c875379e3061642aafa1b79611038de38"
+      },
+      "zip": null,
+      "observed": "2026-12-30T09:54:51.914712+00:00"
+    },
+    "replay": {
+      "saved": 20,
+      "opened": "20",
+      "refreshed": "30",
+      "source": 3,
+      "status": "REFRESH_REQUIRED",
+      "files": {
+        "Inputs/Rates.xlsx": "f48423582fdba4cd1400ba564641bd3fa082c37c4f99ba5396139b05c9277ba1",
+        "Report.xlsx": "84f40a0a8b47432b37857f2fb189d40c875379e3061642aafa1b79611038de38"
+      },
+      "zip": "86d0d4cca06419cec38b790f0865fc5c8060e572fdb7075de955dc7f92233fb1",
+      "observed": "2026-12-30T09:58:39.574027+00:00"
+    },
+    "fresh": {
+      "saved": 30,
+      "opened": "30",
+      "refreshed": "30",
+      "source": 3,
+      "status": "FRESH_CONTROL",
+      "files": {
+        "Inputs/Rates.xlsx": "f48423582fdba4cd1400ba564641bd3fa082c37c4f99ba5396139b05c9277ba1",
+        "Report.xlsx": "9dcfc3beb4fa672ad3ea8451eb8242120d64b5f5c5b093f77cfdc9445be66658"
+      },
+      "zip": null,
+      "observed": "2026-12-30T09:59:26.575521+00:00"
+    }
+  }
+}

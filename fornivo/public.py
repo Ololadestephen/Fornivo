@@ -10,6 +10,7 @@ from urllib.parse import quote, unquote
 
 from fornivo.http_service import Service, serve
 from fornivo.pilot import Pilot, Tickets
+from fornivo.release import digest
 from fornivo.scope import require
 from fornivo.uploads import resolve
 from gate0.fixture import package
@@ -20,6 +21,7 @@ VISITOR_ATTEMPTS = 25
 # The four launch checks are already in the persistent counter.
 DEPLOYMENT_CHECKS = 4
 ASSETS = {
+    "demo.json": "application/json",
     "home.html": "text/html; charset=utf-8",
     "home.css": "text/css",
     "missing.html": "text/html; charset=utf-8",
@@ -43,6 +45,21 @@ def pilot_tickets(path: Path, deadline: int) -> Tickets:
     return Tickets(path, VISITOR_ATTEMPTS + DEPLOYMENT_CHECKS, deadline)
 
 
+def sample_archives(summary: bytes) -> dict[str, tuple[str, bytes]]:
+    """Offer only synthetic ZIPs that match a recorded calculation payload."""
+    cases = json.loads(summary)["cases"]
+    downloads = {}
+    for rate, path in ((3, "/demo/rate3.zip"), (4, "/example.zip")):
+        job = resolve(package(rate), packed=True)
+        archive = job.archive()
+        pin = digest(archive)
+        require(pin == cases[f"rate{rate}"]["zip"], "Sample archive changed")
+        if rate == 3:
+            require(pin == cases["replay"]["zip"], "Replay archive changed")
+        downloads[path] = ("application/zip", archive)
+    return downloads
+
+
 def assets(tickets: Tickets, origin: str) -> dict[str, tuple[str, bytes]]:
     root = Path(__file__).with_name("web")
     static = {
@@ -59,10 +76,7 @@ def assets(tickets: Tickets, origin: str) -> dict[str, tuple[str, bytes]]:
             .replace(b"{{origin}}", escape(origin.rstrip("/")).encode()),
         )
     static["/workspace/"] = static["/workspace"]
-    static["/example.zip"] = (
-        "application/zip",
-        resolve(package(4), packed=True).archive(),
-    )
+    static.update(sample_archives(static["/demo.json"][1]))
     return static
 
 
