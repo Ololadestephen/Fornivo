@@ -94,13 +94,7 @@ function upload(target = "") {
     drop.classList.remove("over");
     choose([...e.dataTransfer.files]);
   };
-  if (!target)
-    $("#example").onclick = () =>
-      task("Preparing the sample…", async () => {
-        const response = await fetch("/example.zip");
-        if (!response.ok) throw new Error("The sample is unavailable.");
-        await review([new File([await response.blob()], "Sample.zip")], true);
-      });
+  if (!target) $("#example").onclick = trySample;
   function choose(selected) {
     picker.value = "";
     if (selected.length)
@@ -108,6 +102,14 @@ function upload(target = "") {
         review(target ? [files[0], ...selected] : selected, false),
       );
   }
+}
+
+function trySample() {
+  return task("Preparing the sample…", async () => {
+    const response = await fetch("/example.zip");
+    if (!response.ok) throw new Error("The sample is unavailable.");
+    await review([new File([await response.blob()], "Sample.zip")], true);
+  });
 }
 
 function list(summary) {
@@ -222,3 +224,7 @@ stage.addEventListener("click", (e) => {
   }
 });
 upload();
+if (new URLSearchParams(location.search).get("sample") === "1") {
+  history.replaceState(null, "", "/workspace");
+  trySample();
+}

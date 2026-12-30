@@ -34,12 +34,14 @@ def assets(tickets: Tickets) -> dict[str, tuple[str, bytes]]:
     mime, page = static.pop("/pilot.html")
     cutoff = datetime.fromtimestamp(tickets.deadline, UTC)
     label = f"{cutoff.day} {cutoff:%B %Y at %H:%M UTC}"
-    static["/"] = (
+    static["/workspace"] = (
         mime,
         page.replace(b"{{deadline}}", label.encode()).replace(
             b"{{limit}}", str(tickets.limit).encode()
         ),
     )
+    static["/workspace/"] = static["/workspace"]
+    static["/"] = static["/workspace"]
     static["/example.zip"] = (
         "application/zip",
         resolve(package(4), packed=True).archive(),

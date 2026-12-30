@@ -28,7 +28,7 @@ class PilotTests(unittest.TestCase):
     def test_judging_window_matches_public_notice(self):
         cutoff = int(datetime(2027, 1, 14, tzinfo=UTC).timestamp())
         tickets = Tickets(self.path, 20, cutoff)
-        page = assets(tickets)["/"][1]
+        page = assets(tickets)["/workspace"][1]
         self.assertIn(b"14 January 2027 at 00:00 UTC", page)
         self.assertIn(b"20 shared attempts", page)
         api = Pilot(tickets, mock_worker, "unused")

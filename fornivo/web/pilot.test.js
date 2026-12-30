@@ -34,7 +34,18 @@ test(
     page.setDefaultTimeout(20000);
     const errors = [];
     page.on("pageerror", (err) => errors.push(err.message));
-    await page.goto(origin);
+    const dispatched = [];
+    page.on("request", (req) => {
+      if (req.method() === "POST") dispatched.push(new URL(req.url()).pathname);
+    });
+    await page.goto(origin + "/workspace?sample=1");
+    await page.waitForSelector("#verify");
+    assert.equal(page.url(), origin + "/workspace");
+    assert.equal(await page.locator("h1").innerText(), "Review the sample");
+    assert.ok(await page.isDisabled("#verify"));
+    assert.deepEqual(dispatched, ["/api/review"]);
+    await page.reload();
+    await page.waitForSelector("#picker", { state: "attached" });
     const pick = async (text) =>
       page.setInputFiles("#picker", {
         name: "sales.csv",
