@@ -3,9 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Fornivo · Verify a delivery</title>
+    <title>Verification workspace | Fornivo</title>
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/app.css" />
+    <meta name="theme-color" content="#fafbff" />
+    <link
+      rel="preload"
+      href="/type/newsreader.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/site.css" />
     <link rel="stylesheet" href="/pilot.css" />
     <script type="module" src="/pilot.js"></script>
   </head>
@@ -15,10 +23,11 @@
         <a class="brand" href="/"
           ><img src="/mark.svg" width="33" height="33" alt="" />Fornivo</a
         >
-        <span class="pilot"><i data-icon="shield"></i>Public pilot</span>
+        <span class="pilot"><i data-icon="shield"></i>Public workspace</span>
       </div>
     </header>
     <main id="main" tabindex="-1">
+      <noscript>Enable JavaScript to select and verify files.</noscript>
       <div id="steps"></div>
       <div id="stage"><p role="status">Opening workspace…</p></div>
       <p role="alert" id="error"></p>

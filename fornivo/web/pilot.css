@@ -1,186 +1,178 @@
-header .top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 70px;
-}
 .pilot,
 #steps,
-.fileline,
-.jump {
+.fileline {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--xs);
 }
 .pilot,
 footer,
 #steps,
 .fine,
 #progress {
-  font-size: 14px;
   color: var(--muted);
+  font-size: var(--small);
 }
 #main {
-  width: min(820px, 92%);
-  margin: clamp(26px, 6vw, 66px) auto;
-  outline: none;
+  width: min(52rem, 100% - var(--md) * 2);
+  margin: var(--gap) auto var(--room);
 }
 #steps {
-  gap: clamp(8px, 2vw, 20px);
-  margin-bottom: 22px;
-  font-weight: 520;
+  gap: var(--sm);
+  margin-bottom: var(--lg);
 }
 #steps i {
   height: 1px;
   flex: 1;
-  background: var(--line);
+  background: var(--rule);
 }
-#steps b,
-.jump {
-  color: var(--violet);
+#steps b {
+  color: var(--accent);
 }
 #stage {
-  background: white;
-  border: 1px solid var(--line);
-  padding: clamp(20px, 4vw, 38px);
-  border-radius: 20px;
-  box-shadow: 0 9px 30px #22255006;
+  background: var(--white);
+  padding: clamp(var(--md), 4vw, var(--gap));
+  border-radius: var(--panel);
+  border: 1px solid var(--rule);
 }
 .intro {
-  background: url("/art.svg") right center/34% auto no-repeat;
-  padding: 22px 32% 22px 0;
-  margin-bottom: 18px;
+  background: url("/inspection.svg") right center/26% auto no-repeat;
+  padding: var(--md) 28% var(--md) 0;
+  margin-bottom: var(--lg);
 }
-#stage h1 {
-  font-size: clamp(25px, 4vw, 34px);
-  line-height: 1.16;
-  letter-spacing: -1px;
-  margin-bottom: 12px;
+h1 {
+  font-size: clamp(2.25rem, 4vw, 3rem);
 }
 #stage p {
-  margin: 10px 0;
+  margin: var(--sm) 0;
   color: var(--muted);
 }
 #stage .drop {
-  padding: 32px 14px;
+  padding: var(--xl) var(--md);
   text-align: center;
-  border: 1.5px dashed #b5ace2;
-  border-radius: 14px;
-  background: #faf9ff;
+  border: 1px dashed var(--edge);
+  border-radius: var(--radius);
+  background: var(--paper);
 }
 .drop.over {
-  outline: 2px solid var(--violet);
+  outline: 2px solid var(--accent);
 }
 #stage .drop p {
-  margin: 14px auto 0;
-}
-#stage .btn {
-  display: inline-flex;
+  margin: var(--sm) auto 0;
 }
 .jump {
-  font-weight: 550;
-  font-size: 14px;
-  margin: 18px auto 0;
+  display: flex;
+  margin: var(--md) auto 0;
+  font-size: var(--small);
 }
 .fileline {
-  border-bottom: 1px solid var(--line);
-  padding: 16px 0;
+  border-bottom: 1px solid var(--rule);
+  padding: var(--md) 0;
   overflow-wrap: anywhere;
 }
 .fileline div {
   min-width: 0;
 }
 .fileline small {
-  font:
-    12px/1.6 ui-monospace,
-    monospace;
+  font-size: var(--caption);
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 #stage .alert,
 #stage .success {
-  border-radius: 12px;
-  padding: 16px;
+  border-radius: var(--radius);
+  padding: var(--md);
 }
 #stage .alert {
-  color: #80440b;
-  background: #fff5df;
+  color: var(--ink);
+  background: var(--tint);
 }
 #stage .success {
-  background: #e6f7ed;
-  color: #146345;
+  color: var(--safe);
+  background: var(--safe-bg);
 }
 #stage label {
-  display: block;
-  margin: 22px 0;
+  display: flex;
+  align-items: center;
+  gap: var(--sm);
+  min-height: var(--tap);
+  margin: var(--lg) 0;
 }
 input {
-  accent-color: var(--violet);
+  flex: none;
+  accent-color: var(--accent);
+  width: var(--lead);
+  height: var(--lead);
+  margin: 0;
 }
-#stage .actions {
-  display: flex;
-  flex-wrap: wrap;
-  margin: 18px 0 0;
+.actions {
+  gap: var(--sm);
+  margin-top: var(--md);
 }
 .actions .jump {
   margin: 0 0 0 auto;
 }
-#stage .scroll {
+.scroll {
   overflow-x: auto;
 }
-#stage table {
+table {
   width: 100%;
-  font-size: 14px;
+  font-size: var(--small);
   text-align: left;
   border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
 }
-#stage th,
-#stage td {
-  padding: 12px 8px;
-  border-bottom: 1px solid var(--line);
+th,
+td {
+  padding: var(--sm) var(--xs);
+  border-bottom: 1px solid var(--rule);
   white-space: nowrap;
 }
-#stage td:last-child {
-  font-weight: 650;
+th,
+td:last-child {
+  font-weight: 600;
 }
 #error {
-  color: #ac2920;
+  color: var(--error);
 }
 #error:not(:empty),
 #progress:not(:empty) {
-  padding: 16px;
-  background: white;
-  border-radius: 12px;
-  margin-top: 8px;
+  padding: var(--md);
+  background: var(--white);
+  border-radius: var(--radius);
+  margin-top: var(--xs);
 }
 footer {
-  margin: 22px 4px;
-}
-footer details {
-  margin-bottom: 10px;
+  margin: var(--lg) var(--hair);
 }
 footer summary {
-  cursor: pointer;
-  font-weight: 550;
-  color: #484962;
+  color: var(--ink);
 }
-footer p {
-  margin: 10px 0 20px;
-}
-@media (max-width: 580px) {
+@media (max-width: 38rem) {
   .intro {
     padding: 0;
     background: none;
   }
-  #steps {
-    font-size: 12px;
+  #main {
+    margin-top: var(--md);
   }
-  #stage .actions .jump {
+  #steps,
+  .pilot {
+    font-size: var(--caption);
+    gap: var(--hair);
+  }
+  .actions .jump {
     margin: auto;
   }
-  #stage .actions .btn {
+  .actions .btn {
     width: 100%;
   }
-  .pilot {
-    font-size: 12px;
+}
+@media (max-width: 22rem) {
+  .pilot svg {
+    display: none;
+  }
+  .top {
+    flex-wrap: wrap;
   }
 }

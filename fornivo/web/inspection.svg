@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 510" fill="none" stroke="#18192d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+  <title>A magnifying glass reveals 40 in a linked spreadsheet</title>
+  <defs>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+      <path d="M0 0v5" stroke-width="2.6"/>
+    </pattern>
+    <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M1 1h.1m3 3h.1" stroke="#5443a9" stroke-width="1.6"/>
+    </pattern>
+    <pattern id="cells" width="62" height="34" x="0" y="0" patternUnits="userSpaceOnUse">
+      <path d="M0 34V0h62" stroke-width="2" stroke="#666782" stroke-linecap="butt"/>
+    </pattern>
+    <clipPath id="lens"><circle cx="367" cy="276" r="101"/></clipPath>
+    <path id="paper" d="M0 0h290l52 52v300H0Z"/>
+    <g id="cellrow" stroke-width="3.3">
+       <path d="M15 0h30m49 0h13m41 0h17m34 0h31m50 0h16"/>
+    </g>
+  </defs>
+  <g transform="translate(152 37) rotate(11 174 172)">
+    <path d="M6 39h186l16-32h114l16 32h21v323H6Z" fill="#191a30"/>
+    <path d="M0 32h186l16-32h114l16 32h21v323H0Z" fill="#aa9bf9"/>
+    <path d="M0 40h353v315H0Z" fill="#d7d2ff"/>
+    <path d="M0 53h344v298H0Z" fill="url(#dots)" stroke="none"/>
+    <path d="M221 16h48" stroke-width="4"/>
+    <path d="M279 16h16"/>
+  </g>
+  <g transform="translate(82 104) rotate(-10 171 176)">
+    <use href="#paper" x="-9" y="12" fill="url(#hatch)" stroke="none"/>
+    <use href="#paper" x="8" y="10" fill="#191a30"/>
+    <use href="#paper" x="5" y="6" fill="#d7d2ff"/>
+    <use href="#paper" fill="#fff"/>
+    <path d="M290 0v52h52" fill="#d7d2ff"/>
+    <path d="M290 52h52l-52 9Z" fill="#18192d"/>
+    <g transform="translate(16 68)">
+      <path d="M0 0h310v238H0Z" fill="#fff" stroke-width="1.5"/>
+      <path d="M0 0h310v34H0Z" fill="#c5bcff" stroke="none"/>
+      <path d="M0 34h62v204H0Z" fill="#f0eefe" stroke="none"/>
+      <path d="M0 0h310v238H0Z" fill="url(#cells)" stroke-width="1.6"/>
+      <path d="m25 23 6-13 6 13m-10-4h8m54-9h5q8 3 0 6h-5 6q8 4 0 7h-6Zm71 1a7 7 0 1 0 0 11m53-12h4c10 0 10 13 0 13h-4Zm71 0h-9v13h9m-9-7h7" stroke-width="2.2"/>
+      <use href="#cellrow" y="51"/>
+      <use href="#cellrow" y="119"/>
+      <use href="#cellrow" y="187"/>
+      <path d="M15 85h22m49 0h21m40 0h18m-150 68h33m48 0h11m40 0h18M15 221h22m43 0h27m36 0h22m36 0h25" stroke-width="3.3"/>
+      <path d="M62 102h62v34H62Z" fill="#bbb0ff" stroke-width="2"/>
+      <path d="M89 114h16m-10 8h10" stroke-width="2.5"/>
+    </g>
+    <path d="M19 27h102" stroke-width="9"/>
+    <path d="M17 45h65m8 0h27" stroke-width="3.5"/>
+    <path d="M184 46h79" stroke-width="1.6"/>
+    <path d="M192 42V30h10v12m7 0V19h10v23m7 0V25h10v17m7 0V9h10v33" fill="#b0a1ff"/>
+    <path d="M18 320h63v17H18Z" fill="#bbb0ff" stroke-width="1.6"/>
+    <path d="M89 320h63v17H89Z" stroke-width="1.6"/>
+    <path d="M26 328h27m44 0h24" stroke-width="2"/>
+  </g>
+  <g transform="translate(367 276) rotate(43)">
+    <path d="M106-13h58v26h-58Z" fill="#fff"/>
+    <path d="M113 0h49v13h-49Z" fill="#18192d"/>
+    <rect x="140" y="-21" width="147" height="48" rx="15" fill="#18192d"/>
+    <rect x="139" y="-25" width="147" height="46" rx="15" fill="#b7aaff"/>
+    <path d="M139 6h146q0 16-16 16H155q-16 0-16-16" fill="url(#hatch)" stroke="none"/>
+    <path d="M155-25v46m7-46v46m104-46v46" stroke-width="2"/>
+    <path d="M175-13h74" stroke="#fff" stroke-width="4"/>
+  </g>
+  <circle cx="361" cy="286" r="121" fill="#191a30"/>
+  <circle cx="367" cy="276" r="122" fill="#b9aaff" stroke-width="3.6"/>
+  <circle cx="367" cy="276" r="116" stroke-width="1.6"/>
+  <path d="M258 252a112 112 0 0 1 101-87" stroke="#fff" stroke-width="6"/>
+  <circle cx="367" cy="276" r="104" fill="#18192d"/>
+  <g clip-path="url(#lens)">
+    <g transform="rotate(-10 367 276)">
+      <path d="M240 148h260v260H240Z" fill="#fff"/>
+      <path d="M260 183h220v186H260Z" fill="#f0eefe" stroke="none"/>
+      <path d="M245 226h250m-250 100h250M293 160v226m148-226v226" stroke="#71718b" stroke-width="2"/>
+      <path d="M293 226h148v100H293Z" fill="#dad5ff" stroke="#5132cf" stroke-width="4"/>
+      <path d="M433 318h16v16h-16Z" fill="#5132cf" stroke="#fff" stroke-width="2"/>
+      <path d="M369 289h-46l35-45v65" stroke-width="9" stroke-linejoin="miter" stroke-linecap="butt"/>
+      <ellipse cx="396" cy="276" rx="20" ry="30" stroke-width="9"/>
+      <path d="M372 203h44m-59 145h59" stroke-width="5"/>
+      <path d="M276 245a100 100 0 0 0 183 80a103 103 0 0 1-183-80Z" fill="#ada0ee" stroke="none"/>
+    </g>
+    <path d="M278 237a98 98 0 0 1 68-56l-32 27Z" stroke="none" fill="#fff"/>
+  </g>
+  <path d="M277 235a99 99 0 0 1 38-43" stroke="#fff" stroke-width="5"/>
+</svg>

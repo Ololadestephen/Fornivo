@@ -14,7 +14,7 @@ function show(step, html) {
     )
     .join("<i></i>");
   stage.innerHTML = html;
-  main.focus();
+  if (step !== 0) main.focus({ preventScroll: true });
 }
 
 function button(id, label, glyph, cls = "btn primary") {
@@ -28,12 +28,14 @@ async function task(message, fn) {
   $("#error").textContent = "";
   $("#progress").textContent = message;
   stage.inert = true;
+  stage.setAttribute("aria-busy", "true");
   try {
     await fn();
   } catch (error) {
     $("#error").textContent = error.message;
   } finally {
     stage.inert = false;
+    stage.removeAttribute("aria-busy");
     busy = false;
     $("#progress").textContent = "";
   }
@@ -77,7 +79,7 @@ function upload(target = "") {
  <div class="drop"><input id="picker" type="file" hidden ${target ? 'accept=".xlsx"' : 'multiple accept=".xlsx,.zip,.csv,.tsv"'}>
  ${button("choose", target ? "Choose source" : "Choose files", "upload")}
  <p>${target ? "Or drop the source file here" : "Or drop a linked XLSX pair, a ZIP of the pair, or one CSV or TSV"}</p>
- <p class="fine">2 MiB per file · 4 MiB per ZIP · Use non-sensitive files only</p></div>
+ <p class="fine">Up to 2 MiB per file or 4 MiB per ZIP. Use non-sensitive files only.</p></div>
  ${target ? restart : button("example", "Try a sample workbook", "cell", "jump")}`,
   );
   const picker = $("#picker"),
@@ -116,12 +118,12 @@ function list(summary) {
   return summary.files
     .map(
       (f) =>
-        `<div class="fileline">${icon("cell", 24)}<div><strong>${esc(f.name)}</strong><br><small>${f.size.toLocaleString()} bytes · SHA-256 ${esc(f.sha256)}</small></div></div>`,
+        `<div class="fileline">${icon("cell", 24)}<div><strong>${esc(f.name)}</strong><br><small>${f.size.toLocaleString()} bytes, SHA-256 ${esc(f.sha256)}</small></div></div>`,
     )
     .join("");
 }
 function describeTable(table) {
-  return `${table.format} · ${table.rows.toLocaleString()} rows including any header · ${table.columns} columns`;
+  return `${table.format} with ${table.rows.toLocaleString()} rows including any header and ${table.columns} columns`;
 }
 function consent(label) {
   return `<label><input id="approve" type="checkbox"> ${label}</label>`;
@@ -144,7 +146,7 @@ async function review(selected, sample) {
   show(
     1,
     `<h1>Review ${sample ? "the sample" : "your files"}</h1>
- <p>${summary.table ? describeTable(summary.table) : `${summary.checks.length} linked cell(s) · The report and its source will be checked in LibreOffice Calc.`}</p>
+ <p>${summary.table ? describeTable(summary.table) : `${summary.checks.length} linked cell${summary.checks.length === 1 ? "" : "s"}. The report and its source will be checked in LibreOffice Calc.`}</p>
  ${list(summary)}
  <p>${summary.table ? "Two workers check the plain table before and after packaging. Data accuracy and formulas are outside this check." : "One worker opens the report without its source. The second opens the ZIP contents and refreshes links in a fresh profile."}</p>
  ${consent("I approve these exact files for verification.")}
@@ -169,7 +171,7 @@ function enable(selector, fn) {
 function cells(summary, result) {
   const initial = result.bundle.initial.cells,
     final = result.bundle.full_update_calculate_all.cells;
-  return `<div class="scroll"><table><thead><tr><th>Cell</th><th>Saved</th><th>On open</th><th>After refresh</th></tr></thead><tbody>${summary.checks.map((c, i) => `<tr><td>${esc(c.sheet)}!${esc(c.cell)}</td><td>${esc(c.saved)}</td><td>${esc(initial[i].display)}</td><td>${esc(final[i].display)}</td></tr>`).join("")}</tbody></table></div><p class="fine">${esc(result.engine)} · Missing-source control confirmed. Values apply only to these uploaded versions.</p>`;
+  return `<div class="scroll"><table><thead><tr><th>Cell</th><th>Saved</th><th>On open</th><th>After refresh</th></tr></thead><tbody>${summary.checks.map((c, i) => `<tr><td>${esc(c.sheet)}!${esc(c.cell)}</td><td>${esc(c.saved)}</td><td>${esc(initial[i].display)}</td><td>${esc(final[i].display)}</td></tr>`).join("")}</tbody></table></div><p class="fine">${esc(result.engine)}. Missing-source control confirmed. Values apply only to these uploaded versions.</p>`;
 }
 function save(blob, name) {
   const a = document.createElement("a");

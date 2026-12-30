@@ -17,12 +17,17 @@ MAX_METADATA = 4096
 MAX_OBSERVATION = 512 * 1024
 ASSETS = {
     "pilot.html": "text/html; charset=utf-8",
-    "app.css": "text/css",
+    "site.css": "text/css",
+    "type/newsreader.woff2": "font/woff2",
+    "type/newsreader-italic.woff2": "font/woff2",
+    "type/source-sans.woff2": "font/woff2",
+    "type/newsreader-LICENSE.txt": "text/plain",
+    "type/source-sans-LICENSE.txt": "text/plain",
     "pilot.css": "text/css",
     "pilot.js": "text/javascript",
     "shared.js": "text/javascript",
     "mark.svg": "image/svg+xml",
-    "art.svg": "image/svg+xml",
+    "inspection.svg": "image/svg+xml",
 }
 
 
