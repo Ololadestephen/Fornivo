@@ -2,7 +2,11 @@
 
 **Catch stale numbers before you send a spreadsheet.** Fornivo is a personal agent that finds a workbook’s linked source, tests what a recipient sees in LibreOffice Calc and packages the original files together. You approve the files for verification and approve the ZIP separately.
 
-[Explore the Judge demo](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo) · [Open the workspace](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/workspace) · [Inspect the recorded evidence](fornivo/web/demo.json)
+[Live site](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/) · [Explore the Judge demo](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo) · [Open the workspace](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/workspace) · [Inspect the recorded evidence](fornivo/web/demo.json)
+
+**For judges** · [One-minute walkthrough](#what-happens-when-the-source-changes) · [Box and Fly Sprites](#where-box-and-fly-sprites-fit) · [Reproduce the samples](#check-the-samples-locally) · [Supported files and limits](#public-pilot)
+
+[![Fornivo checks a linked workbook that opens at 20 and refreshes to 40](fornivo/web/preview.png)](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo)
 
 ## What happens when the source changes?
 
@@ -22,6 +26,8 @@ Open **How Fornivo used Box and Fly Sprites** to inspect the connector run. The 
 | Public pilot | A web Sprite accepts anonymous uploads. Two private Sprites test the missing source and replay the package in separate Calc profiles. They are reused across jobs. The calculation workers have no Box permissions. A separate, optional OAuth controller handles direct saves. | [Verification and approvals](fornivo/pilot.py), [private worker](fornivo/worker_api.py), [result validation](fornivo/readback.py) |
 | Private workspace | A local release ledger tracks version changes and blocks outdated exports. Optional personal Box access uses a separately configured OAuth app. | [Workflow](fornivo/workflow.py), [ledger](fornivo/ledger.py), [Box sign-in](fornivo/box_oauth.py) |
 | Private Box save | A temporary controller rechecked both synthetic originals and saved three new files in a private folder. It read each saved version back, compared every byte and rechecked both originals. | [Create-only controller](fornivo/box_save.py), [recipient documents](fornivo/delivery.py), [mocked failure tests](tests/test_box_save.py) |
+
+**Which path am I seeing?** The judge demo replays synthetic results and can compare the public sample ZIP locally. The public workspace accepts direct uploads, runs new checks on two private Sprites and offers optional Box sign-in. The earlier controller used the Fly Box connector with a dedicated fixture account. Its credentials and private ledger are never required to inspect the demo.
 
 The public [evidence summary](fornivo/web/demo.json) includes the five original cases and a separate `connector_run` record. Compare its rate 4 ZIP hash with `cases.rate4.zip`. The later `box_save.readback_sha256` record includes the same ZIP and the hashes of the two companion files. The direct sign-in test recorded the upload hashes in `oauth_save.payload_sha256` and checked the versions, sizes and SHA-1 checksums Box returned. These records describe the tested versions only. Private provider receipts, account identifiers and credentials stay outside the repository.
 
