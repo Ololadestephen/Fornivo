@@ -1,0 +1,268 @@
+"""One private local operator. Private ledgers are partitioned by Box account."""
+
+import shutil
+import sqlite3
+from contextlib import closing
+from dataclasses import asdict
+from pathlib import Path
+from threading import Thread
+from zipfile import BadZipFile
+
+from fornivo.box import BoxReader, Item, Page, box_id, children
+from fornivo.box_oauth import Login
+from fornivo.calculate import MAX_CELLS
+from fornivo.fresh import ReleaseFly, new_run, verify
+from fornivo.ledger import Ledger, Record
+from fornivo.release import Currentness, canonical, digest, prepare
+from fornivo.scope import Blocked, require
+from fornivo.workflow import Releases, View, state
+
+
+class SelectedFolder:
+    def __init__(self, reader: BoxReader, folder: str):
+        self.reader = reader
+        self.root = box_id(folder)
+
+    def page(self, folder: str, cursor: str | None) -> Page:
+        return self.reader.page(folder, cursor)
+
+    def metadata(self, file_id: str) -> Item:
+        return self.reader.metadata(file_id)
+
+    def download(self, file_id: str, version: str, limit: int) -> bytes:
+        return self.reader.download(file_id, version, limit)
+
+
+def describe(view: View) -> dict:
+    r = view.record
+    m = r.manifest
+    return {
+        "key": r.id,
+        "identity": m.identity,
+        "manifest": asdict(m),
+        "current": view.currentness,
+        "ready": view.readiness,
+        "proof": view.proof,
+        "proofDigest": digest(canonical(view.proof)),
+        "scope": view.scope_approved,
+        "at": r.events[0]["at"],
+        "head": r.head,
+    }
+
+
+class Task:
+    def __init__(self, fly: ReleaseFly, db: Path, record: Record):
+        self.fly = fly
+        self.db = db
+        self.record = record
+        self.error = ""
+        self.thread = Thread(target=self.work, daemon=False)
+
+    def work(self) -> None:
+        with closing(Ledger(self.db)) as ledger:
+            try:
+                result = verify(self.fly, self.record)
+                ledger.append(self.record, "EVIDENCE", result)
+            except (
+                OSError,
+                ValueError,
+                TypeError,
+                AttributeError,
+                KeyError,
+                IndexError,
+                sqlite3.Error,
+                BadZipFile,
+                RuntimeError,
+                ArithmeticError,
+            ) as exc:
+                # Never send provider response bodies, URLs or tracebacks to the browser.
+                self.error = (
+                    str(exc)
+                    if isinstance(exc, Blocked)
+                    else "Verification stopped. Check the private run journal."
+                )
+                ledger.append(
+                    self.record,
+                    "FAILED",
+                    {"run": self.fly.folder.name, "reason": self.error},
+                )
+
+    def progress(self) -> str:
+        for marker, label in (
+            ("replay-receipt", "Saving evidence and removing temporary Sprites"),
+            ("replay-intent", "Reopening and recalculating the exact ZIP"),
+            ("missing-intent", "Testing the report without its source"),
+            ("template-created", "Installing Calc and checking network isolation"),
+        ):
+            if (self.fly.folder / (marker + ".json")).exists():
+                return label
+        return "Checking credits and available Sprite slots"
+
+
+class Desk:
+    def __init__(self, root: Path, login: Login, cli: Path | None):
+        self.root = root
+        self.login = login
+        self.cli = cli
+        self.owner = None
+        self.reader: BoxReader | None = None
+        self.task: Task | None = None
+        self.fixture: ReleaseFly | None = None
+
+    def connect(self, browser: str, query: str) -> None:
+        require(self.reader is None, "Already connected")
+        box = self.login.complete(browser, query)
+        self.attach(browser, box, box.account)
+
+    def attach(self, browser: str, reader: BoxReader, account: str) -> None:
+        self.owner = browser
+        self.reader = reader
+        self.directory = self.root / digest(("box:" + box_id(account)).encode())
+        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self.db = self.directory / "history.sqlite"
+
+    def status(self) -> dict:
+        busy = self.task and self.task.thread.is_alive()
+        return {
+            "connected": self.reader is not None,
+            "configured": self.login.configured,
+            "callback": self.login.callback,
+            "folder": self.reader.root if self.reader else None,
+            "canRun": bool(self.cli and self.task is None),
+            "fixture": self.fixture is not None,
+            "busy": self.task.progress() if busy else None,
+            "last": self.task.record.id if self.task else None,
+            "failure": self.task.error if self.task else None,
+        }
+
+    def action(self, browser: str, data: dict) -> dict | bytes:
+        op = data["action"]
+        require(self.owner in (None, browser), "Workspace in use by another browser.")
+        if op == "status":
+            return self.status()
+        if op == "login":
+            require(self.reader is None, "Disconnect first.")
+            if "client" in data:
+                require(
+                    not self.login.configured
+                    and all(
+                        isinstance(data[k], str)
+                        and data[k].isalnum()
+                        and data[k].isascii()
+                        for k in ("client", "secret")
+                    ),
+                    "Check the Box app credentials.",
+                )
+                self.login = Login(data["client"], data["secret"], self.login.callback)
+            return {"url": self.login.start(browser)}
+        require(self.reader is not None, "Connect Box first.")
+        require(not self.status()["busy"], "Verification in progress")
+        if op == "disconnect":
+            self.reader = self.owner = self.task = None
+            self.login.pending = None
+            self.fixture = None
+            return self.status()
+        if op == "browse":
+            folder = box_id(data["folder"])
+            items = children(self.reader, folder)
+            return {
+                "items": [
+                    {"name": x.name, "type": x.kind, "id": x.id, "version": x.version}
+                    for x in items.values()
+                    if x.kind == "folder"
+                    or (x.kind == "file" and x.name.lower().endswith(".xlsx"))
+                ]
+            }
+        with closing(Ledger(self.db)) as ledger:
+            return self.release(ledger, data)
+
+    def release(self, ledger: Ledger, data: dict) -> dict | bytes:
+        op = data["action"]
+        if op == "history":
+            rows = []
+            for key in ledger.ids():
+                r = ledger.read(key)
+                rows.append(
+                    {
+                        "key": key,
+                        "name": r.manifest.report.path,
+                        "version": r.manifest.source.version,
+                        "at": r.events[0]["at"],
+                        "ready": state(r).readiness,
+                    }
+                )
+            return {"rows": rows}
+        require(self.reader is not None, "Sign in again")
+        if op == "review":
+            reader = SelectedFolder(self.reader, data["folder"])
+            require("/" not in data["name"], "Choose one workbook")
+            candidate = prepare(reader, reader.root, data["name"])
+            m = candidate.manifest
+            require(
+                m.report.id == data["id"] and m.report.version == data["version"],
+                "The selected report changed. Browse again.",
+            )
+            require(
+                len(m.checks) <= MAX_CELLS, "Too many linked formulas for one check"
+            )
+            key = ledger.create(candidate)
+            record = ledger.append(
+                ledger.read(key), "CHECK", {"currentness": Currentness.CURRENT}
+            )
+            return describe(state(record))
+        record = ledger.read(data["key"])
+        reader = SelectedFolder(self.reader, record.manifest.root)
+        service = Releases(ledger, reader)
+        if op == "open":
+            return describe(service.open(record.id))
+        require(
+            data["head"] == record.head
+            and data["identity"] == record.manifest.identity
+            and data["whole"] is True
+            and tuple(data["paths"]) == record.manifest.paths,
+            "Review both pinned workbooks again.",
+        )
+        if op == "verify":
+            return self.start(service, record, data)
+        if op == "download":
+            shown = state(record)
+            require(
+                shown.proof is not None
+                and data["proof"] == digest(canonical(shown.proof))
+                and data["archive"] == record.manifest.archive_sha256,
+                "Review the latest verification.",
+            )
+            approved = service.approve_export(shown, accept_refresh=data["refresh"])
+            require(approved.export_approved, "Export was not approved.")
+            with ledger.pending(
+                approved.record, "EXPORTED", {"archive": record.manifest.archive_sha256}
+            ):
+                return approved.record.archive
+        raise Blocked("Unknown workspace action")
+
+    def start(self, service: Releases, record: Record, data: dict) -> dict:
+        require(
+            self.cli and self.cli.is_file() and self.task is None,
+            "Enable one run at startup with a signed-in flyctl.",
+        )
+        require(
+            data["cleanup"] is True and data["budget"] == 50,
+            "Approve the budget and cleanup",
+        )
+        view = service.scope(record.id, data["identity"], tuple(data["paths"]))
+        fly = self.fixture or new_run(self.cli, self.directory, approved=True)
+        record = service.ledger.append(
+            view.record, "VERIFYING", {"run": fly.folder.name}
+        )
+        self.cli = None
+        self.task = Task(fly, self.db, record)
+        self.task.thread.start()
+        return self.status()
+
+
+def find_cli() -> Path | None:
+    path = Path(".tools/flyctl")
+    if path.is_file():
+        return path.resolve()
+    found = shutil.which("flyctl")
+    return Path(found) if found else None
