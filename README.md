@@ -1,6 +1,27 @@
 # Fornivo
 
-Fornivo checks whether a linked XLSX still calculates when the recipient has only the files inside a ZIP. It shows the saved number, the first displayed value and the result of refreshing in LibreOffice Calc.
+Fornivo checks linked workbooks and plain data tables before you send them. The ZIP keeps the original bytes. Save the verification receipt separately.
+
+## Public pilot
+
+Choose files or try the built-in synthetic workbook. No account or Box setup is needed. Use non-sensitive files only. Review the exact file names and hashes, approve verification, then approve the whole-file export. The browser compares the downloaded ZIP with the receipt before saving it.
+
+| Selection | What gets checked |
+| --- | --- |
+| One linked XLSX report and its numeric XLSX source, loose or in a ZIP | A missing-source control and a separate ZIP replay in LibreOffice Calc. Compare saved, first displayed and refreshed results for up to 64 supported linked cells. |
+| One UTF-8 CSV or TSV | Two workers parse the original and its ZIP copy. They check row widths, row and column counts and file hashes. This checks structure only. |
+
+The pilot accepts files up to 2 MiB each and ZIPs up to 4 MiB. Tables are limited to 50,000 rows, 256 columns and 200,000 cells. Avoid formula-like fields, embedded delimiters, embedded quotes and multiline values. Workbook support is limited to one relative link to a numeric workbook and simple arithmetic. A **REFRESH REQUIRED** ZIP retains the saved values. Extract all files together and refresh trusted links in the tested engine before relying on the results.
+
+Each step sends your files to the pilot over HTTPS. It processes one request at a time. Two private Sprites are reused across jobs with fresh Calc processes and temporary profiles. The application persists usage counts, approval hashes, snapshot digests and expiration metadata. Files and receipts are unavailable to other visitors through the app. Save your receipt before leaving. Each approval expires in 15 minutes. A receipt covers only the uploaded snapshot.
+
+The pilot has a shared limit of 20 verification attempts, including deployment checks, and closes new checks on 4 January 2027 at 00:00 UTC or earlier if credits run low. The three Sprites occupy all free-plan slots. The private workspace below needs empty slots for fresh runs.
+
+### Deployment checks
+
+The public entry point is `fornivo.public`. Only its HTTP service is public. The `missing` and `replay` instances of `fornivo.worker_api` listen behind separate internal service grants. Keep Box and other connectors unavailable on all three Sprites. Deny external egress, enforce unprivileged execution, and verify the compiled Calc bridge hash on both workers before opening access. Run `python3 -m fornivo.pilot_build web` from the repository root after installing the requirements to reproduce the source hashes. Substitute `missing` or `replay` for the worker manifests.
+
+The application deadline stops new checks. It does not deprovision the services. [Fly spend limits](https://docs.fly.io/flyctl/cmd/fly_sprites_spend-limit) reset monthly and metering may lag. At pilot close, check billing and obtain owner authorization to retire the exact deployment resources.
 
 ## Start a private workspace
 
