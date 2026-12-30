@@ -39,18 +39,25 @@ test(
     await home.getByText("Verify your files").click();
     assert.equal(page.url(), origin + "/workspace");
     assert.equal(await page.locator("#choose svg, #steps i").count(), 0);
+    await page
+      .getByText("25 shared verification attempts remaining.")
+      .waitFor();
+    await page.getByRole("button", { name: "Use sample files" }).click();
+    await page.waitForSelector("#verify");
+    assert.ok(await page.isDisabled("#verify"));
+    assert.deepEqual(dispatched, ["/api/review"]);
     await page.locator(".brand").click();
     await home.getByText("Judge demo").click();
     assert.equal(page.url(), origin + "/demo");
     await page.waitForSelector("#quiz");
-    assert.deepEqual(dispatched, []);
+    assert.deepEqual(dispatched, ["/api/review"]);
     await page.getByText("Review the sample").click();
     await page.waitForSelector("#verify");
     assert.equal(await page.locator("#restart svg").count(), 0);
     assert.equal(page.url(), origin + "/workspace");
     assert.equal(await page.locator("h1").innerText(), "Review the sample");
     assert.ok(await page.isDisabled("#verify"));
-    assert.deepEqual(dispatched, ["/api/review"]);
+    assert.deepEqual(dispatched, ["/api/review", "/api/review"]);
     await page.click(".findings summary");
     assert.match(
       await page.locator(".findings").innerText(),
@@ -138,3 +145,30 @@ test(
     assert.deepEqual(errors, []);
   },
 );
+
+test("workspace handles unavailable and closed quota without sending files", async (t) => {
+  const { browser, origin } = await launchPilot(t);
+  const page = await browser.newPage();
+  const posts = [];
+  page.on("request", (req) => {
+    if (req.method() === "POST") posts.push(req.url());
+  });
+  for (const [state, notice] of [
+    ["exhausted", "All shared"],
+    ["paused", "Verification is paused"],
+    ["ended", "pilot has ended"],
+    ["unknown", "count unavailable"],
+  ]) {
+    await page.route(
+      "**/api/availability",
+      (route) => route.fulfill({ json: { state, remaining: 0 } }),
+      { times: 1 },
+    );
+    await page.goto(origin + "/workspace");
+    await page.locator("#availability").filter({ hasText: notice }).waitFor();
+    for (const selector of ["#choose", "#sample", "#picker"])
+      assert.equal(await page.isDisabled(selector), state !== "unknown");
+    assert.equal(await page.getAttribute("#example", "href"), "/demo");
+  }
+  assert.deepEqual(posts, []);
+});

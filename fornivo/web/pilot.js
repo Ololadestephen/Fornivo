@@ -79,6 +79,40 @@ async function send(action, consent = "") {
   return data;
 }
 
+async function showAvailability() {
+  const status = $("#availability");
+  if (!status) return;
+  try {
+    const response = await fetch("/api/availability", {
+      redirect: "error",
+      cache: "no-store",
+      credentials: "omit",
+    });
+    if (!response.ok) throw new Error();
+    const { state, remaining } = await response.json();
+    if (!Number.isInteger(remaining) || remaining < 0) throw new Error();
+    const notices = {
+      open: `${remaining} shared verification attempt${remaining === 1 ? "" : "s"} remaining.`,
+      paused: "Verification is paused. Try again shortly.",
+      exhausted: "All shared verification attempts have been used.",
+      ended: "The live pilot has ended.",
+    };
+    if (!Object.hasOwn(notices, state)) throw new Error();
+    status.textContent = notices[state];
+    if (state !== "open") {
+      const area = status.closest(".drop");
+      area
+        .querySelectorAll("button,input")
+        .forEach((control) => (control.disabled = true));
+      area.ondrop = (event) => event.preventDefault();
+      area.ondragover = (event) => event.preventDefault();
+      status.append(" Explore the recorded demo instead.");
+    }
+  } catch {
+    status.textContent = "Attempt count unavailable. Review is free.";
+  }
+}
+
 function upload(target = "") {
   if (!target) {
     files = [];
@@ -87,16 +121,22 @@ function upload(target = "") {
   show(
     0,
     `<div class="intro"><h1>${target ? "Add the linked source" : "Verify your files"}</h1>
- <p>${target ? `Your report needs <strong>${esc(target)}</strong>. Select that workbook to continue.` : "Check linked spreadsheet values or table structure, then download the originals together in a verified ZIP."}</p></div>
+ <p>${target ? `Your report needs <strong>${esc(target)}</strong>. Select that workbook to continue.` : "Check linked workbooks or a plain table. Download the ZIP or save to Box. Reviewing files uses no attempts."}</p></div>
  <div class="drop"><input id="picker" type="file" hidden ${target ? 'accept=".xlsx"' : 'multiple accept=".xlsx,.zip,.csv,.tsv"'}>
- ${button("choose", target ? "Choose source" : "Choose files")}
+ <div class="actions">${button("choose", target ? "Choose source" : "Choose files")}
+ ${target ? "" : button("sample", "Use sample files", null, "btn")}</div>
  <p>${target ? "Or drop the source file here" : "Or drop a linked XLSX pair, a ZIP of the pair, or one CSV or TSV"}</p>
- <p class="fine">Up to 2 MiB per file or 4 MiB per ZIP. Use non-sensitive files only.</p></div>
+ <p class="fine">Up to 2 MiB per file or 4 MiB per ZIP. Use non-sensitive files only.</p>
+ ${target ? "" : '<p class="fine" id="availability" role="status">Checking shared attempts…</p>'}</div>
  ${target ? restart : `<a class="jump" id="example" href="/demo">${icon("cell")}Judge demo</a>`}`,
   );
   const picker = $("#picker"),
     drop = $(".drop");
   $("#choose").onclick = () => picker.click();
+  if (!target) {
+    $("#sample").onclick = trySample;
+    showAvailability();
+  }
   picker.onchange = () => choose([...picker.files]);
   drop.ondragover = (e) => {
     e.preventDefault();
@@ -119,7 +159,7 @@ function upload(target = "") {
 
 function trySample() {
   return task("Preparing the sample…", async () => {
-    const response = await fetch("/example.zip");
+    const response = await fetch("/example.zip", { redirect: "error" });
     if (!response.ok) throw new Error("The sample is unavailable.");
     await review([new File([await response.blob()], "Sample.zip")], true);
   });

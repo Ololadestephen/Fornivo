@@ -67,6 +67,15 @@ h1 {
   border-radius: var(--radius);
   background: var(--paper);
 }
+.drop .actions {
+  justify-content: center;
+  margin-top: 0;
+}
+#stage .drop #availability {
+  margin-top: var(--md);
+  font-weight: 600;
+  color: var(--deep);
+}
 .drop.over {
   outline: 2px solid var(--accent);
 }
