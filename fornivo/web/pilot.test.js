@@ -38,7 +38,18 @@ test(
     page.on("request", (req) => {
       if (req.method() === "POST") dispatched.push(new URL(req.url()).pathname);
     });
-    await page.goto(origin + "/workspace?sample=1");
+    await page.goto(origin);
+    const home = page.locator(".hero");
+    assert.equal(await page.locator("#picker").count(), 0);
+    await page.locator("fieldset label").last().click();
+    assert.equal(await page.locator(".cell strong:visible").innerText(), "40");
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await page.locator(".cell strong:visible").innerText(), "20");
+    assert.deepEqual(dispatched, []);
+    await home.getByText("Verify your files").click();
+    assert.equal(page.url(), origin + "/workspace");
+    await page.locator(".brand").click();
+    await home.getByText("Try a sample").click();
     await page.waitForSelector("#verify");
     assert.equal(page.url(), origin + "/workspace");
     assert.equal(await page.locator("h1").innerText(), "Review the sample");

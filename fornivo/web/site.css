@@ -34,13 +34,14 @@
   --error: #962051;
   --display: Newsreader, Georgia, serif;
   --body: "Source Sans 3", sans-serif;
+  --figure: 4.5rem;
   --caption: 0.875rem;
   --small: 1rem;
   --copy: 1.125rem;
   --lead: 1.3125rem;
   --sub: 1.625rem;
-  --title: clamp(2.375rem, 4vw, 3.75rem);
-  --hero: clamp(3rem, 5.65vw, 5.75rem);
+  --title: clamp(2.375rem, 3.7vw, 3.375rem);
+  --hero: clamp(3rem, 5.36vw, 4.875rem);
   --hair: 0.25rem;
   --xs: 0.5rem;
   --sm: 0.75rem;
@@ -82,7 +83,7 @@ body {
 h1,
 h2 {
   font: 400 var(--title)/1.05 var(--display);
-  letter-spacing: -0.044em;
+  letter-spacing: -0.028em;
   text-wrap: balance;
 }
 h3 {
@@ -199,6 +200,8 @@ summary {
 .jump,
 nav a {
   display: inline-flex;
+  align-items: center;
+  min-width: var(--tap);
   justify-content: center;
   gap: var(--xs);
   font-weight: 600;

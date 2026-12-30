@@ -16,6 +16,8 @@ from gate0.fixture import package
 MAX_METADATA = 4096
 MAX_OBSERVATION = 512 * 1024
 ASSETS = {
+    "home.html": "text/html; charset=utf-8",
+    "home.css": "text/css",
     "pilot.html": "text/html; charset=utf-8",
     "site.css": "text/css",
     "type/newsreader.woff2": "font/woff2",
@@ -36,17 +38,17 @@ def assets(tickets: Tickets) -> dict[str, tuple[str, bytes]]:
     static = {
         "/" + key: (mime, (root / key).read_bytes()) for key, mime in ASSETS.items()
     }
-    mime, page = static.pop("/pilot.html")
     cutoff = datetime.fromtimestamp(tickets.deadline, UTC)
     label = f"{cutoff.day} {cutoff:%B %Y at %H:%M UTC}"
-    static["/workspace"] = (
-        mime,
-        page.replace(b"{{deadline}}", label.encode()).replace(
-            b"{{limit}}", str(tickets.limit).encode()
-        ),
-    )
+    for route, template in (("/", "/home.html"), ("/workspace", "/pilot.html")):
+        mime, page = static.pop(template)
+        static[route] = (
+            mime,
+            page.replace(b"{{deadline}}", label.encode()).replace(
+                b"{{limit}}", str(tickets.limit).encode()
+            ),
+        )
     static["/workspace/"] = static["/workspace"]
-    static["/"] = static["/workspace"]
     static["/example.zip"] = (
         "application/zip",
         resolve(package(4), packed=True).archive(),

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Fornivo | Check your spreadsheets before you send them</title>
+    <meta name="theme-color" content="#fafbff" />
+    <meta
+      name="description"
+      content="Check what a linked spreadsheet shows on opening and after a refresh. Verify CSV and TSV structure and download the unchanged files in a ZIP."
+    />
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/type/newsreader.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/type/newsreader-italic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/home.css" />
+  </head>
+  <body id="top">
+    <header class="shell top">
+      <a class="brand" href="/" aria-current="page"
+        ><img src="/mark.svg" width="32" height="32" alt="" />Fornivo</a
+      >
+      <nav aria-label="On this page">
+        <a href="#example">Example</a>
+        <a href="#how">How it works</a>
+        <a href="#questions">FAQ</a>
+      </nav>
+      <a class="btn" href="/workspace"
+        >Open workspace
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+          <path d="M5 19 19 5M6 5h13v13" /></svg
+      ></a>
+    </header>
+    <main>
+      <section class="shell hero" aria-labelledby="title">
+        <div>
+          <h1 id="title">
+            Catch stale numbers<br />
+            before you <em>send</em>.
+          </h1>
+          <p>
+            See what your linked spreadsheet shows when it opens and what
+            changes after a refresh. Share the original files together in a
+            verified ZIP.
+          </p>
+          <div class="actions">
+            <a class="btn primary" href="/workspace"
+              >Verify your files
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+              >
+                <path d="M3 12h18m-7-7 7 7-7 7" /></svg
+            ></a>
+            <a class="jump" href="/workspace?sample=1"
+              ><svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d="M3 9h18M3 15h18M10 9v12" /></svg
+              >Try a sample</a
+            >
+          </div>
+          <p class="note">
+            No account needed. Supports linked XLSX, CSV and TSV.
+          </p>
+        </div>
+        <img
+          class="drawing"
+          src="/inspection.svg"
+          width="600"
+          height="510"
+          alt="A magnifying glass over a spreadsheet cell showing 40."
+          fetchpriority="high"
+        />
+      </section>
+      <section class="sample" id="example" aria-labelledby="case">
+        <div class="shell split">
+          <div>
+            <h2 id="case">Why did 20 become 40?</h2>
+            <p>
+              The report multiplies a rate by 10. The rate changed from 2 to 4,
+              but the report still opened with its saved value of 20. Refreshing
+              the link brought in the new rate.
+            </p>
+            <p class="note">
+              Recorded sample from LibreOffice Calc 26.2.7.3. Switching views
+              here uses no verification attempts.
+            </p>
+          </div>
+          <figure>
+            <figcaption>
+              <span
+                ><svg
+                  aria-hidden="true"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M5 2h9l5 5v15H5ZM14 2v5h5M9 12h6m-6 4h6" /></svg
+                >Report.xlsx</span
+              >
+              <span>Sheet1 / A1</span>
+            </figcaption>
+            <fieldset>
+              <legend>View the recorded cell value</legend>
+              <label><input type="radio" name="view" checked />On open</label>
+              <label><input type="radio" name="view" />After refresh</label>
+            </fieldset>
+            <div class="cell">
+              <div class="first">
+                <span>Saved rate</span>
+                <p>2 × 10</p>
+                <strong>20</strong>
+              </div>
+              <div class="last">
+                <span>Rate from Rates.xlsx</span>
+                <p>4 × 10</p>
+                <strong>40</strong>
+              </div>
+            </div>
+            <p class="verdict">
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M3 5v6h6M21 19v-6h-6M3 11a9 9 0 0 1 17-3M21 13a9 9 0 0 1-17 3"
+                /></svg
+              >Refresh required for recipients
+            </p>
+          </figure>
+        </div>
+      </section>
+      <section id="how" class="shell split guide" aria-labelledby="method">
+        <div>
+          <h2 id="method">How it works</h2>
+          <p>
+            Fornivo checks the files you select. You decide what goes into the
+            ZIP.
+          </p>
+          <a class="jump" href="/workspace"
+            >Open the workspace
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 12h18m-7-7 7 7-7 7" /></svg
+          ></a>
+        </div>
+        <ol>
+          <li>
+            <h3>Choose your files</h3>
+            <p>
+              Upload a report and its linked workbook, or a ZIP containing both.
+              For a plain table, choose one CSV or TSV.
+            </p>
+          </li>
+          <li>
+            <h3>Review the check</h3>
+            <p>
+              Confirm the file names before the run. For linked workbooks,
+              compare the saved value, the first display and the refreshed
+              result. For tables, check the row and column counts.
+            </p>
+          </li>
+          <li>
+            <h3>Download the originals</h3>
+            <p>
+              Approve the full files for export. Save the ZIP and its separate
+              receipt. If the report needs a refresh, tell recipients to extract
+              both files together and update the links.
+            </p>
+          </li>
+        </ol>
+      </section>
+      <section id="questions" class="questions" aria-labelledby="faq">
+        <div class="shell split">
+          <h2 id="faq">Before you upload</h2>
+          <div>
+            <details>
+              <summary>Which files can I check?</summary>
+              <p>
+                Use a linked XLSX report with one numeric XLSX source. Fornivo
+                supports up to 64 direct cell links using relative paths and
+                simple arithmetic. Macros, online sources and complex formulas
+                are unsupported.
+              </p>
+              <p>
+                For one UTF-8 CSV or TSV, Fornivo checks row widths, dimensions
+                and whether the packaged bytes match. It can’t assess the
+                accuracy of your data.
+              </p>
+              <p>Each file can be up to 2 MiB. A ZIP can be up to 4 MiB.</p>
+            </details>
+            <details>
+              <summary>What happens to my files?</summary>
+              <p>
+                Use non-sensitive files only. Each step sends your selection to
+                Fly. Two private Sprites process files in temporary storage. The
+                app keeps approval hashes, file set digests, expiration times
+                and a shared usage count.
+              </p>
+              <p>
+                There’s no public history. Save your receipt before leaving.
+                Approvals expire after 15 minutes.
+              </p>
+            </details>
+            <details>
+              <summary>How does verification work?</summary>
+              <p>
+                One private Fly Sprite opens the linked report without its
+                source. A second opens the packaged files and refreshes links in
+                a fresh LibreOffice Calc profile. The results apply to that
+                engine and those files. Excel may display different values.
+              </p>
+              <p>
+                For tables, the workers compare the original with the copy
+                extracted from the ZIP. Your browser checks the ZIP against the
+                receipt before saving.
+              </p>
+            </details>
+            <details>
+              <summary>Do I need Box?</summary>
+              <p>
+                No. Upload directly in the workspace. The separate private
+                edition can read versioned files from Box. Public uploads never
+                go to Box.
+              </p>
+            </details>
+            <details>
+              <summary>Is there a usage limit?</summary>
+              <p>
+                The pilot accepts up to {{limit}} verification attempts across
+                all visitors, including testing. New checks close on
+                {{deadline}} or earlier if attempts or credits run out. You can
+                still explore the recorded example.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="shell top">
+      <a class="brand" href="/"
+        ><img src="/mark.svg" alt="" width="32" height="32" />Fornivo</a
+      >
+      <a class="jump" href="#top"
+        >Back to top
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24">
+          <path d="M12 21V3m-7 7 7-7 7 7" /></svg
+      ></a>
+    </footer>
+  </body>
+</html>
