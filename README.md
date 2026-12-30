@@ -44,6 +44,18 @@ python3 -m unittest -v tests.test_demo tests.test_xlsx tests.test_formatting
 
 These tests regenerate the samples, check archive hashes and reject changed or unsupported inputs. With LibreOffice, its Java UNO bridge and a JDK installed, the formatting test also re-saves a generated source and checks the real Calc result. The engine test skips when prerequisites are missing. Run `python3 -m unittest -v` for the full Python suite. No test in this command creates a Sprite or requires Box credentials.
 
+### Run the judge demo from a checkout
+
+After installing the Python dependencies above, start the loopback test server from the repository root.
+
+```sh
+python3 -m tests.pilot_local
+```
+
+Open the printed loopback address and choose **Judge demo**. Try **Compare releases**, **Try the offline replay** and **Check sample ZIP**. The last action hashes the locally generated rate 4 archive in the browser and compares it with the recorded upload. It never signs in to Box. Stop the server with Ctrl+C.
+
+This harness runs with mocked Fly transport, a disposable counter and no cloud credentials. The recorded demo works without Calc. The local XLSX verification path requires the macOS prerequisites in [Local Gate 0](#local-gate-0) and `FORNIVO_CALC_TEST=1`. It accepts only the generated sample pair. Use the [deployed workspace](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/workspace) for a fresh check on Fly Sprites.
+
 For **REFRESH REQUIRED**, recipients must extract both workbooks together, preserve the folders and refresh trusted links in the tested engine. The ZIP retains the original bytes and saved values. Save the receipt separately. This checks supported behavior in Calc and makes no claim about Excel or the underlying business figures.
 
 ## Public pilot
