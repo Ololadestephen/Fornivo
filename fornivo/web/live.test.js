@@ -8,7 +8,7 @@ const { createHash } = require("node:crypto");
 
 test(
   "mock Box and Fly, local picker, review, export and history",
-  { timeout: 30000 },
+  { timeout: 95000 },
   async (t) => {
     const { chromium } = require("playwright");
     const server = spawn("python3", ["-m", "tests.browser_mock"], {
@@ -79,7 +79,7 @@ test(
     }
     await consent();
     await click("verify");
-    await page.waitForSelector("[data-op=download]");
+    await page.waitForSelector("[data-op=download]", { timeout: 65000 });
     assert.deepEqual(await page.locator(".values strong").allInnerTexts(), [
       "20",
       "20",
@@ -99,6 +99,27 @@ test(
       return fs.readFileSync(await file.path());
     };
     const receipt = JSON.parse(await download("receipt"));
+    assert.equal(receipt.manifest.report.id, "20");
+    assert.equal(receipt.manifest.source.id, "21");
+    assert.equal(receipt.manifest.source.version, "3");
+    assert.equal(receipt.manifest.source.path, "Data Files/Scale.xlsx");
+    if (process.env.FORNIVO_CALC_TEST === "1") {
+      assert.match(receipt.proof.engine, /^LibreOffice [0-9]/);
+      assert.equal(receipt.proof.missing.status, "BLOCKED_MISSING_SOURCE");
+      assert.equal(
+        receipt.proof.bundle.full_update_calculate_all.cells[0].linked,
+        3,
+      );
+      assert.equal(
+        receipt.proof.bundle.payload,
+        receipt.manifest.archive_sha256,
+      );
+      console.log(
+        "Local generated-only Calc with mocked Box HTTPS and Fly",
+        receipt.proof.engine.split(" ").slice(0, 2).join(" "),
+        receipt.ready,
+      );
+    }
     await consent();
     const data = await download("download");
     assert.equal(

@@ -27,8 +27,8 @@ def rewrite(
     return out.getvalue()
 
 
-def sample(rate: int = 3) -> dict[str, bytes]:
-    pair = package(rate)
+def sample(rate: int = 3, *, fresh: bool = False) -> dict[str, bytes]:
+    pair = package(rate, fresh=fresh)
     report = rewrite(
         pair[REPORT],
         {
@@ -48,12 +48,12 @@ def sample(rate: int = 3) -> dict[str, bytes]:
     return {REPORT_PATH: report, SOURCE_PATH: source}
 
 
-def snapshot(directory, rate=3):
+def snapshot(directory, rate=3, *, fresh=False):
     rows = [
         {"id": "11", "parent": "10", "kind": "folder", "name": "May"},
         {"id": "12", "parent": "11", "kind": "folder", "name": "Data Files"},
     ]
-    for index, (name, data) in enumerate(sample(rate).items()):
+    for index, (name, data) in enumerate(sample(rate, fresh=fresh).items()):
         path = directory / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
@@ -70,3 +70,19 @@ def snapshot(directory, rate=3):
             }
         )
     (directory / "box.json").write_text(json.dumps({"root": "10", "items": rows}))
+
+
+def calculation_sample(directory, *, fresh=False):
+    """Give the external cache a D8 entry matching the referenced source cell."""
+    snapshot(directory, fresh=fresh)
+    path = directory / REPORT_PATH
+    data = rewrite(
+        path.read_bytes(), {'<row r="5"><cell r="C5"': '<row r="8"><cell r="D8"'}
+    )
+    path.write_bytes(data)
+    meta = directory / "box.json"
+    info = json.loads(meta.read_bytes())
+    info["items"][2].update(
+        size=len(data), sha1=hashlib.sha1(data, usedforsecurity=False).hexdigest()
+    )
+    meta.write_text(json.dumps(info))

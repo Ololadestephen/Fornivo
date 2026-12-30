@@ -1,5 +1,3 @@
-import hashlib
-import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -11,7 +9,7 @@ from fornivo.release import Readiness, prepare
 from fornivo.scope import Blocked
 from fornivo.snapshot import Snapshot
 from gate0.engine import CALC, JAR, compile_bridge
-from tests.samples import REPORT_PATH, rewrite, snapshot
+from tests.samples import REPORT_PATH, calculation_sample
 
 
 class ReadbackTests(unittest.TestCase):
@@ -19,18 +17,7 @@ class ReadbackTests(unittest.TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        snapshot(self.root)
-        path = self.root / REPORT_PATH
-        data = rewrite(
-            path.read_bytes(), {'<row r="5"><cell r="C5"': '<row r="8"><cell r="D8"'}
-        )
-        path.write_bytes(data)
-        meta = self.root / "box.json"
-        info = json.loads(meta.read_bytes())
-        info["items"][2].update(
-            size=len(data), sha1=hashlib.sha1(data, usedforsecurity=False).hexdigest()
-        )
-        meta.write_text(json.dumps(info))
+        calculation_sample(self.root)
         self.plan = prepare(Snapshot(self.root), "10", REPORT_PATH)
 
     @unittest.skipUnless(
@@ -62,6 +49,24 @@ class ReadbackTests(unittest.TestCase):
             self.assertRaises(Blocked),
         ):
             result()
+
+    @unittest.skipUnless(
+        CALC.exists() and JAR.exists() and Path("/usr/bin/javac").exists(),
+        "Local LibreOffice and JDK required",
+    )
+    def test_real_calc_fresh_pair_stays_at_thirty(self):
+        calculation_sample(self.root, fresh=True)
+        plan = prepare(Snapshot(self.root), "10", REPORT_PATH)
+        compile_bridge(self.root)
+        missing = run(self.root, REPORT_PATH, plan.report, True)
+        bundle = run(self.root, REPORT_PATH, plan.archive(), False)
+        proof = decide(plan.manifest, missing, bundle, bundle["bridge"])
+        self.assertEqual(proof["readiness"], Readiness.VERIFIED)
+        self.assertEqual(plan.manifest.checks[0].saved, "30")
+        for mode in ("initial", "full_update_calculate_all"):
+            self.assertEqual(bundle[mode]["cells"][0]["display"], "30")
+        with self.assertRaises(Blocked):
+            decide(self.plan.manifest, missing, bundle, bundle["bridge"])
 
     def test_absent_cached_cell_cannot_pass(self):
         with (

@@ -43,6 +43,30 @@ class OAuthTests(unittest.TestCase):
             self.login.complete("browser", self.query)
 
     @patch("fornivo.box_oauth.request")
+    def test_mock_cancelled_or_expired_authorization_never_exchanges_a_code(self, send):
+        with (
+            patch("fornivo.box_oauth.monotonic", return_value=float("inf")),
+            self.assertRaises(Blocked),
+        ):
+            self.login.complete("browser", self.query)
+        with self.assertRaises(Blocked):
+            self.login.complete("browser", self.query + "&error=access_denied")
+        with self.assertRaises(Blocked):
+            self.login.complete("browser", self.query)
+        send.assert_not_called()
+
+    @patch("fornivo.box_oauth.request")
+    def test_expired_box_session_makes_no_further_requests(self, send):
+        send.return_value = b'{"id":"123"}'
+        reader = PersonalBox("test", 60)
+        with (
+            patch("fornivo.box_oauth.monotonic", return_value=float("inf")),
+            self.assertRaises(Blocked),
+        ):
+            reader.download("1", "2", 16)
+        self.assertEqual(send.call_count, 1)
+
+    @patch("fornivo.box_oauth.request")
     def test_mock_box_pagination_and_pin(self, send):
         item = {
             "type": "file",
