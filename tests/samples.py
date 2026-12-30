@@ -1,5 +1,7 @@
 """Small synthetic OOXML variations for local tests only."""
 
+import hashlib
+import json
 from io import BytesIO
 from zipfile import ZipFile
 
@@ -44,3 +46,28 @@ def sample(rate: int = 3) -> dict[str, bytes]:
         pair[SOURCE], {"Sheet1": "FX Rates", 'r="1"': 'r="8"', 'r="A1"': 'r="D8"'}
     )
     return {REPORT_PATH: report, SOURCE_PATH: source}
+
+
+def snapshot(directory, rate=3):
+
+    rows = [
+        {"id": "11", "parent": "10", "kind": "folder", "name": "May"},
+        {"id": "12", "parent": "11", "kind": "folder", "name": "Data Files"},
+    ]
+    for index, (name, data) in enumerate(sample(rate).items()):
+        path = directory / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        rows.append(
+            {
+                "id": str(20 + index),
+                "parent": str(11 + index),
+                "kind": "file",
+                "name": path.name,
+                "version": str(rate if index else 1),
+                "sha1": hashlib.sha1(data, usedforsecurity=False).hexdigest(),
+                "size": len(data),
+                "etag": "0",
+            }
+        )
+    (directory / "box.json").write_text(json.dumps({"root": "10", "items": rows}))
