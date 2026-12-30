@@ -40,6 +40,16 @@ test(
     });
     await page.goto(origin);
     const home = page.locator(".hero");
+    assert.equal(
+      await page
+        .locator("a.btn svg, .guide a svg, footer a svg, .verdict svg")
+        .count(),
+      0,
+    );
+    assert.doesNotMatch(
+      await page.locator("body").textContent(),
+      /[\u2014\u2190-\u21ff]/u,
+    );
     assert.equal(await page.locator("#picker").count(), 0);
     await page.locator("fieldset label").last().click();
     assert.equal(await page.locator(".cell strong:visible").innerText(), "40");
@@ -48,9 +58,11 @@ test(
     assert.deepEqual(dispatched, []);
     await home.getByText("Verify your files").click();
     assert.equal(page.url(), origin + "/workspace");
+    assert.equal(await page.locator("#choose svg, #steps i").count(), 0);
     await page.locator(".brand").click();
     await home.getByText("Try a sample").click();
     await page.waitForSelector("#verify");
+    assert.equal(await page.locator("#restart svg").count(), 0);
     assert.equal(page.url(), origin + "/workspace");
     assert.equal(await page.locator("h1").innerText(), "Review the sample");
     assert.ok(await page.isDisabled("#verify"));
@@ -75,6 +87,7 @@ test(
       await page.check("#approve");
       await page.click("#verify");
       await page.waitForSelector("#download");
+      assert.equal(await page.locator("#download svg").count(), 0);
       assert.ok(await page.isDisabled("#download"));
       assert.equal(
         await page.locator("h1").innerText(),

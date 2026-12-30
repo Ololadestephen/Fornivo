@@ -16,6 +16,9 @@ from gate0.fixture import package
 
 MAX_METADATA = 4096
 MAX_OBSERVATION = 512 * 1024
+VISITOR_ATTEMPTS = 25
+# The four launch checks are already in the persistent counter.
+DEPLOYMENT_CHECKS = 4
 ASSETS = {
     "home.html": "text/html; charset=utf-8",
     "home.css": "text/css",
@@ -36,6 +39,10 @@ ASSETS = {
 }
 
 
+def pilot_tickets(path: Path, deadline: int) -> Tickets:
+    return Tickets(path, VISITOR_ATTEMPTS + DEPLOYMENT_CHECKS, deadline)
+
+
 def assets(tickets: Tickets, origin: str) -> dict[str, tuple[str, bytes]]:
     root = Path(__file__).with_name("web")
     static = {
@@ -48,7 +55,7 @@ def assets(tickets: Tickets, origin: str) -> dict[str, tuple[str, bytes]]:
         static[route] = (
             mime,
             page.replace(b"{{deadline}}", label.encode())
-            .replace(b"{{limit}}", str(tickets.limit).encode())
+            .replace(b"{{limit}}", str(VISITOR_ATTEMPTS).encode())
             .replace(b"{{origin}}", escape(origin.rstrip("/")).encode()),
         )
     static["/workspace/"] = static["/workspace"]
@@ -118,6 +125,6 @@ def application(web: Web) -> Service:
 
 if __name__ == "__main__":
     origin, missing, replay, bridge, deadline = sys.argv[1:]
-    tickets = Tickets(Path("usage.sqlite"), 20, int(deadline))
+    tickets = pilot_tickets(Path("usage.sqlite"), int(deadline))
     pilot = Pilot(tickets, Workers(missing, replay), bridge)
     serve(application(Web(origin, pilot)), 8080)

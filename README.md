@@ -17,7 +17,7 @@ The pilot accepts files up to 2 MiB each and ZIPs up to 4 MiB. Tables are limite
 
 Each step sends your files to the pilot over HTTPS. It processes one request at a time. Two private Sprites are reused across jobs with fresh Calc processes and temporary profiles. The application persists usage counts, approval hashes, snapshot digests and expiration metadata. Files and receipts are unavailable to other visitors through the app. Save your receipt before leaving. Each approval expires in 15 minutes. A receipt covers only the uploaded snapshot.
 
-The pilot has a shared limit of 20 verification attempts, including deployment checks, and closes new checks on 14 January 2027 at 00:00 UTC or earlier if credits run low. The three Sprites occupy all free-plan slots. The private workspace below needs empty slots for fresh runs.
+Visitors share 25 verification attempts. The persistent counter includes four earlier deployment checks, giving a lifetime limit of 29. New checks close on 14 January 2027 at 00:00 UTC or earlier if attempts or credits run out. The three Sprites occupy all free-plan slots. The private workspace below needs empty slots for fresh runs.
 
 ### Deployment checks
 

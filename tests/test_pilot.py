@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from fornivo.pilot import Pilot, Tickets
-from fornivo.public import assets
+from fornivo.public import assets, pilot_tickets
 from fornivo.release import Readiness, canonical, digest
 from fornivo.scope import Blocked
 from fornivo.tables import check_table
@@ -27,10 +27,10 @@ class PilotTests(unittest.TestCase):
 
     def test_judging_window_matches_public_notice(self):
         cutoff = int(datetime(2027, 1, 14, tzinfo=UTC).timestamp())
-        tickets = Tickets(self.path, 20, cutoff)
+        tickets = pilot_tickets(self.path, cutoff)
         page = assets(tickets, "https://example.org")["/workspace"][1]
         self.assertIn(b"14 January 2027 at 00:00 UTC", page)
-        self.assertIn(b"20 shared attempts", page)
+        self.assertIn(b"25 shared attempts", page)
         api = Pilot(tickets, mock_worker, "unused")
         with patch("fornivo.pilot.time.time", return_value=cutoff - 1):
             review = api.handle("review", *self.args)
@@ -45,9 +45,25 @@ class PilotTests(unittest.TestCase):
                 api.handle("download", *self.args, result["ticket"], "export")
             )
 
+    def test_visitor_quota_keeps_four_existing_checks_across_restarts(self):
+        original = Tickets(self.path, 20, 4102444800)
+        for _ in range(4):
+            original.claim(original.issue("sample", "review"), "sample", run=True)
+        tickets = pilot_tickets(self.path, 4102444800)
+        pending = tickets.issue("pending", "review")
+        for _ in range(25):
+            tickets = pilot_tickets(self.path, 4102444800)
+            tickets.claim(tickets.issue("visitor", "review"), "visitor", run=True)
+        reopened = pilot_tickets(self.path, 4102444800)
+        with self.assertRaises(Blocked):
+            reopened.claim(pending, "pending", run=True)
+        with self.assertRaises(Blocked):
+            reopened.issue("another", "review")
+
     def test_home_and_share_metadata_use_only_configured_origin(self):
-        pages = assets(self.api.tickets, "https://example.org/")
+        pages = assets(pilot_tickets(self.path, 4102444800), "https://example.org/")
         home = pages["/"][1]
+        self.assertIn(b"Visitors share 25 verification attempts", home)
         self.assertIn(b"https://example.org/preview.png", home)
         self.assertIn(b'href="/workspace?sample=1"', home)
         self.assertNotIn(b"{{", home)

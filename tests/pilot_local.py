@@ -7,8 +7,8 @@ from tempfile import TemporaryDirectory
 from waitress import create_server
 
 from fornivo.calculate import run
-from fornivo.pilot import Pilot, Tickets
-from fornivo.public import Web, application
+from fornivo.pilot import Pilot
+from fornivo.public import Web, application, pilot_tickets
 from fornivo.release import digest
 from fornivo.worker_api import Worker
 from gate0.engine import compile_bridge
@@ -18,7 +18,7 @@ from gate0.fixture import REPORT, package
 def main():
     with TemporaryDirectory() as directory:
         root = Path(directory)
-        tickets = Tickets(root / "db", 5, 4102444800)
+        tickets = pilot_tickets(root / "db", 4102444800)
         bridge = ""
         if os.environ.get("FORNIVO_CALC_TEST") == "1":
             compile_bridge(root)
