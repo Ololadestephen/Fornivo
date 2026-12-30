@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fornivo.release import Manifest, Readiness, digest
 from fornivo.scope import Blocked, require
+from fornivo.xlsx import Check
 
 MAX_RECORD = 256 * 1024
 
@@ -40,6 +41,9 @@ def _case(folder: Path, index: dict, case: str) -> dict:
     filename = case + "-receipt.json"
     origin = case + "-lineage.json"
     receipt = _json(folder / filename, index[filename])
+    require(
+        receipt["mode"] == "operator CLI, real Sprites 2", "Unsupported evidence mode"
+    )
     lineage = _json(folder / origin, index[origin])
     created = receipt["created"]
     iso = receipt["isolation"]
@@ -95,6 +99,12 @@ def _validate(m: Manifest, proof: dict, *, missing: bool) -> dict:
         and observed["engine"].startswith("LibreOffice "),
         "Unexpected check cell, engine or saved value",
     )
+    _readback(check, observed, missing=missing)
+    return observed
+
+
+def _readback(check: Check, observed: dict, *, missing: bool) -> None:
+    require(observed["fresh_report_generated"] is False, "Expected unchanged original")
     initial = observed["no_update"]
     require(
         initial["refresh"] is False
@@ -112,7 +122,10 @@ def _validate(m: Manifest, proof: dict, *, missing: bool) -> dict:
         )
     else:
         require(
-            result["refresh"] is True
+            observed["status"] in ("REFRESH_REQUIRED", "FRESH_CONTROL")
+            and result["refresh"] is True
+            and check.source_value is not None
+            and _number(result["linked_value"]) == Decimal(check.source_value)
             and result["error"] == 0
             and result["display"]
             and result["worker"] != initial["worker"]
@@ -120,7 +133,6 @@ def _validate(m: Manifest, proof: dict, *, missing: bool) -> dict:
             and _number(result["value"]) == _number(observed["expected"]),
             "Recalculation failed",
         )
-    return observed
 
 
 def historical(

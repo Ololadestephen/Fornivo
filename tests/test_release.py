@@ -30,6 +30,7 @@ class ReleaseTest(unittest.TestCase):
             self.assertEqual(
                 [c.args[:2] for c in calls.call_args_list], [("20", "1"), ("21", "3")]
             )
+        self.assertEqual(first.manifest.checks[0].source_value, "3")
         self.assertEqual(first.archive(), self.plan().archive())
         self.assertEqual(first.manifest.identity, self.plan().manifest.identity)
         with ZipFile(BytesIO(first.archive())) as z:

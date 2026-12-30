@@ -27,6 +27,7 @@ class Check:
     saved: str
     source_sheet: str
     source_cell: str
+    source_value: str | None = None
 
 
 @dataclass(frozen=True)

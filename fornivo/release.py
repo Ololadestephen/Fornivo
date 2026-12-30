@@ -1,7 +1,7 @@
 """Immutable delivery plans and byte-stable two-workbook archives."""
 
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from enum import StrEnum
 from hashlib import sha256
 from io import BytesIO
@@ -125,7 +125,11 @@ def prepare(reader: BoxReader, root: str, report_path: str) -> Candidate:
     _confirm(reader, root, report)
     _confirm(reader, root, source)
     package = _archive(report, original, source, dependency)
-    manifest = Manifest(root, report, source, workbook.checks, digest(package))
+    checks = tuple(
+        replace(check, source_value=numbers[check.source_sheet, check.source_cell])
+        for check in workbook.checks
+    )
+    manifest = Manifest(root, report, source, checks, digest(package))
     return Candidate(manifest, original, dependency)
 
 
