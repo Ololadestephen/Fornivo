@@ -8,7 +8,9 @@
 
 A consultant’s quote could open at $20,000 and jump to $40,000 after refreshing supplier rates. That is an illustration. The synthetic workbook in the demo contains a single unitless calculation. It **opened at 20** with either version of its source. Calc returned **30** with the earlier rate and **40** with the later one. The earlier ZIP still reproduced 30 offline. Omitting the source blocked verification even though 20 remained visible.
 
-**Try it in a minute.** In the demo, reveal the rate 3 and rate 4 results, then replay the old ZIP. Open **How Fornivo used Box and Fly Sprites** for the connector evidence. Finish all five cases for a side-by-side comparison. These recorded checks need no account or live attempt.
+**Try it in a minute.** Predict the quote at rates 3 and 4, then [compare the two releases](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo#history). Switch between **Before change** and **After change**. The older ZIP still reproduces 30 offline, but its receipt cannot cover the newer rate. Neither package updates the report’s saved value. The recorded comparison uses no account or verification attempt.
+
+Open **How Fornivo used Box and Fly Sprites** to inspect the connector run. The example assigns $1,000 to each unit for illustration. The underlying observations remain unitless.
 
 **[Inspect the direct Save to Box test](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo#box).** Expand the three file names to inspect the uploaded hashes. Choose **Check sample ZIP** to compare the public sample in your browser with the SHA-256 recorded at upload. This checks the package without contacting Box. The workbook still needs a refresh. To save your own files, verify them in the workspace and approve the export.
 
@@ -42,7 +44,9 @@ For **REFRESH REQUIRED**, recipients must extract both workbooks together, prese
 
 Choose **Judge demo** on the home page or in the workspace to open `/demo`. Predict what happens when LibreOffice Calc refreshes a linked cell, or reveal the result immediately. Compare the saved value, first display and refreshed result across five recorded checks on synthetic files from independent Fly Sprites. Try the missing source and replay the earlier ZIP after the rate changes. You can inspect the file hashes, save all five results and download the sample ZIPs. Exploring the demo uses no verification attempts.
 
-For a fresh check, choose **Review the sample** to open the rate 4 example in `/workspace?sample=1`, or **Verify your files** on the home page to open `/workspace`. Verification uses one shared attempt only after you approve the files and select **Run verification**.
+The [workspace](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/workspace) shows the remaining shared attempts when you open the picker. Choose **Use sample files** to review the rate 4 example or **Choose files** to review your own. Both paths require approval before **Run verification** spends a shared attempt. The count is a snapshot and reserves no capacity.
+
+The results timeline describes the checks in the completed receipt. For a linked workbook it shows the dependency, missing-source control, number of displayed values that changed during refresh and delivery advice. For a table it shows the original structure and ZIP comparison. Expand **File details and ZIP hash** to inspect the package before approving export.
 
 No account or Box setup is needed. Use non-sensitive files only. Review the exact file names and hashes, approve verification, then approve the whole-file export. The browser compares the downloaded ZIP with the receipt before saving it.
 
