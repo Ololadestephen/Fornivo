@@ -45,6 +45,13 @@ def _restore(data: bytes) -> Manifest:
 
 class Ledger:
     def __init__(self, path: Path):
+        require(not path.is_symlink(), "Ledger symlink rejected")
+        if not path.exists():
+            path.touch(mode=0o600, exist_ok=False)
+        require(
+            path.is_file() and path.stat().st_nlink == 1,
+            "Expected a private ledger file",
+        )
         self.db = sqlite3.connect(path, timeout=5)
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.execute("PRAGMA synchronous=FULL")

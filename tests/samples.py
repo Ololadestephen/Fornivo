@@ -3,7 +3,7 @@
 import hashlib
 import json
 from io import BytesIO
-from zipfile import ZipFile
+from zipfile import ZipFile, ZipInfo
 
 from gate0.fixture import REPORT, SOURCE, package
 
@@ -21,9 +21,9 @@ def rewrite(
             for old, new in changes.items():
                 text = text.replace(old, new)
                 name = name.replace(old, new)
-            updated.writestr(name, text)
+            updated.writestr(ZipInfo(name), text)
         for name, content in (extra or {}).items():
-            updated.writestr(name, content)
+            updated.writestr(ZipInfo(name), content)
     return out.getvalue()
 
 
@@ -49,7 +49,6 @@ def sample(rate: int = 3) -> dict[str, bytes]:
 
 
 def snapshot(directory, rate=3):
-
     rows = [
         {"id": "11", "parent": "10", "kind": "folder", "name": "May"},
         {"id": "12", "parent": "11", "kind": "folder", "name": "Data Files"},
