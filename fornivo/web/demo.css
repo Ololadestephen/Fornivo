@@ -16,8 +16,73 @@ main.shell {
   color: var(--muted);
   margin-top: var(--xs);
 }
-.description {
-  max-width: 64ch;
+.opening {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: center;
+}
+.opening h1 {
+  margin: var(--sm) 0 var(--md);
+  font-size: clamp(2.5rem, 4vw, 3.75rem);
+}
+.scale {
+  margin-block: var(--sm) var(--xs);
+  color: var(--muted);
+  font-size: var(--small);
+}
+.connector {
+  border-left: 1px solid var(--rule);
+  padding-left: var(--xl);
+  font-size: var(--small);
+}
+.connector h2 {
+  font: 600 var(--lead)/1.2 var(--body);
+  letter-spacing: normal;
+}
+.connector .scale {
+  margin-block: var(--hair) var(--md);
+}
+.connector ol {
+  padding-left: var(--lg);
+}
+.connector li {
+  padding-left: var(--hair);
+  line-height: 1.35;
+}
+.connector li + li {
+  margin-top: var(--sm);
+}
+.connector li::marker {
+  font-weight: 600;
+  color: var(--deep);
+}
+.connector span {
+  display: block;
+  color: var(--muted);
+}
+#quote {
+  margin-top: var(--md);
+  padding: var(--sm) var(--md);
+  background: var(--tint);
+  border-radius: var(--radius);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 54rem) {
+  .opening {
+    grid-template-columns: 100%;
+    gap: var(--sm);
+  }
+  .connector {
+    border-left: none;
+    padding: var(--md);
+    background: var(--tint);
+    border-radius: var(--radius);
+  }
+  .connector span {
+    display: inline;
+    margin-left: var(--hair);
+  }
 }
 #loading {
   margin-block: var(--xl);
@@ -377,6 +442,7 @@ h2 {
 #match {
   margin-top: var(--sm);
 }
+.caption,
 #box .caption {
   color: var(--deep);
   font-size: var(--small);

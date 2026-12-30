@@ -121,6 +121,12 @@ function showConnectorRun() {
     !save.private_folder
   )
     throw new Error();
+  byId("run-date").textContent =
+    `Recorded checks · ${run.recorded.slice(0, 10)} UTC`;
+  byId("isolated").textContent =
+    `${run.workers} independent Sprites used ${run.calc_profiles} Calc profiles with no Box or internet access.`;
+  byId("readback").textContent =
+    `A later connector run saved the release to Box. All ${Object.keys(hashes).length} files matched byte for byte on download.`;
   showFields(byId("proof"), [
     ["Check date", run.recorded.slice(0, 10) + " UTC"],
     ["Version-pinned Box downloads", run.version_pinned_downloads],
@@ -163,6 +169,20 @@ function showFields(rows, fields) {
     rows.append(term, detail);
   }
 }
+function quoteExample({ opened, refreshed }) {
+  const dollars = (units) =>
+    (Number(units) * 1000).toLocaleString("en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0,
+    });
+  if (refreshed === null)
+    return `Example quote · ${dollars(opened)} is visible, but the supplier’s rate is missing. Hold the quote.`;
+  if (refreshed === opened)
+    return `Example quote · ${dollars(opened)} both before and after refresh. Confirm the rate with your supplier.`;
+  return `Example quote · ${dollars(opened)} on open, ${dollars(refreshed)} after refresh. A difference of ${dollars(Math.abs(Number(refreshed) - Number(opened)))}.`;
+}
+
 function reveal(prediction) {
   const scenario = scenarios[active],
     sample = data.cases[active];
@@ -176,6 +196,7 @@ function reveal(prediction) {
       : `Your prediction was ${prediction}. The recorded result was ${actual === "Blocked" ? "blocked" : actual}.`;
   byId("decision").textContent = scenario.decision;
   byId("note").textContent = scenario.note;
+  byId("quote").textContent = quoteExample(sample);
   byId("rate4-save").hidden = active !== "rate4";
   byId("quiz").hidden = true;
   byId("result").hidden = false;

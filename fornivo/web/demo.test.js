@@ -45,6 +45,14 @@ test(
     const summary = await (
       await page.request.get(origin + "/demo.json")
     ).json();
+    assert.match(
+      await page.locator(".connector").innerText(),
+      /5 independent Sprites used 9 Calc profiles/,
+    );
+    assert.match(
+      await page.locator(".connector").innerText(),
+      /3 files matched byte for byte/,
+    );
     await page.click("#method summary");
     assert.ok(
       (await page.locator("#proof").innerText()).includes(
@@ -100,6 +108,14 @@ test(
           .click();
       else await page.click("#reveal");
       assert.equal(await page.locator("#refreshed").innerText(), actual);
+      const quote = await page.innerText("#quote");
+      assert.ok(
+        quote.includes(
+          actual === "Blocked" ? "Hold the quote" : "$" + actual + ",000",
+        ),
+      );
+      if (key === "rate4")
+        assert.match(quote, /\$20,000 on open, \$40,000 after refresh/);
       assert.equal(await page.isVisible("#rate4-save"), key === "rate4");
       if (key === "rate4")
         assert.match(

@@ -29,24 +29,55 @@
       <a class="btn" href="/workspace">Open workspace</a>
     </header>
     <main class="shell">
-      <h1>Judge demo</h1>
-      <p class="description">
-        Can you predict what the recipient will see? Explore five recorded
-        checks on synthetic files. This demo uses no verification attempts.
-      </p>
-      <a class="jump box-link" href="#box">Explore Save to Box</a>
+      <div class="opening">
+        <div>
+          <p class="caption">Judge demo · Five recorded checks</p>
+          <h1>Would you send this quote?</h1>
+          <p class="description">
+            Imagine quoting <strong>$20,000</strong> to a client. Your supplier
+            changed the rate, but the report still opens at 20. What happens
+            when your client refreshes it?
+          </p>
+          <p class="scale">
+            The sample is synthetic. Each unit represents $1,000 in this
+            example. No verification attempts are used.
+          </p>
+          <a class="jump box-link" href="#box">Explore Save to Box</a>
+        </div>
+        <section class="connector" aria-labelledby="connector-title">
+          <h2 id="connector-title">Box connector on Fly Sprites</h2>
+          <p class="scale" id="run-date">Recorded on synthetic files</p>
+          <ol>
+            <li>
+              <strong>Pin the inputs</strong
+              ><span
+                >Only the controller could read Box. It pinned both workbook
+                versions.</span
+              >
+            </li>
+            <li>
+              <strong>Test in isolation</strong
+              ><span id="isolated"
+                >Separate Sprites checked the files without Box or internet
+                access.</span
+              >
+            </li>
+            <li>
+              <strong>Preserve the release</strong
+              ><span id="readback"
+                >A later connector run saved the ZIP, receipt and instructions,
+                then read them back.</span
+              >
+            </li>
+          </ol>
+        </section>
+      </div>
       <details id="method">
         <summary>How Fornivo used Box and Fly Sprites</summary>
         <p>
-          In a separate recorded run on synthetic files, a controller used the
-          Box connector on Fly Sprites to fetch the report and its linked
-          source. It pinned both file versions, built the rate 4 ZIP and checked
-          Box again when the release reopened.
-        </p>
-        <p>
-          Only the controller had Box access. Five independent Sprites ran the
-          controls with outbound internet blocked. One worker reopened the
-          earlier ZIP offline, even after the source in Box had changed.
+          The connector controller built the rate 4 ZIP and checked Box again
+          when the release reopened. One isolated Sprite reopened the earlier
+          ZIP offline after the Box source had changed.
         </p>
         <dl id="proof"></dl>
         <p>
@@ -123,6 +154,7 @@
                 <p id="answer"></p>
                 <h3 id="decision"></h3>
                 <p id="note"></p>
+                <p id="quote"></p>
               </div>
               <div class="actions">
                 <button class="btn primary" id="next">Next case</button>
@@ -157,10 +189,9 @@
           <p id="comparison"></p>
           <dl id="findings"></dl>
           <p>
-            <strong>Imagine a client quote.</strong> If each unit represented
-            $1,000, a client could see $20,000 on opening a quote that refreshes
-            to $40,000. This example illustrates the risk. The recorded cells
-            above are unitless.
+            <strong>Before sending the quote,</strong> confirm the supplier’s
+            rate and tell the client to refresh the extracted report. The ZIP
+            preserves both originals, including the saved value.
           </p>
           <div class="actions">
             <a href="/workspace" class="btn primary">Verify your files</a>
