@@ -1,11 +1,8 @@
 """Validate passive XLSX presentation parts without altering the workbook bytes."""
 
-from xml.etree.ElementTree import Element
-
-from fornivo.opc import PACKAGE, SHEET, Link, Parts
+from fornivo.opc import NS, PACKAGE, Element, Link, Parts
 from fornivo.scope import require
 
-NS = f"{{{SHEET}}}"
 DRAW = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 APP = "{http://schemas.openxmlformats.org/officeDocument/2006/extended-properties}"
 CORE = f"{{{PACKAGE}/metadata/core-properties}}"
@@ -135,6 +132,24 @@ def read_styles(parts: Parts, edges: dict[str, Link]) -> None:
         del edges[key]
 
 
+def _calc_extension(node: Element) -> None:
+    require(not node.attrib and len(node) == 1, UNSUPPORTED)
+    ext = node[0]
+    require(
+        ext.tag == NS + "ext"
+        and ext.attrib == {"uri": "{7626C862-2A13-11E5-B345-FEFF819CDC9F}"}
+        and len(ext) == 1,
+        UNSUPPORTED,
+    )
+    settings = ext[0]
+    require(
+        settings.tag == "{http://schemas.libreoffice.org/}extCalcPr"
+        and settings.attrib == {"stringRefSyntax": "CalcA1ExcelA1"}
+        and not len(settings),
+        UNSUPPORTED,
+    )
+
+
 def check_layout(root: Element, *, workbook: bool) -> None:
     """Remove only validated layout nodes from the in-memory inspection tree."""
     allowed = WORKBOOK_VIEW if workbook else SHEET_VIEW
@@ -142,16 +157,7 @@ def check_layout(root: Element, *, workbook: bool) -> None:
     for node in list(root):
         name = node.tag.removeprefix(NS)
         if workbook and node.tag == NS + "extLst":
-            require(
-                len(node) == 1
-                and node[0].tag == NS + "ext"
-                and node[0].get("uri") == "{7626C862-2A13-11E5-B345-FEFF819CDC9F}"
-                and len(node[0]) == 1
-                and node[0][0].tag == "{http://schemas.libreoffice.org/}extCalcPr"
-                and node[0][0].attrib == {"stringRefSyntax": "CalcA1ExcelA1"}
-                and not len(node[0][0]),
-                UNSUPPORTED,
-            )
+            _calc_extension(node)
         elif name in allowed:
             _passive(node, _tags(NS, name + " " + allowed[name]))
             require(name != "workbookProtection" or not node.attrib, UNSUPPORTED)

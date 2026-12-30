@@ -21,12 +21,13 @@ MAX_DEPTH = 40
 PACKAGE = "http://schemas.openxmlformats.org/package/2006"
 REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 SHEET = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+NS = f"{{{SHEET}}}"
 MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml."
 TYPES = "[Content_Types].xml"
 RELS_TYPE = "application/vnd.openxmlformats-package.relationships+xml"
 CORE_RELS = {
     PACKAGE + "/relationships/metadata/core-properties",
-    "http://schemas.openxmlformats.org/officedocument/2006/relationships/metadata/core-properties",
+    REL.lower() + "/metadata/core-properties",
 }
 
 

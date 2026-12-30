@@ -3,13 +3,11 @@
 import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-from xml.etree.ElementTree import Element
 
 from fornivo.formatting import check_layout, read_properties, read_styles
-from fornivo.opc import REL, SHEET, Link, Parts
+from fornivo.opc import NS, REL, Element, Link, Parts
 from fornivo.scope import Blocked, require, workbook_path
 
-NS = f"{{{SHEET}}}"
 RID = f"{{{REL}}}id"
 ADDRESS = r"[A-Z]{1,3}[1-9][0-9]{0,6}"
 FORMULA = re.compile(
