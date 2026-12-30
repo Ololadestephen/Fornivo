@@ -2,6 +2,40 @@
 
 Fornivo is an experiment in checking whether a linked workbook can be handed to a recipient who has no access to the sender's account.
 
+## Review a release offline
+
+Use Python 3.11+ on macOS or Linux with the dependency in `requirements.txt`. The CLI works on a private local snapshot. It makes no Box or Fly requests.
+
+Try a synthetic report whose linked source lives in a subfolder. The commands use a temporary directory for both the workbooks and the ledger.
+
+```sh
+demo=$(mktemp -d)
+python3 -c 'import sys; from pathlib import Path; from tests.samples import snapshot; snapshot(Path(sys.argv[1]))' "$demo"
+python3 -m fornivo "$demo" --report May/Forecast.xlsx --ledger "$demo/history.sqlite"
+python3 -m fornivo "$demo" --history --ledger "$demo/history.sqlite"
+```
+
+1. Review both file paths, versions, hashes and saved cell values. Approval covers both **entire workbooks**, including data outside the linked cells. Decline if any part of either file should stay private.
+2. Keep the release ID. Run with `--reopen ID` in place of `--history` to check both dependencies again. The demo stays `UNVERIFIED` and cannot export.
+3. For a release with matching historical evidence, supply `--evidence DIRECTORY --index-sha256 TRUSTED_DIGEST --case CASE --output NEW.zip` when reopening. Verify the index digest independently with the operator. A digest supplied by the workbook or its sender cannot establish trust. The importer checks the recorded missing-source control, separate worker lineage, isolation, exact versions, workbook bytes, ZIP digest and Calc observations. Export requires separate confirmation and refuses to overwrite files.
+
+**REFRESH REQUIRED** means the recipient must extract both files together, preserve the relative folders and refresh trusted links to reproduce the recorded calculation. The original saved value and the initial display can differ from the recalculated value. The ZIP preserves both original files byte for byte. No refreshed copy is generated.
+
+### What the statuses mean
+
+| Check | Possible results |
+| --- | --- |
+| Currentness against the selected snapshot | `CURRENT` for matching pins, `OUTDATED` for changed inputs, `BLOCKED` for missing inputs, `UNKNOWN` when comparison fails |
+| Recipient readiness for the archived versions | `UNVERIFIED`, `BLOCKED`, `REFRESH REQUIRED` or `VERIFIED ON TESTED ENGINE` |
+
+A previous receipt stays with its version. Changed or unavailable inputs invalidate approval. Review a new release for changed files. A snapshot can only establish what was present when captured. New independent engine observations and current Box checks require the live controller. The M2 transport rehearsal is mock-only and cannot authorize export.
+
+### Snapshot and supported workbooks
+
+A snapshot contains `box.json` and workbook copies at their exact relative paths. The JSON object has a numeric-string `root` folder ID and an `items` array. Each entry has `kind` (`file` or `folder`), `name`, `id` and `parent`. A file also needs a numeric-string `version` ID, string `etag`, integer byte `size` and hexadecimal `sha1`. The private manifest adds computed SHA-256 digests. Keep the snapshot, evidence and SQLite ledger private. The ledger stores workbook bytes, pins, decisions and receipts locally, without encryption. Its default path is `.evidence/releases.sqlite`.
+
+The resolver follows workbook relationships to one direct relative XLSX source in the same folder or a child folder. The supported subset uses visible numeric sheets and a direct external A1 cell reference with at most one arithmetic operation against a numeric literal. Each workbook is limited to 8 MiB with at most 128 parts. Extra features such as styling parts, macros, connections, additional linked books or unsupported formulas block review. The historical Gate 0 importer supports one checked formula cell. It makes no claim about Excel or other engines.
+
 ## Local Gate 0
 
 This macOS experiment uses synthetic workbooks only. It requires Python 3.11+, JDK 11 and LibreOffice with its Java UNO bridge in the standard Applications folder. It was tested with LibreOffice Calc 25.2.5.2 on Apple Silicon.
