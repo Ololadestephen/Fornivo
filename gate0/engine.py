@@ -53,10 +53,14 @@ def compile_bridge(classes: Path) -> str:
         check=True,
         timeout=30,
     )
+    return engine_version()
+
+
+def engine_version() -> str:
     return subprocess.check_output([CALC, "--version"], text=True, timeout=10).strip()
 
 
-def _configure_refresh(profile: Path, inputs: Path) -> None:
+def configure_refresh(profile: Path, inputs: Path) -> None:
     # Use only inside an isolated worker or with generated test fixtures.
     user = profile / "user"
     user.mkdir(parents=True)
@@ -69,7 +73,7 @@ def _configure_refresh(profile: Path, inputs: Path) -> None:
     write_once(user / "registrymodifications.xcu", config.encode())
 
 
-def _probe(
+def probe(
     classes: Path,
     inputs: Path,
     profile: Path,
@@ -142,8 +146,8 @@ def observe(
         if any((inputs / name).read_bytes() != data for name, data in files.items()):
             raise ValueError("Staging changed the approved fixture")
         if refresh:
-            _configure_refresh(profile, inputs)
-        pid, raw, warnings = _probe(classes.resolve(), inputs, profile, worker, refresh)
+            configure_refresh(profile, inputs)
+        pid, raw, warnings = probe(classes.resolve(), inputs, profile, worker, refresh)
         if hashes({name: (inputs / name).read_bytes() for name in files}) != hashes(
             files
         ):

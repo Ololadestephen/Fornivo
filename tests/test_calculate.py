@@ -65,8 +65,9 @@ class ReadbackTests(unittest.TestCase):
 
     def test_absent_cached_cell_cannot_pass(self):
         with (
+            patch("fornivo.calculate.engine_version", return_value="test"),
             patch(
-                "fornivo.calculate._probe",
+                "fornivo.calculate.probe",
                 return_value=(1, "null\t3\t1\t0\t#REF!\t=0\n", 0),
             ),
             self.assertRaises(Blocked),

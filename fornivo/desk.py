@@ -33,7 +33,7 @@ class SelectedFolder:
         return self.reader.download(file_id, version, limit)
 
 
-def describe(view: View) -> dict:
+def describe(view: View) -> dict[str, object]:
     r = view.record
     m = r.manifest
     return {
@@ -48,6 +48,38 @@ def describe(view: View) -> dict:
         "at": r.events[0]["at"],
         "head": r.head,
     }
+
+
+def history(ledger: Ledger) -> dict[str, list[dict]]:
+    rows = []
+    for key in ledger.ids():
+        r = ledger.read(key)
+        rows.append(
+            {
+                "key": key,
+                "name": r.manifest.report.path,
+                "version": r.manifest.source.version,
+                "at": r.events[0]["at"],
+                "ready": state(r).readiness,
+            }
+        )
+    return {"rows": rows}
+
+
+def download_archive(service: Releases, record: Record, data: dict) -> bytes:
+    shown = state(record)
+    require(
+        shown.proof is not None
+        and data["proof"] == digest(canonical(shown.proof))
+        and data["archive"] == record.manifest.archive_sha256,
+        "Review the latest verification.",
+    )
+    approved = service.approve_export(shown, accept_refresh=data["refresh"])
+    require(approved.export_approved, "Export was not approved.")
+    with service.ledger.pending(
+        approved.record, "EXPORTED", {"archive": record.manifest.archive_sha256}
+    ):
+        return approved.record.archive
 
 
 class Task:
@@ -121,7 +153,7 @@ class Desk:
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.db = self.directory / "history.sqlite"
 
-    def status(self) -> dict:
+    def status(self) -> dict[str, object]:
         busy = self.task and self.task.thread.is_alive()
         return {
             "connected": self.reader is not None,
@@ -179,19 +211,7 @@ class Desk:
     def release(self, ledger: Ledger, data: dict) -> dict | bytes:
         op = data["action"]
         if op == "history":
-            rows = []
-            for key in ledger.ids():
-                r = ledger.read(key)
-                rows.append(
-                    {
-                        "key": key,
-                        "name": r.manifest.report.path,
-                        "version": r.manifest.source.version,
-                        "at": r.events[0]["at"],
-                        "ready": state(r).readiness,
-                    }
-                )
-            return {"rows": rows}
+            return history(ledger)
         require(self.reader is not None, "Sign in again")
         if op == "review":
             reader = SelectedFolder(self.reader, data["folder"])
@@ -225,22 +245,10 @@ class Desk:
         if op == "verify":
             return self.start(service, record, data)
         if op == "download":
-            shown = state(record)
-            require(
-                shown.proof is not None
-                and data["proof"] == digest(canonical(shown.proof))
-                and data["archive"] == record.manifest.archive_sha256,
-                "Review the latest verification.",
-            )
-            approved = service.approve_export(shown, accept_refresh=data["refresh"])
-            require(approved.export_approved, "Export was not approved.")
-            with ledger.pending(
-                approved.record, "EXPORTED", {"archive": record.manifest.archive_sha256}
-            ):
-                return approved.record.archive
+            return download_archive(service, record, data)
         raise Blocked("Unknown workspace action")
 
-    def start(self, service: Releases, record: Record, data: dict) -> dict:
+    def start(self, service: Releases, record: Record, data: dict) -> dict[str, object]:
         require(
             self.cli and self.cli.is_file() and self.task is None,
             "Enable one run at startup with a signed-in flyctl.",

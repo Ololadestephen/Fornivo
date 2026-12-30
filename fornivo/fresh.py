@@ -47,7 +47,7 @@ class ReleaseFly(Fly):
             expected.append("template")
         return expected
 
-    def connection(self) -> dict:
+    def connection(self) -> dict[str, object]:
         if "provider_account_sha256" in self.read("scope"):
             return super().connection()
         connections = self.get("oauth/connections")["connections"]
@@ -148,7 +148,9 @@ def build(fly: ReleaseFly) -> str:
     return bridge
 
 
-def measure(fly: ReleaseFly, role: str, record: Record, payload: bytes) -> dict:
+def measure(
+    fly: ReleaseFly, role: str, record: Record, payload: bytes
+) -> dict[str, object]:
     m = record.manifest
     require(
         digest(payload) == (m.report.sha256 if role == "missing" else m.archive_sha256),
@@ -196,7 +198,7 @@ def measure(fly: ReleaseFly, role: str, record: Record, payload: bytes) -> dict:
         return result
 
 
-def verify(fly: ReleaseFly, record: Record) -> dict:
+def verify(fly: ReleaseFly, record: Record) -> dict[str, object]:
     view = state(record)
     require(
         view.scope_approved

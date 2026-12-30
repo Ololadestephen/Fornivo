@@ -57,7 +57,9 @@ def validate_cell(path: str, check: Check, first: dict, final: dict) -> bool:
     )
 
 
-def decide(manifest: Manifest, missing: dict, bundle: dict, bridge: str) -> dict:
+def decide(
+    manifest: Manifest, missing: dict, bundle: dict, bridge: str
+) -> dict[str, object]:
     for result, pin in (
         (missing, manifest.report.sha256),
         (bundle, manifest.archive_sha256),

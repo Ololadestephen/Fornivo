@@ -2,7 +2,6 @@
 
 import json
 import os
-import subprocess
 import sys
 from io import BytesIO
 from pathlib import Path
@@ -15,10 +14,11 @@ from fornivo.opc import MAX_FILE
 from fornivo.release import digest
 from fornivo.scope import require, workbook_path
 from fornivo.xlsx import Check, inspect
-from gate0.engine import CALC, _configure_refresh, _probe
+from gate0.engine import configure_refresh, engine_version, probe
 from gate0.fixture import write_once
 
 MAX_CELLS = 64
+MAX_ARCHIVE_BYTES = 2 * MAX_FILE + 4096
 
 
 def coordinates(address: str) -> tuple[str, str]:
@@ -31,7 +31,7 @@ def coordinates(address: str) -> tuple[str, str]:
 
 def observe(
     classes: Path, files: dict[str, bytes], checks: tuple[Check, ...], refresh: bool
-) -> dict:
+) -> dict[str, object]:
     report = next(iter(files))
     selection = [report]
     for check in checks:
@@ -52,9 +52,9 @@ def observe(
             write_once(path, value)
         if refresh:
             require(len(files) == 2, "Required source is absent")
-            _configure_refresh(profile, inputs)
+            configure_refresh(profile, inputs)
         worker = uuid4().hex
-        pid, raw, _ = _probe(
+        pid, raw, _ = probe(
             classes.resolve(), inputs, profile, worker, refresh, tuple(selection)
         )
         require(
@@ -84,7 +84,7 @@ def observe(
         return {"profile": worker, "pid": pid, "cells": cells}
 
 
-def run(classes: Path, report: str, payload: bytes, missing: bool) -> dict:
+def run(classes: Path, report: str, payload: bytes, missing: bool) -> dict[str, object]:
     workbook_path(report)
     if missing:
         files = {report: payload}
@@ -109,7 +109,7 @@ def run(classes: Path, report: str, payload: bytes, missing: bool) -> dict:
     )
     if not missing:
         inspect(files[source], source=True)
-    engine = subprocess.check_output([CALC, "--version"], text=True, timeout=10).strip()
+    engine = engine_version()
     initial = observe(classes, files, book.checks, False)
     updated = None if missing else observe(classes, files, book.checks, True)
     return {
@@ -126,7 +126,7 @@ def run(classes: Path, report: str, payload: bytes, missing: bool) -> dict:
 if __name__ == "__main__":
     with TemporaryDirectory() as home:
         os.environ["HOME"] = home
-        data = sys.stdin.buffer.read(MAX_FILE * 2 + 4096)
+        data = sys.stdin.buffer.read(MAX_ARCHIVE_BYTES)
         require(digest(data) == sys.argv[3], "Incomplete transfer")
         print(
             json.dumps(

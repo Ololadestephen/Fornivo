@@ -13,7 +13,7 @@ from fornivo.scope import Blocked, require
 API = "api.box.com"
 AUTH = "https://account.box.com/api/oauth2/authorize"
 FIELDS = "type,id,name,parent,file_version,etag,size,sha1"
-MAX_JSON = 2 * 1024 * 1024
+MAX_JSON = 2**21
 STATE_TTL = 600
 
 
@@ -39,19 +39,7 @@ def request(
             and path.startswith("/2.0/files/")
             and "/content?" in path
         ):
-            redirect = urlsplit(response.getheader("Location", ""))
-            require(
-                redirect.scheme == "https"
-                and redirect.netloc == "dl.boxcloud.com"
-                and redirect.path.startswith("/d/")
-                and not redirect.fragment,
-                "Untrusted Box download redirect",
-            )
-            return request(
-                redirect.netloc,
-                redirect.path + ("?" + redirect.query if redirect.query else ""),
-                limit,
-            )
+            return follow_download(response.getheader("Location", ""), limit)
         if response.status == 401:
             raise Blocked("Box sign-in expired. Disconnect and reconnect.")
         require(
@@ -63,6 +51,22 @@ def request(
         return body
     finally:
         conn.close()
+
+
+def follow_download(location: str, limit: int) -> bytes:
+    redirect = urlsplit(location)
+    require(
+        redirect.scheme == "https"
+        and redirect.netloc == "dl.boxcloud.com"
+        and redirect.path.startswith("/d/")
+        and not redirect.fragment,
+        "Untrusted Box download redirect",
+    )
+    return request(
+        redirect.netloc,
+        redirect.path + ("?" + redirect.query if redirect.query else ""),
+        limit,
+    )
 
 
 def entry(row: dict) -> Item:
