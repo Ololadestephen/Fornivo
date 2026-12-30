@@ -1,0 +1,94 @@
+"""Account-free web service. Only the web Sprite may reach the two check services."""
+
+import json
+import sys
+from http.client import HTTPConnection
+from pathlib import Path
+from urllib.parse import quote, unquote
+
+from fornivo.http_service import Service, serve
+from fornivo.pilot import Pilot, Tickets
+from fornivo.scope import require
+from fornivo.uploads import resolve
+from gate0.fixture import package
+
+ASSETS = {
+    "pilot.html": "text/html; charset=utf-8",
+    "app.css": "text/css",
+    "pilot.css": "text/css",
+    "pilot.js": "text/javascript",
+    "shared.js": "text/javascript",
+    "mark.svg": "image/svg+xml",
+    "art.svg": "image/svg+xml",
+}
+
+
+def assets() -> dict:
+    root = Path(__file__).with_name("web")
+    static = {
+        "/" + key: (mime, (root / key).read_bytes()) for key, mime in ASSETS.items()
+    }
+    static["/"] = static.pop("/pilot.html")
+    static["/example.zip"] = (
+        "application/zip",
+        resolve(package(4), packed=True).archive(),
+    )
+    return static
+
+
+class Workers:
+    def __init__(self, missing: str, replay: str):
+        require(missing != replay, "Independent services required.")
+        self.hosts = {"missing": missing, "replay": replay}
+
+    def __call__(self, role: str, name: str, data: bytes) -> dict:
+        conn = HTTPConnection(self.hosts[role], timeout=75)
+        try:
+            conn.request(
+                "POST",
+                "/check",
+                body=data,
+                headers={
+                    "Content-Type": "application/octet-stream",
+                    "X-File": quote(name, safe=""),
+                },
+            )
+            response = conn.getresponse()
+            require(
+                response.status == 200,
+                "The private worker could not complete verification.",
+            )
+            raw = response.read(524289)
+            require(len(raw) <= 524288, "Worker response too large.")
+            result = json.loads(raw)
+            require(result["role"] == role, "Wrong worker role.")
+            return result["observation"]
+        finally:
+            conn.close()
+
+
+class Web:
+    routes = ("/api/review", "/api/verify", "/api/download")
+
+    def __init__(self, origin: str, pilot: Pilot):
+        self.origin, self.pilot = origin, pilot
+
+    def process(self, env: dict, data: bytes):
+        require(env.get("HTTP_ORIGIN") == self.origin, "Open the original workspace.")
+        header = env["HTTP_X_FILES"]
+        require(len(header) <= 4096, "Upload names too long.")
+        entries = json.loads(unquote(header, errors="strict"))
+        return self.pilot.handle(
+            env["PATH_INFO"].split("/")[-1],
+            entries,
+            data,
+            env.get("HTTP_X_TICKET", ""),
+            env.get("HTTP_X_APPROVE", ""),
+        )
+
+
+if __name__ == "__main__":
+    origin, missing, replay, bridge, deadline = sys.argv[1:]
+    tickets = Tickets(Path("usage.sqlite"), 20, int(deadline))
+    pilot = Pilot(tickets, Workers(missing, replay), bridge)
+    serve(Service(Web(origin, pilot), assets()), 8080)
