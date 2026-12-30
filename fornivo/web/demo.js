@@ -76,7 +76,25 @@ function select(key, focus = true) {
   if (focus) byId("case-title").focus();
 }
 
+function showRecap() {
+  const { rate3, rate4, missing, replay, fresh } = data.cases;
+  const sameReport = [rate4, missing, replay].every(
+    (c) => c.files["Report.xlsx"] === rate3.files["Report.xlsx"],
+  );
+  if (!sameReport || rate3.zip !== replay.zip) throw new Error();
+  byId("comparison").textContent =
+    `The original report stayed byte-for-byte identical. It opened at ${rate4.opened} with either source. Only after refreshing did Calc show ${rate3.refreshed} or ${rate4.refreshed}. Extract both files together and refresh trusted links before sharing the figures.`;
+  showFields(byId("findings"), [
+    ["Rate 3", rate3.refreshed],
+    ["Rate 4", rate4.refreshed],
+    ["Missing source", missing.refreshed ?? "Blocked"],
+    ["Earlier ZIP offline", replay.refreshed],
+    ["Separate fresh report", fresh.refreshed],
+  ]);
+}
+
 function updateProgress() {
+  byId("recap").hidden = seen.size !== keys.length;
   byId("counter").textContent = `${seen.size} of ${keys.length} explored`;
   for (const button of byId("cases").children) {
     const done = seen.has(button.value);
@@ -149,7 +167,9 @@ function reveal(prediction) {
   updateProgress();
   evidence(sample);
   byId("next").hidden = seen.size === keys.length;
-  byId("reset").className = seen.size === keys.length ? "btn primary" : "jump";
+  byId("reset").className = "jump";
+  if (seen.size === keys.length)
+    byId("answer").textContent += " All five explored. See the summary below.";
   byId("feedback").focus();
 }
 
@@ -199,6 +219,7 @@ async function start() {
   if (!response.ok) throw new Error();
   data = await response.json();
   showConnectorRun();
+  showRecap();
   for (const key of keys) {
     if (!data.cases[key]) throw new Error();
     const button = document.createElement("button");

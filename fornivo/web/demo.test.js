@@ -50,6 +50,7 @@ test(
       ["replay", null, "30"],
       ["fresh", "30", "30"],
     ]) {
+      assert.ok(await page.locator("#recap").isHidden());
       assert.equal(await page.locator("#pick").inputValue(), key);
       assert.equal(await page.locator("#refreshed").innerText(), "?");
       if (answer)
@@ -80,7 +81,20 @@ test(
       JSON.parse(await downloadBytes(page, "#evidence a")),
       summary,
     );
+    assert.ok(await page.locator("#recap").isVisible());
+    assert.deepEqual(await page.locator("#findings dd").allTextContents(), [
+      "30",
+      "40",
+      "Blocked",
+      "30",
+      "30",
+    ]);
+    assert.equal(
+      await page.locator("#recap .primary").getAttribute("href"),
+      "/workspace",
+    );
     await page.click("#reset");
+    assert.ok(await page.locator("#recap").isHidden());
     assert.equal(await page.locator("#counter").innerText(), "0 of 5 explored");
     await page.locator("#cases button").nth(1).click();
     await page.click("#reveal");

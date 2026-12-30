@@ -223,6 +223,49 @@ h2 {
   text-decoration: underline;
   text-underline-offset: var(--hair);
 }
+#recap {
+  border-block: 1px solid var(--rule);
+  margin-bottom: var(--gap);
+  padding-block: var(--xl);
+}
+#recap p {
+  max-width: 68ch;
+  margin-top: var(--md);
+  color: var(--muted);
+}
+#findings {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--xs);
+  padding-block: var(--md);
+  font-variant-numeric: tabular-nums;
+}
+#findings dt {
+  grid-row: 1;
+  font-size: var(--small);
+}
+#findings dd {
+  font-size: var(--sub);
+  font-weight: 600;
+  color: var(--deep);
+}
+#recap .actions {
+  margin-top: var(--lg);
+  flex-wrap: wrap;
+}
+@media (max-width: 54rem) {
+  #findings {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  #findings dt {
+    grid-row: auto;
+  }
+  #findings dd {
+    text-align: right;
+    font-size: var(--body-size, 1rem);
+  }
+}
 .live {
   justify-content: space-between;
   gap: var(--xl);
