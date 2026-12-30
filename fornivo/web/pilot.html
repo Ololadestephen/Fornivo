@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fornivo · Verify a delivery</title>
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/app.css" />
+    <link rel="stylesheet" href="/pilot.css" />
+    <script type="module" src="/pilot.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="shell top">
+        <a class="brand" href="/"
+          ><img src="/mark.svg" width="33" height="33" alt="" />Fornivo</a
+        >
+        <span class="pilot"><i data-icon="shield"></i>Public pilot</span>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <div id="steps"></div>
+      <div id="stage"><p role="status">Opening workspace…</p></div>
+      <p role="alert" id="error"></p>
+      <p id="progress" role="status"></p>
+      <footer>
+        <details>
+          <summary>What can I verify?</summary>
+          <p>
+            Choose one linked XLSX report and its numeric XLSX source, loose or
+            zipped together. We check up to 64 direct, relative cell links with
+            optional simple arithmetic in LibreOffice Calc. Macros, other
+            formulas and online sources are unsupported.
+          </p>
+          <p>
+            For a single CSV or TSV, we check UTF-8, row widths and original
+            bytes after packaging. Use plain data without formulas, embedded
+            separators, quotes inside cells or line breaks inside cells. Up to
+            50,000 rows, 256 columns and 200,000 cells.
+          </p>
+        </details>
+        <details>
+          <summary>How are my files handled?</summary>
+          <p>
+            Use non-sensitive files only. Each step resends your selection to
+            Fly for processing. Two private workers check the files using
+            temporary storage. The app keeps short-lived approval hashes and a
+            shared usage count. Save your receipt here before leaving. The
+            public pilot has no account or shared release history.
+          </p>
+          <p>
+            Approvals last 15 minutes. The pilot accepts up to 20 verification
+            attempts across all visitors or until 4 January 2027 at 00:00 UTC,
+            subject to available credits.
+          </p>
+        </details>
+      </footer>
+    </main>
+  </body>
+</html>

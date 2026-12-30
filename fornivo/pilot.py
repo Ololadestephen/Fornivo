@@ -12,7 +12,7 @@ from pathlib import Path, PurePosixPath
 from fornivo.readback import decide
 from fornivo.release import Candidate, Readiness, canonical, digest
 from fornivo.scope import portable, require
-from fornivo.tables import DELIMITERS, Table, inspect_table
+from fornivo.tables import DELIMITERS, MAX_TABLE, Table, inspect_table
 from fornivo.uploads import NeedsSource, receive
 
 Job = Candidate | Table
@@ -33,12 +33,18 @@ def prepare(entries: list, body: bytes) -> Job | NeedsSource:
             "Invalid selection.",
         )
         portable(entry["name"])
+        maximum = 2 * MAX_TABLE if entry["name"].lower().endswith(".zip") else MAX_TABLE
+        require(0 < entry["size"] <= maximum, "Limit files to 2 MiB and ZIPs to 4 MiB.")
     name = entries[0]["name"]
     if len(entries) == 1 and PurePosixPath(name).suffix.lower() in DELIMITERS:
         require(entries[0]["size"] == len(body), "Incomplete table.")
         return Table(name, body, inspect_table(name, body))
     job = receive(entries, body)
     if isinstance(job, Candidate):
+        require(
+            max(len(job.report), len(job.source)) <= MAX_TABLE,
+            "Each workbook must be at most 2 MiB.",
+        )
         require(
             1 <= len(job.manifest.checks) <= 64,
             "Choose a report with 1–64 linked cells.",
