@@ -171,6 +171,16 @@ def _sheet(
 
 
 def inspect(data: bytes, *, source: bool = False) -> Workbook:
+    book = classify(data, plain_only=source)
+    require(
+        source or bool(book.checks),
+        "Expected supported linked report and plain numeric source",
+    )
+    return book
+
+
+def classify(data: bytes, *, plain_only: bool = False) -> Workbook:
+    """Validate either role before choosing the report from a user selection."""
     parts = Parts(data)
     office = parts.links("", {"officeDocument"})
     require(len(office) == 1, "Expected one workbook")
@@ -188,7 +198,7 @@ def inspect(data: bytes, *, source: bool = False) -> Workbook:
     edges = parts.links(path, {"worksheet", "externalLink"})
     target = None
     if root.find(NS + "externalReferences") is not None:
-        require(not source, "Transitive links and cycles are unsupported")
+        require(not plain_only, "Transitive links and cycles are unsupported")
         refs = _one(root, "externalReferences")
         _children(refs, "externalReference")
         ref = _one(refs, "externalReference")
@@ -213,7 +223,7 @@ def inspect(data: bytes, *, source: bool = False) -> Workbook:
     require(bool(names) and not edges, "Missing sheets or unused relationships")
     parts.finish()
     require(
-        bool(checks) == bool(target) and (source or bool(checks)),
+        bool(checks) == bool(target),
         "Expected supported linked report and plain numeric source",
     )
     return Workbook(target, tuple(checks), numbers)

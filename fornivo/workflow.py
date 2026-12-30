@@ -1,6 +1,7 @@
 """Review, exact scope consent, evidence, then separate export consent."""
 
 import os
+from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -74,20 +75,12 @@ def _publish(destination: Path, data: bytes) -> None:
         destination.hardlink_to(staging)
 
 
-class Releases:
-    def __init__(self, ledger: Ledger, reader: BoxReader):
-        self.ledger = ledger
-        self.reader = reader
+class ReleaseActions(ABC):
+    ledger: Ledger
 
-    def review(self, report: str) -> View:
-        plan = prepare(self.reader, self.reader.root, report)
-        key = self.ledger.create(plan)
-        return self.open(key)
-
+    @abstractmethod
     def open(self, key: str) -> View:
-        record = self.ledger.read(key)
-        result = recheck(self.reader, record.manifest)
-        return state(self.ledger.append(record, "CHECK", {"currentness": result.value}))
+        """Revalidate the release against its input provider."""
 
     def current(self, key: str) -> View:
         view = self.open(key)
@@ -162,3 +155,19 @@ class Releases:
         with self.ledger.pending(view.record, "EXPORTED", {"archive": checksum}):
             _publish(destination, archive)
         return checksum
+
+
+class Releases(ReleaseActions):
+    def __init__(self, ledger: Ledger, reader: BoxReader):
+        self.ledger = ledger
+        self.reader = reader
+
+    def review(self, report: str) -> View:
+        plan = prepare(self.reader, self.reader.root, report)
+        key = self.ledger.create(plan)
+        return self.open(key)
+
+    def open(self, key: str) -> View:
+        record = self.ledger.read(key)
+        result = recheck(self.reader, record.manifest)
+        return state(self.ledger.append(record, "CHECK", {"currentness": result.value}))

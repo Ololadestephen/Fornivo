@@ -10,7 +10,7 @@ from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 from fornivo.box import BoxReader, Pin, fetch, locate
 from fornivo.scope import Blocked, Changed, Missing, require, workbook_path
-from fornivo.xlsx import Check, inspect
+from fornivo.xlsx import Check, Workbook, inspect
 
 
 class Currentness(StrEnum):
@@ -118,12 +118,29 @@ def prepare(reader: BoxReader, root: str, report_path: str) -> Candidate:
     path = workbook_path(str(PurePosixPath(report.path).parent / workbook.target))
     require(path.casefold() != report.path.casefold(), "Self reference")
     source, dependency = fetch(reader, root, path)
+    candidate = assemble(root, report, original, workbook, source, dependency)
+    _confirm(reader, root, report)
+    _confirm(reader, root, source)
+    return candidate
+
+
+def assemble(
+    root: str,
+    report: Pin,
+    original: bytes,
+    workbook: Workbook,
+    source: Pin,
+    dependency: bytes,
+) -> Candidate:
+    require(
+        workbook.target is not None
+        and source.path == str(PurePosixPath(report.path).parent / workbook.target),
+        "Wrong linked source path",
+    )
     numbers = inspect(dependency, source=True).numbers
     for check in workbook.checks:
         if (check.source_sheet, check.source_cell) not in numbers:
             raise Missing("Referenced source sheet or numeric cell is missing")
-    _confirm(reader, root, report)
-    _confirm(reader, root, source)
     package = _archive(report, original, source, dependency)
     checks = tuple(
         replace(check, source_value=numbers[check.source_sheet, check.source_cell])

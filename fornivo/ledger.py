@@ -72,6 +72,15 @@ class Ledger:
             for row in self.db.execute("SELECT id FROM releases ORDER BY rowid DESC")
         ]
 
+    def manifests_for(self, path: str) -> Iterator[Manifest]:
+        """Newest first. Avoid reading every archived workbook into memory."""
+        for (raw,) in self.db.execute(
+            "SELECT manifest FROM releases ORDER BY rowid DESC"
+        ):
+            manifest = _restore(raw)
+            if manifest.report.path.casefold() == path.casefold():
+                yield manifest
+
     def _append(
         self, key: str, seq: int, previous: str, kind: str, detail: dict
     ) -> None:
