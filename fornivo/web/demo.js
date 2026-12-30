@@ -167,9 +167,7 @@ function reveal(prediction) {
   updateProgress();
   evidence(sample);
   byId("next").hidden = seen.size === keys.length;
-  byId("reset").className = "jump";
-  if (seen.size === keys.length)
-    byId("answer").textContent += " All five explored. See the summary below.";
+  byId("finish").hidden = seen.size !== keys.length;
   byId("feedback").focus();
 }
 
@@ -234,6 +232,10 @@ async function start() {
     button.onclick = () => reveal(button.textContent);
   byId("reveal").onclick = () => reveal();
   byId("next").onclick = () => select(keys.find((k) => !seen.has(k)));
+  byId("finish").onclick = () => {
+    byId("takeaway").focus();
+    byId("recap").scrollIntoView({ block: "start" });
+  };
   byId("reset").onclick = () => {
     seen.clear();
     updateProgress();

@@ -119,6 +119,9 @@
               </div>
               <div class="actions">
                 <button class="btn primary" id="next">Next case</button>
+                <button class="btn primary" id="finish" hidden>
+                  View summary
+                </button>
                 <button class="jump" id="reset">Start over</button>
               </div>
               <details id="evidence">
@@ -140,7 +143,7 @@
           </article>
         </div>
         <section id="recap" hidden aria-labelledby="takeaway">
-          <h2 id="takeaway">Same report, different answers.</h2>
+          <h2 tabindex="-1" id="takeaway">Same report, different answers.</h2>
           <p id="comparison"></p>
           <dl id="findings"></dl>
           <p>

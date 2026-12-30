@@ -81,6 +81,8 @@ test(
       JSON.parse(await downloadBytes(page, "#evidence a")),
       summary,
     );
+    await page.click("#finish");
+    assert.equal(await page.locator(":focus").getAttribute("id"), "takeaway");
     assert.ok(await page.locator("#recap").isVisible());
     assert.deepEqual(await page.locator("#findings dd").allTextContents(), [
       "30",
