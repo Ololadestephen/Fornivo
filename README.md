@@ -4,7 +4,9 @@ Fornivo checks linked workbooks and plain data tables before you send them. The 
 
 ## Public pilot
 
-Choose files or try the built-in synthetic workbook. No account or Box setup is needed. Use non-sensitive files only. Review the exact file names and hashes, approve verification, then approve the whole-file export. The browser compares the downloaded ZIP with the receipt before saving it.
+Visit `/` to compare a recorded workbook’s first display of 20 with its refreshed result of 40. Switching views uses no verification attempts. **Verify your files** opens `/workspace`. **Try a sample** opens `/workspace?sample=1` with a synthetic workbook ready for review. A fresh check begins only after you approve the files and select **Run verification**.
+
+No account or Box setup is needed. Use non-sensitive files only. Review the exact file names and hashes, approve verification, then approve the whole-file export. The browser compares the downloaded ZIP with the receipt before saving it.
 
 | Selection | What gets checked |
 | --- | --- |
