@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fornivo · Workspace</title>
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/app.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="shell top">
+        <a class="brand" href="#workspace"
+          ><img src="/mark.svg" width="33" height="33" alt="" />Fornivo</a
+        >
+        <nav aria-label="Main">
+          <a href="#workspace" id="work"><i data-icon="grid"></i>Workspace</a
+          ><a href="#history" id="history"
+            ><i data-icon="history"></i>Release history</a
+          >
+        </nav>
+        <div class="tools">
+          <span><i data-icon="offline"></i> Local mode</span
+          ><button
+            data-action="help"
+            aria-label="Help"
+            title="About this workspace"
+          >
+            <i data-icon="help"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="main" class="shell" tabindex="-1">
+      <p role="status">Checking the saved evidence…</p>
+    </main>
+    <dialog aria-labelledby="dialog-title" id="drawer"></dialog>
+    <div role="status" id="notice"></div>
+  </body>
+</html>
