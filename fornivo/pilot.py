@@ -117,6 +117,14 @@ class Tickets:
             INSERT OR IGNORE INTO usage VALUES(1,0);
             """)
 
+    def remaining(self) -> int:
+        """Read the shared counter without issuing a grant or reserving a run."""
+        with closing(
+            sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
+        ) as db:
+            (jobs,) = db.execute("SELECT jobs FROM usage WHERE id=1").fetchone()
+        return max(0, self.limit - jobs)
+
     def issue(self, scope: str, stage: str) -> str:
         token = secrets.token_urlsafe(32)
         now = int(time.time())

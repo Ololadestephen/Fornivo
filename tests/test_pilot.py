@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from fornivo.pilot import Pilot, Tickets
-from fornivo.public import Web, assets, pilot_tickets
+from fornivo.public import Web, application, assets, pilot_tickets
 from fornivo.release import Readiness, canonical, digest
 from fornivo.scope import Blocked
 from fornivo.tables import check_table
@@ -59,6 +59,40 @@ class PilotTests(unittest.TestCase):
             reopened.claim(pending, "pending", run=True)
         with self.assertRaises(Blocked):
             reopened.issue("another", "review")
+
+    def test_availability_is_read_only_and_shared_across_restarts(self):
+        pause = self.path.with_name("pause")
+        web = Web("https://example.org", self.api, pause)
+        app = application(web)
+
+        def availability(state, remaining):
+            start = Mock()
+            env = {"PATH_INFO": "/api/availability", "REQUEST_METHOD": "GET"}
+            body = app(env, start)
+            code, headers = start.call_args.args
+            self.assertEqual(code, "200 OK")
+            self.assertEqual(dict(headers)["Cache-Control"], "no-store")
+            self.assertEqual(
+                body, [canonical({"state": state, "remaining": remaining})]
+            )
+            self.assertEqual(app.route({**env, "REQUEST_METHOD": "POST"})[0], 404)
+
+        before = self.path.read_bytes()
+        availability("open", 1)
+        pause.touch()
+        availability("paused", 1)
+        pause.unlink()
+        with patch("fornivo.public.time.time", return_value=4102444800):
+            availability("ended", 1)
+        self.assertEqual(self.path.read_bytes(), before)
+        self.api.handle("verify", *self.args, self.review["ticket"], "verify")
+        availability("exhausted", 0)
+        self.api.tickets = pilot_tickets(self.path, 4102444800)
+        availability("open", 25)
+        for _ in range(4):
+            self.api.tickets.claim(self.api.tickets.issue("x", "review"), "x", run=True)
+        self.api.tickets = pilot_tickets(self.path, 4102444800)
+        availability("open", 24)
 
     def test_home_and_share_metadata_use_only_configured_origin(self):
         pages = assets(pilot_tickets(self.path, 4102444800), "https://example.org/")

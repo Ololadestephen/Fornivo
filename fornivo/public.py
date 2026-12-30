@@ -3,6 +3,7 @@
 import json
 import socket
 import sys
+import time
 from datetime import UTC, datetime
 from html import escape
 from http.client import HTTPConnection
@@ -185,10 +186,32 @@ class BoxRoutes:
         return self.web.controller.dispatch_box(action, key, approval, data)
 
 
+class WorkspaceService(Service):
+    def route(self, env):
+        if env["REQUEST_METHOD"] == "GET" and env["PATH_INFO"] == "/api/availability":
+            web = self.handler
+            tickets = web.pilot.tickets
+            remaining = min(VISITOR_ATTEMPTS, tickets.remaining())
+            if time.time() >= tickets.deadline:
+                state = "ended"
+            elif not remaining:
+                state = "exhausted"
+            elif web.pause and web.pause.exists():
+                state = "paused"
+            else:
+                state = "open"
+            return (
+                200,
+                "application/json",
+                canonical({"state": state, "remaining": remaining}),
+            )
+        return super().route(env)
+
+
 def application(web: Web):
     pages = assets(web.pilot.tickets, web.origin)
     missing = pages.pop("/missing.html")
-    main = Service(web, pages, missing=missing)
+    main = WorkspaceService(web, pages, missing=missing)
     if not web.controller:
         return main
     cloud = Service(BoxRoutes(web))
