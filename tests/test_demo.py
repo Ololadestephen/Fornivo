@@ -28,6 +28,7 @@ class DemoEvidence(unittest.TestCase):
                 "cases",
                 "connector_run",
                 "box_save",
+                "oauth_save",
             },
         )
         self.assertEqual(
@@ -85,6 +86,19 @@ class DemoEvidence(unittest.TestCase):
                     "Recipient instructions.txt": "2b167378cb25d279769c7d87cb3012e5ecc0fdf9ef38835d5ddd0bd5ec5e7970",
                     "Verification.json": "70c7e1b92342dcb8e3ce9c549e4c50d3a4b31ee44b6c1e78896488e1df92bea4",
                 },
+            },
+        )
+
+    def test_direct_save_confirms_metadata_for_the_same_three_public_payloads(self):
+        self.assertEqual(
+            self.summary["oauth_save"],
+            {
+                "recorded": "2026-12-30T18:46:56.317699+00:00",
+                "private_folder": True,
+                "originals_unchanged": True,
+                "token_revoked": True,
+                "confirmed_by_box": ["version", "size", "sha1"],
+                "payload_sha256": self.summary["box_save"]["readback_sha256"],
             },
         )
 
