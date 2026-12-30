@@ -4,7 +4,7 @@ Fornivo checks whether a linked XLSX still calculates when the recipient has onl
 
 ## Start a private workspace
 
-Run from the repository root on your own computer. Use Python 3.11+, the package in `requirements.txt`, and a signed-in flyctl with Sprites 2 enabled for your personal organization. The tested CLI is 0.5.44. Keep the server running until verification and cleanup finish.
+Run from the repository root on your own computer. Upload and review need Python 3.11+ and the package in `requirements.txt`. Fresh verification also requires a signed-in flyctl with Sprites 2 enabled for your personal organization. The tested CLI is 0.5.44. Keep the server running until verification and cleanup finish.
 
 ```sh
 python3 -m pip install -r requirements.txt
@@ -13,15 +13,21 @@ python3 -m fornivo.workspace --allow-one-run
 
 Open [the private workspace](http://127.0.0.1:8765/). Starting the server makes no cloud requests. Omit `--allow-one-run` for review and history only. This is a single-operator loopback app. Do not forward its port or run it on a shared computer.
 
-1. **Connect Box.** Once per installation, configure a [Box OAuth 2.0 application](https://developer.box.com/guides/authentication/oauth2/without-sdk) with read-only file access and the exact redirect URI `http://127.0.0.1:8765/box/callback`. Enter its client ID and secret locally in the setup panel or supply `FORNIVO_BOX_CLIENT_ID` and `FORNIVO_BOX_CLIENT_SECRET` in the server environment. Sign in on Box. The workspace requests [root_readonly](https://developer.box.com/guides/api-calls/permissions-and-errors/scopes), which allows reading accessible files across the account. The picker only lists opened folders. Disconnect to forget the session token. Restart to clear app credentials. Reconnect if the token expires.
-2. **Choose a linked XLSX.** Selection reads the report and its relative source into a private local ledger. Check the paths, Box versions, hashes and formulas. The current subset supports up to 64 linked cells. Many styled or complex spreadsheets are outside this subset.
+1. **Upload files.** Drop a linked XLSX report onto the workspace or click **Choose files**. Fornivo asks for the source named in the report. You can also select both workbooks at once, in either order, or drop a single ZIP containing both in their original folders. No Box account or app credentials are needed. Each workbook must be at most 8 MiB.
+2. **Review both files.** For separate files, the source filename must match exactly. Fornivo restores the relative folder named by the report. For a ZIP, both paths must already match the link. Check the paths, formulas and SHA-256 hashes before sharing. The supported subset covers up to 64 linked cells. Many styled or complex spreadsheets are outside this subset.
 3. **Run verification.** Approve both whole files, the $0.50 existing-credit budget and removal of this run’s resources. The local controller checks the Free Plan, remaining trial, free and storage allowances, zero amount due, Sprites 2 and an empty slot inventory. Fresh runs use one clean template and two serial ephemeral workers. Each worker must have no connector grants and must pass deny-all network checks before receiving bytes. The first sees only the report. The second reopens the approved archive and refreshes its link. No Box credentials go to either worker.
 4. **Download the ZIP.** Approve export separately. For **REFRESH REQUIRED**, tell recipients to extract the entire ZIP, preserve the folders, open the report in the recorded Calc version and refresh trusted links before using the results. Stop if refresh fails. The ZIP contains only the two unchanged workbooks. The browser checks its SHA-256 before saving. Keep the downloadable private receipt separate.
-5. **Reopen history.** Opening a release checks the exact Box inputs again. Download repeats the check. A changed file blocks export even when an earlier verification succeeded. Select it again to create another release.
+5. **Reopen history.** For uploads, Fornivo compares the pinned pair with the latest complete upload for the same report path in this browser. Changed inputs mark an earlier release outdated and block export. To check for edits on disk, upload the files again. A newly uploaded pair requires its own verification and approval.
 
 Each server start enables at most one separately approved run. Restart for a new check. Fly spending estimates can lag. Per-Sprite limits and preflight checks cannot guarantee an instantaneous account-wide billing cap. Do not start a run if you have competing usage or insufficient credits. There is no upgrade path in the app. After an interrupted run, inspect the private run journal and compare exact creation IDs with Fly before any cleanup.
 
-The private workspace saves complete workbook bytes, Box IDs, versions, hashes and receipts under `.evidence/workspace/`, separated by account. Disconnecting keeps this local history. Protect this directory. The personal flow uses direct read-only Box OAuth. The [Fly connector](https://docs.fly.io/sprites/sprites-2/connectors) is reserved for the separate synthetic integration with a restricted controller. Never connect a personal data account to the broad synthetic fixture grant.
+Direct uploads go to the loopback server on this computer. A complete pair is stored with its local history under `.evidence/workspace/`. Only an approved verification sends workbook bytes to Fly. The files never go to Box. History is linked to a private browser cookie on this port. Clearing the cookie removes browser access to the history and leaves the local files on disk. Protect this directory.
+
+### Optional Box integration
+
+Choose **Use Box instead** for a separate account-based history. Once per installation, configure a [Box OAuth 2.0 application](https://developer.box.com/guides/authentication/oauth2/without-sdk) with read-only file access and the exact redirect URI `http://127.0.0.1:8765/box/callback`. Enter its client ID and secret locally in the setup panel or supply `FORNIVO_BOX_CLIENT_ID` and `FORNIVO_BOX_CLIENT_SECRET` in the server environment. Sign in on Box. The workspace requests [root_readonly](https://developer.box.com/guides/api-calls/permissions-and-errors/scopes), which allows reading accessible files across the account. The picker only lists opened folders. Disconnect to forget the session token. Restart to clear app credentials. Reconnect if the token expires. Opening or exporting a Box release rechecks the pinned Box versions and bytes. Disconnect to return to direct uploads.
+
+The [Fly connector](https://docs.fly.io/sprites/sprites-2/connectors) is reserved for the separate synthetic integration with a restricted controller. Never connect a personal data account to the broad synthetic fixture grant.
 
 ## Replay recorded synthetic evidence
 

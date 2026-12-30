@@ -28,14 +28,22 @@ function home() {
       : "") +
     card(
       "Check a linked workbook",
-      `<p>See what opens for a recipient and what changes after a refresh. Package the original report and its source together.</p>
- ${primary("login", "Connect Box")}<div class="meta"><span>${icon("lock", 15)}Read-only access</span><span>${icon("shield", 15)}Private workspace</span></div>`,
+      `<p>Upload a report to find its linked source and check what recipients will see.</p>
+      <div id="drop">
+        <input type="file" accept=".xlsx,.zip" multiple hidden aria-label="Select workbooks or ZIP">
+        <strong>Drop your files here</strong>
+        <span role="status">A linked XLSX, both workbooks, or one ZIP · 8 MiB per workbook</span>
+        <span role="alert"></span>
+        <button type="button" class="btn primary">${icon("upload", 19)} Choose files</button>
+      </div>
+      <div class="upload-tools"><span>${icon("lock", 15)} Files stay local until you approve verification.</span>
+      <button id="reset-files" data-op="browse" hidden>Start over</button></div>`,
     ) +
     `<section class="steps card">${[
       [
         "folder",
-        "Choose a report",
-        "Select a linked XLSX in Box. Review both files and their versions.",
+        "Review files",
+        "If a source is missing, choose the file named in the report.",
       ],
       [
         "calc",
@@ -50,7 +58,7 @@ function home() {
     ]
       .map(([i, t, d]) => `<div><h2>${icon(i, 20)}${t}</h2><p>${d}</p></div>`)
       .join("")}</section>
- <p class="hint">Supports one relative XLSX link and simple numeric references. Both files are stored locally. Sending them to Fly requires separate approval.</p>`;
+ <p class="hint">Complete workbook pairs are saved in local history. <button class="box-link" data-op="login">Use Box instead</button></p>`;
 }
 function result(r) {
   const p = r.proof,
@@ -78,16 +86,22 @@ export function displayRelease(r, session) {
     current = r.current === "CURRENT",
     ready = Boolean(r.proof),
     refresh = r.ready === "REFRESH REQUIRED";
+  const direct = m.root === "upload";
+  const latest = direct && current ? "Latest upload" : r.current;
+  const hint = direct
+    ? "<p class='upload-note'>Compared with the latest upload for this report path. Upload both files again to check changes on your computer.</p>"
+    : "";
   const eligible = current && (ready ? r.scope : session.canRun);
-  main.innerHTML = `<div class="report-head"><div class="report-title">${sheet(44)}<div><h1>${esc(m.report.path)}</h1><div class="crumbs">${badge(r.current, current)} ${ready ? "Verified versions" : "Dependency review"}</div></div></div><div class="actions">${ready ? action("receipt", "Save receipt") : ""}${action("recheck", icon("refresh", 16) + " Recheck Box")}</div></div>
+  main.innerHTML = `<div class="report-head"><div class="report-title">${sheet(44)}<div><h1>${esc(m.report.path)}</h1><div class="crumbs">${badge(latest, current)} ${ready ? "Verified versions" : "Dependency review"}</div></div></div><div class="actions">${ready ? action("receipt", "Save receipt") : ""}${action("recheck", icon("refresh", 16) + (direct ? " Recheck upload" : " Recheck Box"))}</div></div>
+ ${hint}
  ${!current ? alertBox("These versions could not be confirmed as current. Historical evidence applies only to the versions shown. Select the report again to review current files.") : ""}
  ${session.failure && session.last === r.key ? alertBox(session.failure) : ""}
  ${ready ? result(r) : ""}
  <h2 class="subhead">${ready ? "ZIP contents" : "Review the two workbooks"}</h2>
- <section class="card">${[m.report, m.source].map((x, i) => `<details><summary class="pick">${sheet(30)}<strong>${esc(x.path)}</strong><small>${i ? "Linked source" : "Report"} · Version ${esc(x.version)}</small>${icon("down")}</summary><div class="pin">Box file ${esc(x.id)} · ${esc(x.size)} bytes<br>SHA-256 <code>${esc(x.sha256)}</code></div></details>`).join("")}
+ <section class="card">${[m.report, m.source].map((x, i) => `<details><summary class="pick">${sheet(30)}<strong>${esc(x.path)}</strong><small>${i ? "Linked source" : "Report"} · ${direct ? "SHA-256 " + esc(x.sha256.slice(0, 10)) + "…" : "Version " + esc(x.version)}</small>${icon("down")}</summary><div class="pin">${direct ? "Uploaded file" : "Box file " + esc(x.id)} · ${esc(x.size)} bytes<br>SHA-256 <code>${esc(x.sha256)}</code></div></details>`).join("")}
  ${m.checks.map((c) => `<div class="formula"><span class="fx">ƒx</span><code>${esc(c.sheet)}!${esc(c.cell)} = ${esc(c.formula)}</code><span>${esc(c.source_sheet)}!${esc(c.source_cell)} holds ${esc(c.source_value)}</span></div>`).join("")}</section>
  <section class="card consent"><h2>${ready ? "Recipient instructions" : "Independent verification"}</h2>
- ${ready ? `<p>Extract the entire ZIP and keep both files in place. Open the report in ${esc(r.proof.engine)}. ${refresh ? "Refresh the workbook links and recalculate before using the results. Stop if the update fails." : "The initial and refreshed values matched on the tested engine."}</p>` : "<p>Two clean Fly Sprites will check the report alone and the complete ZIP. Your files stay unchanged. Workers receive no Box credentials.</p>"}
+ ${ready ? `<p>Extract the entire ZIP and keep both files in place. Open the report in ${esc(r.proof.engine)}. ${refresh ? "Refresh the workbook links and recalculate before using the results. Stop if the update fails." : "The initial and refreshed values matched on the tested engine."}</p>` : "<p>Two clean Fly Sprites will check the report alone and the complete ZIP. Your original files stay unchanged.</p>"}
  ${
    eligible
      ? `<label><input type="checkbox" id="whole">I approve both complete workbooks, including unrelated data, for ${ready ? "ZIP download" : "verification on Fly"}.</label>

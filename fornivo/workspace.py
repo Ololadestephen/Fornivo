@@ -25,6 +25,7 @@ ASSETS = Path(__file__).with_name("web")
 ROUTES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/live.js": ("live.js", "text/javascript; charset=utf-8"),
+    "/upload.js": ("upload.js", "text/javascript; charset=utf-8"),
     "/views.js": ("views.js", "text/javascript; charset=utf-8"),
     "/shared.js": ("shared.js", "text/javascript; charset=utf-8"),
     "/live.css": ("live.css", "text/css; charset=utf-8"),
@@ -192,7 +193,7 @@ class Workspace(BaseHTTPRequestHandler):
         with self.server.lock:
             body = self.rfile.read(size)
             require(len(body) == size, "Incomplete upload.")
-            result = self.server.desk.upload(browser, entries, body)
+            result = self.server.desk.review_upload(browser, entries, body)
         self.respond(result)
 
     def action(self, export: bool) -> None:

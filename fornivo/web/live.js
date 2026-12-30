@@ -1,3 +1,4 @@
+import { uploader } from "./upload.js";
 import { $, icon, sheet, main, dialog, esc } from "./shared.js";
 import { action, card, drawer, home, setup, displayRelease } from "./views.js";
 let session,
@@ -42,7 +43,7 @@ function show(r) {
 }
 async function historyPage() {
   const { rows } = await api("history");
-  main.innerHTML = `<div class="history-title"><div><h1>Release history</h1><p>Open a release to recheck its versions against Box.</p></div>${action("browse", "Choose workbook")}</div><section class="card">${rows.map((r) => `<button class="pick" data-op="open" data-key="${esc(r.key)}">${sheet(30)}<strong>${esc(r.name)}<small>${esc(new Date(r.at).toLocaleString())} · Source version ${esc(r.version)}</small></strong><small>${esc(r.ready)}</small>${icon("right", 17)}</button>`).join("") || '<p class="hint">Your reviewed workbooks will appear here.</p>'}</section>`;
+  main.innerHTML = `<div class="history-title"><div><h1>Release history</h1><p>${session.connected ? "Open a release to recheck its versions against Box." : "Open a release to compare it with the latest upload for that report."}</p></div>${action("browse", "Choose workbook")}</div><section class="card">${rows.map((r) => `<button class="pick" data-op="open" data-key="${esc(r.key)}">${sheet(30)}<strong>${esc(r.name)}<small>${esc(new Date(r.at).toLocaleString())} · ${session.connected ? "Source version " + esc(r.version) : "Source SHA-256 " + esc(r.version.slice(0, 10)) + "…"}</small></strong><small>${esc(r.ready)}</small>${icon("right", 17)}</button>`).join("") || '<p class="hint">Your reviewed workbooks will appear here.</p>'}</section>`;
 }
 async function route() {
   clearTimeout(timer);
@@ -55,7 +56,7 @@ async function route() {
       : "Private workspace";
   $("#work").setAttribute("aria-current", history ? "false" : "page");
   $("#history").setAttribute("aria-current", history ? "page" : "false");
-  if (!session.connected) return home();
+
   if (session.busy) {
     main.innerHTML = card(
       "Verifying your release",
@@ -67,7 +68,12 @@ async function route() {
   if (history) return historyPage();
   const key = location.hash.match(/^#check-([a-f0-9]{32})$/)?.[1];
   if (key) return show(await api("open", { key }));
-  return browse();
+  if (session.connected) return browse();
+  home();
+  uploader((r) => {
+    go("#check-" + r.key);
+    show(r);
+  });
 }
 function save(blob, name) {
   const a = document.createElement("a");
@@ -91,7 +97,9 @@ async function submit(op, el) {
     whole: $("#whole").checked,
   };
   el.disabled = true;
-  el.textContent = "Checking Box versions…";
+  el.textContent = session.connected
+    ? "Checking Box versions…"
+    : "Rechecking uploaded files…";
   if (op === "verify") {
     await api(op, { ...body, budget: 50, cleanup: $("#terms").checked });
   } else {
@@ -144,7 +152,7 @@ async function handle(op, el) {
     if (op === "help")
       return drawer(
         "Private workspace",
-        `<p>Box access is read-only. Choose a report with one relative XLSX source in its folder or below. Only numeric cells and direct external references with optional simple arithmetic are supported.</p><p>Files and verification records stay in a local ledger after disconnecting. Workers receive no Box tokens. Use a private computer.</p>${session?.connected && !session.busy ? action("disconnect", "Disconnect Box") : ""}`,
+        `<p>Choose a report and its linked source, or a ZIP containing both in their original folders. If you select separate files, Fornivo places the source at the exact path named in the report. Only numeric cells and direct external references with optional simple arithmetic are supported.</p><p>Uploads stay in local history for this browser. Use a private computer. The app cannot see changes on disk until you upload again.</p>${session?.connected && !session.busy ? action("disconnect", "Disconnect Box") : ""}`,
       );
     if (op === "login" || op === "connect") return await login(op);
     if (op === "disconnect") {
@@ -201,6 +209,10 @@ main.addEventListener("change", () => {
     $("#confirm").disabled =
       !$("#whole").checked || Boolean($("#terms") && !$("#terms").checked);
 });
+for (const name of ["dragover", "drop"])
+  document.addEventListener(name, (e) => {
+    if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+  });
 window.addEventListener("hashchange", () => handle("route"));
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && location.hash.startsWith("#check-") && !session?.busy)

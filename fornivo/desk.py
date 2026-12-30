@@ -188,7 +188,7 @@ class Desk:
             "failure": self.task.error if self.task else None,
         }
 
-    def upload(
+    def review_upload(
         self, browser: str, entries: list[dict], body: bytes
     ) -> dict[str, object]:
         require(
@@ -203,6 +203,20 @@ class Desk:
         with closing(Ledger(self.db)) as ledger:
             return save_review(ledger, result)
 
+    def authorize(self, browser: str, data: dict) -> dict[str, str]:
+        require(self.reader is None, "Disconnect first.")
+        if "client" in data:
+            require(
+                not self.login.configured
+                and all(
+                    isinstance(data[k], str) and data[k].isalnum() and data[k].isascii()
+                    for k in ("client", "secret")
+                ),
+                "Check the Box app credentials.",
+            )
+            self.login = Login(data["client"], data["secret"], self.login.callback)
+        return {"url": self.login.start(browser)}
+
     def action(self, browser: str, data: dict) -> dict | bytes:
         op = data["action"]
         require(self.owner in (None, browser), "Workspace in use by another browser.")
@@ -210,20 +224,7 @@ class Desk:
             return self.status()
         require(not self.status()["busy"], "Verification in progress")
         if op == "login":
-            require(self.reader is None, "Disconnect first.")
-            if "client" in data:
-                require(
-                    not self.login.configured
-                    and all(
-                        isinstance(data[k], str)
-                        and data[k].isalnum()
-                        and data[k].isascii()
-                        for k in ("client", "secret")
-                    ),
-                    "Check the Box app credentials.",
-                )
-                self.login = Login(data["client"], data["secret"], self.login.callback)
-            return {"url": self.login.start(browser)}
+            return self.authorize(browser, data)
         if self.reader is None:
             require(
                 op in ("history", "verify", "download", "open"), "Choose files first."
