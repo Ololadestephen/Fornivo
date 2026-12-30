@@ -51,6 +51,19 @@ class WebTest(unittest.TestCase):
         )
         self.pilot.handle.assert_not_called()
 
+    def test_html_error_keeps_404_and_leaves_api_errors_plain(self):
+        self.app = Service(
+            self.app.handler, {"/missing.html": ("text/html", b"Go home")}
+        )
+        for path in ("/missing.html", "/unknown"):
+            self.assertEqual(
+                self.request(REQUEST_METHOD="GET", PATH_INFO=path), (404, b"Go home")
+            )
+        self.assertEqual(
+            self.request(REQUEST_METHOD="GET", PATH_INFO="/api/history"),
+            (404, b"Not found"),
+        )
+
     def test_request_rate_limit_precedes_file_parsing(self):
         for _ in range(MAX_REQUESTS):
             self.assertEqual(self.request(HTTP_ORIGIN="null")[0], 422)

@@ -28,7 +28,7 @@ class PilotTests(unittest.TestCase):
     def test_judging_window_matches_public_notice(self):
         cutoff = int(datetime(2027, 1, 14, tzinfo=UTC).timestamp())
         tickets = Tickets(self.path, 20, cutoff)
-        page = assets(tickets)["/workspace"][1]
+        page = assets(tickets, "https://example.org")["/workspace"][1]
         self.assertIn(b"14 January 2027 at 00:00 UTC", page)
         self.assertIn(b"20 shared attempts", page)
         api = Pilot(tickets, mock_worker, "unused")
@@ -44,6 +44,18 @@ class PilotTests(unittest.TestCase):
             self.assertTrue(
                 api.handle("download", *self.args, result["ticket"], "export")
             )
+
+    def test_home_and_share_metadata_use_only_configured_origin(self):
+        pages = assets(self.api.tickets, "https://example.org/")
+        home = pages["/"][1]
+        self.assertIn(b"https://example.org/preview.png", home)
+        self.assertIn(b'href="/workspace?sample=1"', home)
+        self.assertNotIn(b"{{", home)
+        self.assertNotIn(b"/pilot.js", home)
+        self.assertIn(b"/pilot.js", pages["/workspace"][1])
+        self.assertEqual(pages["/workspace"], pages["/workspace/"])
+        self.assertEqual(pages["/preview.png"][0], "image/png")
+        self.assertNotIn("/live.js", pages)
 
     def test_replay_and_privacy(self):
         token = self.review["ticket"]

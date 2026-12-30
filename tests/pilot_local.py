@@ -20,7 +20,7 @@ def main():
     with TemporaryDirectory() as directory:
         root = Path(directory)
         tickets = Tickets(root / "db", 5, 4102444800)
-        public = assets(tickets)
+        public = assets(tickets, "https://example.org")
         bridge = ""
         if os.environ.get("FORNIVO_CALC_TEST") == "1":
             compile_bridge(root)

@@ -30,15 +30,18 @@ SECURITY = [
 class Service:
     def __init__(self, handler, assets=None):
         self.handler = handler
-        self.assets = assets or {}
+        self.assets = dict(assets or {})
+        self.missing = self.assets.pop("/missing.html", ("text/plain", b"Not found"))
         self.lock = threading.Lock()
         self.recent: deque[float] = deque()
 
     def route(self, env):
         path = env["PATH_INFO"]
-        if env["REQUEST_METHOD"] == "GET" and path in self.assets:
-            mime, data = self.assets[path]
-            return 200, mime, data
+        if env["REQUEST_METHOD"] == "GET":
+            if path in self.assets:
+                return 200, *self.assets[path]
+            if not path.startswith("/api/"):
+                return 404, *self.missing
         if env["REQUEST_METHOD"] != "POST" or path not in self.handler.routes:
             return 404, "text/plain", b"Not found"
         if not self.lock.acquire(blocking=False):

@@ -3,6 +3,7 @@
 import json
 import sys
 from datetime import UTC, datetime
+from html import escape
 from http.client import HTTPConnection
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -18,6 +19,8 @@ MAX_OBSERVATION = 512 * 1024
 ASSETS = {
     "home.html": "text/html; charset=utf-8",
     "home.css": "text/css",
+    "missing.html": "text/html; charset=utf-8",
+    "preview.png": "image/png",
     "pilot.html": "text/html; charset=utf-8",
     "site.css": "text/css",
     "type/newsreader.woff2": "font/woff2",
@@ -33,7 +36,7 @@ ASSETS = {
 }
 
 
-def assets(tickets: Tickets) -> dict[str, tuple[str, bytes]]:
+def assets(tickets: Tickets, origin: str) -> dict[str, tuple[str, bytes]]:
     root = Path(__file__).with_name("web")
     static = {
         "/" + key: (mime, (root / key).read_bytes()) for key, mime in ASSETS.items()
@@ -44,9 +47,9 @@ def assets(tickets: Tickets) -> dict[str, tuple[str, bytes]]:
         mime, page = static.pop(template)
         static[route] = (
             mime,
-            page.replace(b"{{deadline}}", label.encode()).replace(
-                b"{{limit}}", str(tickets.limit).encode()
-            ),
+            page.replace(b"{{deadline}}", label.encode())
+            .replace(b"{{limit}}", str(tickets.limit).encode())
+            .replace(b"{{origin}}", escape(origin.rstrip("/")).encode()),
         )
     static["/workspace/"] = static["/workspace"]
     static["/example.zip"] = (
@@ -111,4 +114,4 @@ if __name__ == "__main__":
     origin, missing, replay, bridge, deadline = sys.argv[1:]
     tickets = Tickets(Path("usage.sqlite"), 20, int(deadline))
     pilot = Pilot(tickets, Workers(missing, replay), bridge)
-    serve(Service(Web(origin, pilot), assets(tickets)), 8080)
+    serve(Service(Web(origin, pilot), assets(tickets, origin)), 8080)
