@@ -10,6 +10,7 @@ from unittest.mock import Mock
 from fornivo.ledger import Ledger
 from fornivo.live_box import inspect_live
 from fornivo.scope import Blocked
+from fornivo.workflow import state
 from gate0.bundle import preserve
 from gate0.fixture import REPORT, SOURCE, package
 
@@ -81,3 +82,22 @@ class PinnedControllerTest(unittest.TestCase):
         with self.assertRaises(Blocked):
             self.run_job()
         self.assertFalse(self.ledger.ids())
+
+    def test_mocked_drift_stays_revoked_after_restoring_original(self):
+        result = self.run_job()
+        key = result["release"]
+        self.job["release"] = key
+        metadata = self.box.metadata.side_effect
+        self.box.metadata.side_effect = lambda i, n, p: {
+            **metadata(i, n, p),
+            "version": "8",
+        }
+        with self.assertRaises(Blocked):
+            self.run_job()
+        old = state(self.ledger.read(key))
+        self.assertEqual(old.currentness, "OUTDATED")
+        self.assertFalse(old.scope_approved)
+        self.box.metadata.side_effect = metadata
+        with self.assertRaisesRegex(Blocked, "Reapproval"):
+            self.run_job()
+        self.assertFalse(state(self.ledger.read(key)).scope_approved)

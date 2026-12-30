@@ -10,13 +10,13 @@ from pathlib import Path, PurePosixPath
 from fornivo.box import Item, Page, Pin, box_id
 from fornivo.ledger import Ledger
 from fornivo.release import Currentness, digest
-from fornivo.scope import require, workbook_path
+from fornivo.scope import Changed, require, workbook_path
 from fornivo.workflow import Releases
 from gate0.box_probe import FOLDER, Controller
 
 
 class PinnedBox:
-    """Expose only approved IDs. Box guarantees unique sibling names in this scope."""
+    """Expose only the two pinned IDs and require exact names and parents."""
 
     def __init__(self, gateway: Controller, request: dict):
         self.gateway = gateway
@@ -40,7 +40,7 @@ class PinnedBox:
         )
         self.downloads = []
 
-    def guard(self):
+    def guard(self) -> None:
         self.gateway.verify_folder(self.root, FOLDER, "0")
         self.gateway.verify_folder(self.child, "Inputs", self.root)
 
@@ -50,7 +50,8 @@ class PinnedBox:
         actual = self.gateway.metadata(file_id, name, pin.parent)
         expected = asdict(pin)
         del expected["path"], expected["sha256"]
-        require(actual == expected, "Box identity or version changed since approval")
+        if actual != expected:
+            raise Changed("Box identity or version changed since approval")
         return Item(name=name, kind="file", **actual)
 
     def page(self, folder: str, cursor: str | None) -> Page:
@@ -71,7 +72,8 @@ class PinnedBox:
         data = self.gateway.request(
             f"/2.0/files/{pin.id}/content?version={pin.version}", binary=True
         )
-        require(len(data) == limit and digest(data) == pin.sha256, "Changed Box bytes")
+        if len(data) != limit or digest(data) != pin.sha256:
+            raise Changed("Changed Box bytes")
         self.downloads.append({"id": file_id, "version": version, "sha256": pin.sha256})
         return data
 
@@ -82,6 +84,7 @@ def inspect_live(gateway: Controller, request: dict, ledger: Ledger) -> dict:
     service = Releases(ledger, reader)
     if "release" in request:
         view = service.current(request["release"])
+        require(view.scope_approved, "Reapproval required after revocation or drift")
     else:
         require(not ledger.ids(), "Existing run must be reopened by ID")
         view = service.review(request["report_path"])
