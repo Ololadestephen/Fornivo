@@ -22,6 +22,9 @@ VISITOR_ATTEMPTS = 25
 DEPLOYMENT_CHECKS = 4
 ASSETS = {
     "demo.json": "application/json",
+    "demo.html": "text/html; charset=utf-8",
+    "demo.css": "text/css",
+    "demo.js": "text/javascript",
     "home.html": "text/html; charset=utf-8",
     "home.css": "text/css",
     "missing.html": "text/html; charset=utf-8",
@@ -76,6 +79,7 @@ def assets(tickets: Tickets, origin: str) -> dict[str, tuple[str, bytes]]:
             .replace(b"{{origin}}", escape(origin.rstrip("/")).encode()),
         )
     static["/workspace/"] = static["/workspace"]
+    static["/demo"] = static["/demo/"] = static.pop("/demo.html")
     static.update(sample_archives(static["/demo.json"][1]))
     return static
 

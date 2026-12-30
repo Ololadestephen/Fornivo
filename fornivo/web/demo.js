@@ -1,0 +1,215 @@
+const scenarios = {
+  rate3: {
+    label: "Rate 3",
+    title: "The source has changed",
+    context:
+      "Report.xlsx multiplies a linked rate by 10. It was saved when the rate was 2. The copy of Rates.xlsx in the ZIP now holds 3.",
+    decision: "Refresh required",
+    note: "Calc opened the report at 20 and read the new rate only after refreshing. Recipients must extract both files together and refresh the link.",
+    archive: "/demo/rate3.zip",
+  },
+  rate4: {
+    label: "Rate 4",
+    title: "A new version arrives",
+    context:
+      "The source in Box changed again. The new ZIP contains rate 4 and the exact same report. Does the result from the earlier ZIP still apply?",
+    decision: "Refresh required",
+    note: "The report still opened at 20. Refreshing loaded rate 4 and produced 40. The earlier check only covers the earlier source version.",
+    archive: "/example.zip",
+  },
+  missing: {
+    label: "Missing source",
+    title: "Only the report arrives",
+    context:
+      "The recipient opens Report.xlsx without Inputs/Rates.xlsx. The saved number is still visible. Can Fornivo confirm a refreshed result?",
+    decision: "Blocked by a missing file",
+    note: "The saved 20 is still visible without the source. Fornivo blocked verification because there was no rate to check. No refreshed value or ZIP was approved.",
+  },
+  replay: {
+    label: "Replay the old ZIP",
+    title: "Which version travels?",
+    context:
+      "Box now holds rate 4. A separate offline worker opened the ZIP preserved when the rate was 3. Which rate does the report actually use?",
+    decision: "The old ZIP still needs a refresh",
+    note: "Calc used the packaged rate of 3. This archive matches the first ZIP byte for byte. It still reproduces 30, even though the newer source gives 40.",
+    archive: "/demo/rate3.zip",
+  },
+  fresh: {
+    label: "Fresh report",
+    title: "What if the saved value is current?",
+    context:
+      "This control uses a separate synthetic report saved with rate 3 and a matching rate of 3 in the linked source.",
+    decision: "The values match in Calc",
+    note: "The saved, opening and refreshed values all matched. This control shows that a refresh warning depends on the observed values. It covers only these inputs on the tested engine.",
+  },
+};
+const keys = Object.keys(scenarios);
+const byId = (id) => document.getElementById(id);
+const seen = new Set();
+let data;
+let active;
+let pending;
+
+function select(key, focus = true) {
+  pending?.abort();
+  active = key;
+  const scenario = scenarios[key],
+    sample = data.cases[key];
+  byId("pick").value = key;
+  for (const button of byId("cases").children) {
+    button.setAttribute(
+      "aria-current",
+      button.value === key ? "step" : "false",
+    );
+  }
+  byId("case-title").textContent = scenario.title;
+  byId("context").textContent = scenario.context;
+  byId("cell").textContent = data.cell;
+  byId("saved").textContent = sample.saved;
+  byId("opened").textContent = sample.opened;
+  byId("refreshed").textContent = "?";
+  byId("refreshed").classList.remove("blocked");
+  byId("quiz").hidden = false;
+  byId("result").hidden = true;
+  byId("evidence").open = false;
+  byId("download-status").textContent = "";
+  if (focus) byId("case-title").focus();
+}
+
+function updateProgress() {
+  byId("counter").textContent = `${seen.size} of ${keys.length} explored`;
+  for (const button of byId("cases").children) {
+    const done = seen.has(button.value);
+    button.classList.toggle("seen", done);
+    button.setAttribute(
+      "aria-label",
+      button.textContent + (done ? ", explored" : ""),
+    );
+  }
+  for (const option of byId("pick").options) {
+    option.textContent =
+      scenarios[option.value].label +
+      (seen.has(option.value) ? " (explored)" : "");
+  }
+}
+function evidence(sample) {
+  const rows = byId("hashes");
+  rows.replaceChildren();
+  byId("engine").textContent =
+    `${data.engine}, ${sample.observed.slice(0, 10)} at ${sample.observed.slice(11, 19)} UTC. Each case ran on a separate Fly Sprite with external network access blocked.`;
+  const fields = [
+    ["Formula", data.formula],
+    ...Object.entries(sample.files).map(([name, hash]) => [
+      name + " SHA-256",
+      hash,
+    ]),
+  ];
+  if (sample.zip) fields.push(["ZIP SHA-256", sample.zip]);
+  for (const [label, value] of fields) {
+    const term = document.createElement("dt"),
+      detail = document.createElement("dd");
+    term.textContent = label;
+    detail.textContent = value;
+    rows.append(term, detail);
+  }
+  byId("archive").hidden = !sample.zip;
+  byId("archive").disabled = false;
+}
+function reveal(prediction) {
+  const scenario = scenarios[active],
+    sample = data.cases[active];
+  const actual = sample.refreshed ?? "Blocked";
+  byId("refreshed").textContent = actual;
+  byId("refreshed").classList.toggle("blocked", actual === "Blocked");
+  byId("answer").textContent = !prediction
+    ? "Recorded result"
+    : prediction === actual
+      ? "You called it."
+      : `Your prediction was ${prediction}. The recorded result was ${actual === "Blocked" ? "blocked" : actual}.`;
+  byId("decision").textContent = scenario.decision;
+  byId("note").textContent = scenario.note;
+  byId("quiz").hidden = true;
+  byId("result").hidden = false;
+  seen.add(active);
+  updateProgress();
+  evidence(sample);
+  byId("next").hidden = seen.size === keys.length;
+  byId("reset").className = seen.size === keys.length ? "btn primary" : "jump";
+  byId("feedback").focus();
+}
+
+async function saveArchive() {
+  const sample = data.cases[active],
+    scenario = scenarios[active];
+  const button = byId("archive"),
+    message = byId("download-status");
+  pending = new AbortController();
+  const { signal } = pending;
+  button.disabled = true;
+  message.textContent = "Comparing the ZIP with the recorded hash…";
+  try {
+    const response = await fetch(scenario.archive, {
+      signal,
+      redirect: "error",
+    });
+    if (!response.ok) throw new Error();
+    const blob = await response.blob();
+    const bytes = await crypto.subtle.digest(
+      "SHA-256",
+      await blob.arrayBuffer(),
+    );
+    const hash = Array.from(new Uint8Array(bytes), (v) =>
+      v.toString(16).padStart(2, "0"),
+    ).join("");
+    if (signal.aborted) return;
+    if (hash !== sample.zip) throw new Error();
+    const link = document.createElement("a");
+    link.download = `Fornivo-rate-${sample.source}-refresh-required.zip`;
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    message.textContent =
+      "ZIP hash matched. Extract both files together and refresh the link.";
+  } catch {
+    if (!signal.aborted)
+      message.textContent =
+        "Couldn’t confirm the ZIP. Download stopped. Please retry.";
+  } finally {
+    if (!signal.aborted) button.disabled = false;
+  }
+}
+
+async function start() {
+  const response = await fetch("/demo.json", { redirect: "error" });
+  if (!response.ok) throw new Error();
+  data = await response.json();
+  for (const key of keys) {
+    if (!data.cases[key]) throw new Error();
+    const button = document.createElement("button");
+    button.value = key;
+    button.textContent = scenarios[key].label;
+    button.onclick = () => select(key);
+    byId("cases").append(button);
+    byId("pick").add(new Option(button.textContent, key));
+  }
+  byId("pick").onchange = (e) => select(e.target.value);
+  for (const button of document.querySelectorAll(".choices button"))
+    button.onclick = () => reveal(button.textContent);
+  byId("reveal").onclick = () => reveal();
+  byId("next").onclick = () => select(keys.find((k) => !seen.has(k)));
+  byId("reset").onclick = () => {
+    seen.clear();
+    updateProgress();
+    select(keys[0]);
+  };
+  byId("archive").onclick = saveArchive;
+  updateProgress();
+  select(keys[0], false);
+  byId("loading").hidden = true;
+  byId("demo").hidden = false;
+}
+
+start().catch(() => {
+  byId("loading").textContent =
+    "Couldn’t load the recorded checks. Reload this page to try again.";
+});
