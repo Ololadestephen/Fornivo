@@ -52,6 +52,27 @@ class Transport(Protocol):
     ) -> AbstractContextManager[Worker]: ...
 
 
+def _admit(info: Isolation, template: str, checkpoint: str, workers: set[str]) -> None:
+    require(
+        info.template == template
+        and info.checkpoint == checkpoint
+        and isinstance(info.worker, str)
+        and info.worker
+        and info.worker not in workers
+        and info.worker != template,
+        "Expected a new worker from the selected checkpoint",
+    )
+    require(
+        info.ephemeral is True
+        and info.egress_denied is True
+        and info.box_denied is True
+        and type(info.usable_grants) is int
+        and info.usable_grants == 0,
+        "Worker isolation unconfirmed",
+    )
+    workers.add(info.worker)
+
+
 def rehearse(
     service: Releases, key: str, transport: Transport, template: str, checkpoint: str
 ) -> View:
@@ -69,22 +90,6 @@ def rehearse(
         require(view.scope_approved, "Scope revoked during verification")
         with transport.fork(template, checkpoint) as worker:
             info = worker.isolation
-            require(
-                info.template == template
-                and info.checkpoint == checkpoint
-                and info.worker
-                and info.worker not in workers
-                and info.worker != template,
-                "Expected a new worker from the selected checkpoint",
-            )
-            require(
-                info.ephemeral
-                and info.egress_denied
-                and info.box_denied
-                and info.usable_grants == 0,
-                "Worker isolation unconfirmed",
-            )
-            workers.add(info.worker)
             payload = view.record.archive
             if case == "missing":
                 with ZipFile(BytesIO(payload)) as archive:
@@ -101,6 +106,7 @@ def rehearse(
                 tuple((c.sheet, c.cell) for c in manifest.checks),
             )
             try:
+                _admit(info, template, checkpoint, workers)
                 result = worker.run(job, timeout_seconds=60)
                 require(
                     result.worker == info.worker and result.payload_sha256 == expected,

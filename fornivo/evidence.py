@@ -120,19 +120,25 @@ def _readback(check: Check, observed: dict, *, missing: bool) -> None:
             result is None and observed["status"] == "BLOCKED_MISSING_SOURCE",
             "Missing-source control failed",
         )
-    else:
-        require(
-            observed["status"] in ("REFRESH_REQUIRED", "FRESH_CONTROL")
-            and result["refresh"] is True
-            and check.source_value is not None
-            and _number(result["linked_value"]) == Decimal(check.source_value)
-            and result["error"] == 0
-            and result["display"]
-            and result["worker"] != initial["worker"]
-            and initial["formula"] == result["formula"]
-            and _number(result["value"]) == _number(observed["expected"]),
-            "Recalculation failed",
-        )
+        return
+    _recalculation(check, observed)
+
+
+def _recalculation(check: Check, observed: dict) -> None:
+    initial = observed["no_update"]
+    result = observed["full_update_calculate_all"]
+    require(
+        observed["status"] in ("REFRESH_REQUIRED", "FRESH_CONTROL")
+        and result["refresh"] is True
+        and check.source_value is not None
+        and _number(result["linked_value"]) == Decimal(check.source_value)
+        and result["error"] == 0
+        and result["display"]
+        and result["worker"] != initial["worker"]
+        and initial["formula"] == result["formula"]
+        and _number(result["value"]) == _number(observed["expected"]),
+        "Recalculation failed",
+    )
 
 
 def historical(
@@ -162,7 +168,8 @@ def historical(
         refreshed = full["full_update_calculate_all"]
         readiness = Readiness.VERIFIED
         if (
-            initial["value"] != refreshed["value"]
+            full["status"] == "REFRESH_REQUIRED"
+            or initial["value"] != refreshed["value"]
             or initial["display"] != refreshed["display"]
             or Decimal(manifest.checks[0].saved) != _number(refreshed["value"])
         ):

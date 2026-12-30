@@ -88,6 +88,9 @@ class MockControllerTest(unittest.TestCase):
     def test_fail_before_dispatch_for_grants_or_wrong_checkpoint(self):
         for option in (
             {"egress_denied": False},
+            {"box_denied": "false"},
+            {"usable_grants": False},
+            {"ephemeral": 1},
             {"box_denied": False},
             {"usable_grants": 1},
             {"checkpoint": "v7"},
@@ -96,6 +99,8 @@ class MockControllerTest(unittest.TestCase):
             with self.assertRaises(Blocked):
                 self.dispatch(transport)
             self.assertEqual(transport.jobs, [])
+            record = self.service.ledger.read(self.key)
+            self.assertEqual(record.events[-1]["kind"], "MOCK_FAILURE")
             self.assertFalse(transport.active)
 
     def test_no_real_transport_or_unapproved_dispatch(self):
