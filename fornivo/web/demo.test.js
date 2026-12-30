@@ -38,6 +38,7 @@ test(
         summary.cases.rate4.zip,
       ),
     );
+    assert.match(await page.locator("#proof").innerText(), /3 files matched/);
     assert.deepEqual(
       JSON.parse(await downloadBytes(page, "#method a")),
       summary,

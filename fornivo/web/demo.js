@@ -112,13 +112,28 @@ function updateProgress() {
 }
 function showConnectorRun() {
   const run = data.connector_run;
-  if (run.rate4_zip !== data.cases.rate4.zip) throw new Error();
+  const save = data.box_save;
+  const hashes = save.readback_sha256;
+  if (
+    run.rate4_zip !== data.cases.rate4.zip ||
+    hashes["Fornivo-refresh-required.zip"] !== run.rate4_zip ||
+    !save.originals_unchanged ||
+    !save.private_folder
+  )
+    throw new Error();
   showFields(byId("proof"), [
     ["Check date", run.recorded.slice(0, 10) + " UTC"],
     ["Version-pinned Box downloads", run.version_pinned_downloads],
     ["Independent Sprites", run.workers],
     ["Calc profiles", run.calc_profiles],
     ["Rate 4 ZIP SHA-256", run.rate4_zip],
+    [
+      "Box readback",
+      Object.keys(hashes).length +
+        " files matched on " +
+        save.recorded.slice(0, 10) +
+        " UTC",
+    ],
   ]);
 }
 

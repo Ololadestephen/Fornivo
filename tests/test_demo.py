@@ -20,7 +20,15 @@ class DemoEvidence(unittest.TestCase):
     def test_expected_cases_and_public_fields(self):
         self.assertEqual(
             set(self.summary),
-            {"description", "engine", "cell", "formula", "cases", "connector_run"},
+            {
+                "description",
+                "engine",
+                "cell",
+                "formula",
+                "cases",
+                "connector_run",
+                "box_save",
+            },
         )
         self.assertEqual(
             set(self.cases), {"missing", "rate3", "rate4", "fresh", "replay"}
@@ -62,6 +70,21 @@ class DemoEvidence(unittest.TestCase):
                 "rate4_zip": self.cases["rate4"]["zip"],
                 "currentness_at_check": "CURRENT",
                 "recipient": "REFRESH REQUIRED",
+            },
+        )
+
+    def test_private_box_save_summary_exposes_only_recorded_checks_and_hashes(self):
+        self.assertEqual(
+            self.summary["box_save"],
+            {
+                "recorded": "2026-12-30T15:46:27.094419+00:00",
+                "originals_unchanged": True,
+                "private_folder": True,
+                "readback_sha256": {
+                    "Fornivo-refresh-required.zip": self.cases["rate4"]["zip"],
+                    "Recipient instructions.txt": "2b167378cb25d279769c7d87cb3012e5ecc0fdf9ef38835d5ddd0bd5ec5e7970",
+                    "Verification.json": "70c7e1b92342dcb8e3ce9c549e4c50d3a4b31ee44b6c1e78896488e1df92bea4",
+                },
             },
         )
 
