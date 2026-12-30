@@ -161,6 +161,9 @@ function setupHistory() {
     rate3.files[source] === rate4.files[source] ||
     rate3.files[source] !== replay.files[source] ||
     rate3.refreshed !== replay.refreshed ||
+    rate3.saved !== replay.saved ||
+    rate3.opened !== replay.opened ||
+    replay.status !== rate3.status ||
     rate3.source !== replay.source ||
     rate3.zip === rate4.zip ||
     data.connector_run.currentness_at_check !== "CURRENT" ||
@@ -195,6 +198,7 @@ function showConnectorRun() {
   const save = data.box_save;
   const hashes = save.readback_sha256;
   if (
+    run.provider !== "Box" ||
     run.rate4_zip !== data.cases.rate4.zip ||
     hashes["Fornivo-refresh-required.zip"] !== run.rate4_zip ||
     !save.originals_unchanged ||

@@ -35,12 +35,12 @@
           <h1>Would you send this quote?</h1>
           <p class="description">
             Imagine quoting <strong>$20,000</strong> to a client. Your supplier
-            changed the rate, but the report still opens at 20. What happens
-            when your client refreshes it?
+            changed the rate, but the report still shows the old price. What
+            will your client see after a refresh?
           </p>
           <p class="scale">
-            The sample is synthetic. Each unit represents $1,000 in this
-            example. No verification attempts are used.
+            Each unit in this synthetic example represents $1,000. Exploring the
+            demo uses no verification attempts.
           </p>
           <nav aria-label="Demo sections">
             <a class="jump" href="#cases-start">Try the cases</a>
@@ -53,21 +53,21 @@
           <p class="scale" id="run-date">Recorded on synthetic files</p>
           <ol>
             <li>
-              <strong>Pin the inputs</strong
+              <strong>Pin the inputs.</strong
               ><span
                 >Only the controller could read Box. It pinned both workbook
                 versions.</span
               >
             </li>
             <li>
-              <strong>Test in isolation</strong
+              <strong>Test in isolation.</strong
               ><span id="isolated"
                 >Separate Sprites checked the files without Box or internet
                 access.</span
               >
             </li>
             <li>
-              <strong>Preserve the release</strong
+              <strong>Preserve the release.</strong
               ><span id="readback"
                 >A later connector run saved the ZIP, receipt and instructions,
                 then read them back.</span
@@ -241,7 +241,7 @@
               <tbody id="versions"></tbody>
             </table>
             <details>
-              <summary>Compare the file hashes</summary>
+              <summary>Compare SHA-256 hashes</summary>
               <dl id="version-hashes"></dl>
             </details>
           </div>
@@ -252,8 +252,9 @@
             <h2 id="box-title">Save to Box</h2>
             <p>
               In the workspace, approve the export and choose
-              <strong>Save to Box</strong>. Sign in, pick a private destination
-              and confirm <strong>Save 3 files here</strong>.
+              <strong>Save to Box</strong>. Sign in with your own Box account,
+              pick a private destination and confirm
+              <strong>Save 3 files here</strong>.
             </p>
             <p>
               We saved the rate 4 sample to Box. Compare the ZIP with that
