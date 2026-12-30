@@ -68,5 +68,15 @@
       "zip": null,
       "observed": "2026-12-30T09:59:26.575521+00:00"
     }
+  },
+  "connector_run": {
+    "recorded": "2026-12-30T12:10:26.036620+00:00",
+    "provider": "Box",
+    "version_pinned_downloads": 10,
+    "workers": 5,
+    "calc_profiles": 9,
+    "rate4_zip": "5ec99f1bb8ff0d0c40ecdbcd172e2d028e9e73792414820d81d15abcf4cafe67",
+    "currentness_at_check": "CURRENT",
+    "recipient": "REFRESH REQUIRED"
   }
 }

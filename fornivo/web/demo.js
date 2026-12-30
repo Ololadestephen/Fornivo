@@ -92,9 +92,19 @@ function updateProgress() {
       (seen.has(option.value) ? " (explored)" : "");
   }
 }
+function showConnectorRun() {
+  const run = data.connector_run;
+  if (run.rate4_zip !== data.cases.rate4.zip) throw new Error();
+  showFields(byId("proof"), [
+    ["Check date", run.recorded.slice(0, 10) + " UTC"],
+    ["Version-pinned Box downloads", run.version_pinned_downloads],
+    ["Independent Sprites", run.workers],
+    ["Calc profiles", run.calc_profiles],
+    ["Rate 4 ZIP SHA-256", run.rate4_zip],
+  ]);
+}
+
 function evidence(sample) {
-  const rows = byId("hashes");
-  rows.replaceChildren();
   byId("engine").textContent =
     `${data.engine}, ${sample.observed.slice(0, 10)} at ${sample.observed.slice(11, 19)} UTC. Each case ran on a separate Fly Sprite with external network access blocked.`;
   const fields = [
@@ -105,6 +115,13 @@ function evidence(sample) {
     ]),
   ];
   if (sample.zip) fields.push(["ZIP SHA-256", sample.zip]);
+  showFields(byId("hashes"), fields);
+  byId("archive").hidden = !sample.zip;
+  byId("archive").disabled = false;
+}
+
+function showFields(rows, fields) {
+  rows.replaceChildren();
   for (const [label, value] of fields) {
     const term = document.createElement("dt"),
       detail = document.createElement("dd");
@@ -112,8 +129,6 @@ function evidence(sample) {
     detail.textContent = value;
     rows.append(term, detail);
   }
-  byId("archive").hidden = !sample.zip;
-  byId("archive").disabled = false;
 }
 function reveal(prediction) {
   const scenario = scenarios[active],
@@ -183,6 +198,7 @@ async function start() {
   const response = await fetch("/demo.json", { redirect: "error" });
   if (!response.ok) throw new Error();
   data = await response.json();
+  showConnectorRun();
   for (const key of keys) {
     if (!data.cases[key]) throw new Error();
     const button = document.createElement("button");

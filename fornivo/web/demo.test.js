@@ -32,6 +32,17 @@ test(
     const summary = await (
       await page.request.get(origin + "/demo.json")
     ).json();
+    await page.click("#method summary");
+    assert.ok(
+      (await page.locator("#proof").innerText()).includes(
+        summary.cases.rate4.zip,
+      ),
+    );
+    assert.deepEqual(
+      JSON.parse(await downloadBytes(page, "#method a")),
+      summary,
+    );
+    await page.click("#method summary");
     for (const [key, answer, actual] of [
       ["rate3", "30", "30"],
       ["rate4", "20", "40"],

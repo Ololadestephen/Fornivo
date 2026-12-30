@@ -179,6 +179,30 @@ h2 {
   margin-top: var(--md);
   font-size: var(--small);
 }
+#method {
+  max-width: 46rem;
+  margin-top: var(--xs);
+}
+#method summary,
+#method a {
+  color: var(--deep);
+  justify-content: flex-start;
+  gap: var(--sm);
+}
+#proof {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  font-size: var(--small);
+  gap: var(--xs) var(--md);
+  padding: var(--md);
+  background: var(--tint);
+  border-radius: var(--radius);
+  margin-bottom: var(--md);
+}
+#proof dt {
+  font-weight: 600;
+}
+#proof dd,
 #hashes {
   overflow-wrap: anywhere;
 }

@@ -34,6 +34,29 @@
         Can you predict what the recipient will see? Explore five recorded
         checks on synthetic files. This demo uses no verification attempts.
       </p>
+      <details id="method">
+        <summary>How Fornivo used Box and Fly Sprites</summary>
+        <p>
+          In a separate recorded run on synthetic files, a controller used the
+          Box connector on Fly Sprites to fetch the report and its linked
+          source. It pinned both file versions, built the rate 4 ZIP and checked
+          Box again when the release reopened.
+        </p>
+        <p>
+          Only the controller had Box access. Five independent Sprites ran the
+          controls with outbound internet blocked. One worker reopened the
+          earlier ZIP offline, even after the source in Box had changed.
+        </p>
+        <dl id="proof"></dl>
+        <p>
+          The source was current when checked. Recipients still needed to
+          refresh. Public uploads use two separate private workers and never go
+          to Box.
+        </p>
+        <a class="jump" href="/demo.json" download="Fornivo-recorded-demo.json"
+          >Save the recorded evidence</a
+        >
+      </details>
       <p role="status" id="loading">Loading the recorded results…</p>
       <noscript
         >Enable JavaScript to explore the cases or

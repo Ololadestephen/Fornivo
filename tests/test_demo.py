@@ -19,7 +19,8 @@ class DemoEvidence(unittest.TestCase):
 
     def test_expected_cases_and_public_fields(self):
         self.assertEqual(
-            set(self.summary), {"description", "engine", "cell", "formula", "cases"}
+            set(self.summary),
+            {"description", "engine", "cell", "formula", "cases", "connector_run"},
         )
         self.assertEqual(
             set(self.cases), {"missing", "rate3", "rate4", "fresh", "replay"}
@@ -47,6 +48,22 @@ class DemoEvidence(unittest.TestCase):
         self.assertIsNone(self.cases["missing"]["zip"])
         self.assertEqual(self.cases["fresh"]["refreshed"], "30")
         self.assertIsNone(self.cases["fresh"]["zip"])
+
+    def test_separate_connector_run_matches_only_the_published_rate4_package(self):
+        record = self.summary["connector_run"]
+        self.assertEqual(
+            record,
+            {
+                "recorded": "2026-12-30T12:10:26.036620+00:00",
+                "provider": "Box",
+                "version_pinned_downloads": 10,
+                "workers": 5,
+                "calc_profiles": 9,
+                "rate4_zip": self.cases["rate4"]["zip"],
+                "currentness_at_check": "CURRENT",
+                "recipient": "REFRESH REQUIRED",
+            },
+        )
 
     def test_both_archives_and_offline_replay(self):
         self.assertEqual(set(self.downloads), {"/demo/rate3.zip", "/example.zip"})
