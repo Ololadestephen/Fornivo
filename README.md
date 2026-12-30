@@ -4,7 +4,9 @@ Fornivo checks linked workbooks and plain data tables before you send them. The 
 
 ## Public pilot
 
-Visit `/` to compare a recorded workbook’s first display of 20 with its refreshed result of 40. Switching views uses no verification attempts. **Verify your files** opens `/workspace`. **Try a sample** opens `/workspace?sample=1` with a synthetic workbook ready for review. A fresh check begins only after you approve the files and select **Run verification**.
+Choose **Judge demo** on the home page or in the workspace to open `/demo`. Predict what happens when LibreOffice Calc refreshes a linked cell, or reveal the result immediately. Compare the saved value, first display and refreshed result across five recorded checks on synthetic files from independent Fly Sprites. Try the missing source and replay the earlier ZIP after the rate changes. You can inspect the file hashes, save all five results and download the sample ZIPs. Exploring the demo uses no verification attempts.
+
+For a fresh check, choose **Review the sample** to open the rate 4 example in `/workspace?sample=1`, or **Verify your files** on the home page to open `/workspace`. Verification uses one shared attempt only after you approve the files and select **Run verification**.
 
 No account or Box setup is needed. Use non-sensitive files only. Review the exact file names and hashes, approve verification, then approve the whole-file export. The browser compares the downloaded ZIP with the receipt before saving it.
 
