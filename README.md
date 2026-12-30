@@ -1,6 +1,39 @@
 # Fornivo
 
-Fornivo checks linked workbooks and plain data tables before you send them. The ZIP keeps the original bytes. Save the verification receipt separately.
+**Catch stale numbers before you send a spreadsheet.** Fornivo is a personal agent that finds a workbook’s linked source, tests what a recipient sees in LibreOffice Calc and packages the original files together. You approve the files for verification and approve the ZIP separately.
+
+[Explore the Judge demo](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo) · [Open the workspace](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/workspace) · [Inspect the recorded evidence](fornivo/web/demo.json)
+
+## What happens when the source changes?
+
+A consultant’s quote could open at $20,000 and jump to $40,000 after refreshing supplier rates. That is an illustration. The synthetic workbook in the demo contains a single unitless calculation. It **opened at 20** with either version of its source. Calc returned **30** with the earlier rate and **40** with the later one. The earlier ZIP still reproduced 30 offline. Omitting the source blocked verification even though 20 remained visible.
+
+**Try it in a minute.** In the demo, reveal the rate 3 and rate 4 results, then replay the old ZIP. Open **How Fornivo used Box and Fly Sprites** for the connector evidence. Finish all five cases for a side-by-side comparison. These recorded checks need no account or live attempt.
+
+## Where Box and Fly Sprites fit
+
+| Path | What ran | What you can inspect |
+| --- | --- | --- |
+| Recorded Box integration | A restricted controller used the **Box connector on Fly Sprites** to read pinned synthetic files. A separate follow-up run recorded ten version-pinned downloads, five independent verifier forks and nine Calc profiles. The workers had no Box access. | [Connector guard](gate0/box_probe.py), [pinned downloads](fornivo/live_box.py), [isolation and receipt checks](fornivo/acceptance.py) |
+| Public pilot | A web Sprite accepts anonymous uploads. Two private Sprites test the missing source and replay the package in separate Calc profiles. They are reused across jobs. Public uploads never reach Box. | [Verification and approvals](fornivo/pilot.py), [private worker](fornivo/worker_api.py), [result validation](fornivo/readback.py) |
+| Private workspace | A local release ledger tracks version changes and blocks outdated exports. Optional personal Box access uses a separately configured OAuth app. | [Workflow](fornivo/workflow.py), [ledger](fornivo/ledger.py), [Box sign-in](fornivo/box_oauth.py) |
+
+The public [evidence summary](fornivo/web/demo.json) includes the five original cases and a separate `connector_run` record. Compare its rate 4 ZIP hash with `cases.rate4.zip`. The hashes bind the two runs to the same package. They do not establish the current state of Box. Private provider receipts, account identifiers and credentials stay outside the repository.
+
+## Check the samples locally
+
+From the repository root on macOS or Linux with Python 3.11 or newer, run the following offline checks after installing dependencies.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r requirements.txt
+python3 -m unittest -v tests.test_demo tests.test_xlsx tests.test_formatting
+```
+
+These tests regenerate the samples, check archive hashes and reject changed or unsupported inputs. With LibreOffice, its Java UNO bridge and a JDK installed, the formatting test also re-saves a generated source and checks the real Calc result. The engine test skips when prerequisites are missing. Run `python3 -m unittest -v` for the full Python suite. No test in this command creates a Sprite or requires Box credentials.
+
+For **REFRESH REQUIRED**, recipients must extract both workbooks together, preserve the folders and refresh trusted links in the tested engine. The ZIP retains the original bytes and saved values. Save the receipt separately. This checks supported behavior in Calc and makes no claim about Excel or the underlying business figures.
 
 ## Public pilot
 
@@ -105,7 +138,7 @@ A previous receipt stays with its version. Changed or unavailable inputs invalid
 
 A snapshot contains `box.json` and workbook copies at their exact relative paths. The JSON object has a numeric-string `root` folder ID and an `items` array. Each entry has `kind` (`file` or `folder`), `name`, `id` and `parent`. A file also needs a numeric-string `version` ID, string `etag`, integer byte `size` and hexadecimal `sha1`. The private manifest adds computed SHA-256 digests. Keep the snapshot, evidence and SQLite ledger private. The ledger stores workbook bytes, pins, decisions and receipts locally, without encryption. Its default path is `.evidence/releases.sqlite`.
 
-The resolver follows workbook relationships to one direct relative XLSX source in the same folder or a child folder. The supported subset uses visible numeric sheets and a direct external A1 cell reference with at most one arithmetic operation against a numeric literal. Each workbook is limited to 8 MiB with at most 128 parts. Extra features such as styling parts, macros, connections, additional linked books or unsupported formulas block review. The historical Gate 0 importer supports one checked formula cell. It makes no claim about Excel or other engines.
+The resolver follows workbook relationships to one direct relative XLSX source in the same folder or a child folder. The supported subset uses visible numeric sheets and a direct external A1 cell reference with at most one arithmetic operation against a numeric literal. Each workbook is limited to 8 MiB with at most 128 parts. The reader allows a limited set of document properties, basic numeric styles, themes, sheet views and print settings, including a tested Calc re-save of a numeric source. Unknown extensions, embedded objects, hidden content, custom display formats, macros, connections, additional linked books and unsupported formulas can block review. The historical Gate 0 importer supports one checked formula cell. It makes no claim about Excel or other engines.
 
 ## Live verification of the synthetic pair
 
