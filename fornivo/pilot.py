@@ -8,6 +8,7 @@ from contextlib import closing
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
+from typing import TypedDict
 
 from fornivo.readback import decide
 from fornivo.release import Candidate, Readiness, canonical, digest
@@ -15,12 +16,18 @@ from fornivo.scope import portable, require
 from fornivo.tables import DELIMITERS, MAX_TABLE, Table, inspect_table
 from fornivo.uploads import NeedsSource, receive
 
+
+class Entry(TypedDict):
+    name: str
+    size: int
+
+
 Job = Candidate | Table
-Worker = Callable[[str, str, bytes], dict]
+Worker = Callable[[str, str, bytes], dict[str, object]]
 EXPIRED = "Approval expired or files changed. Review your files again."
 
 
-def prepare(entries: list, body: bytes) -> Job | NeedsSource:
+def prepare(entries: list[Entry], body: bytes) -> Job | NeedsSource:
     require(
         isinstance(entries, list) and 1 <= len(entries) <= 2,
         "Choose one table, a workbook pair or a ZIP.",
@@ -52,7 +59,7 @@ def prepare(entries: list, body: bytes) -> Job | NeedsSource:
     return job
 
 
-def describe(job: Job) -> dict:
+def describe(job: Job) -> dict[str, object]:
     if isinstance(job, Table):
         return {
             "files": [
@@ -76,7 +83,7 @@ def describe(job: Job) -> dict:
     }
 
 
-def verify(job: Job, worker: Worker, bridge: str) -> dict:
+def verify(job: Job, worker: Worker, bridge: str) -> dict[str, object]:
     if isinstance(job, Table):
         original = worker("missing", job.name, job.data)
         archive = job.archive()
@@ -159,11 +166,15 @@ class Pilot:
     def handle(
         self,
         action: str,
-        entries: list,
+        entries: list[Entry],
         body: bytes,
         token: str = "",
         consent: str = "",
-    ) -> dict | bytes:
+    ) -> dict[str, object] | bytes:
+        require(
+            time.time() < self.tickets.deadline or action == "download",
+            "This pilot has ended.",
+        )
         job = prepare(entries, body)
         if isinstance(job, NeedsSource):
             require(action == "review", EXPIRED)

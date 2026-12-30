@@ -6,6 +6,7 @@ import unicodedata
 from dataclasses import dataclass
 from io import BytesIO, StringIO
 from pathlib import PurePosixPath
+from typing import TypedDict
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 from fornivo.release import digest
@@ -13,12 +14,22 @@ from fornivo.scope import Blocked, portable, require
 
 DELIMITERS = {".csv": ",", ".tsv": "\t"}
 MAX_TABLE = 2 * 1024 * 1024
+MAX_FIELD = 32767
+MAX_ROWS = 50000
+MAX_VALUES = 200000
+
+
+class Summary(TypedDict):
+    format: str
+    rows: int
+    columns: int
+    sha256: str
 
 
 def check_field(field: str) -> None:
     text = unicodedata.normalize("NFKC", field)
     require(
-        len(text) <= 32767
+        len(text) <= MAX_FIELD
         and text.isprintable()
         and not any(ch in text for ch in '";,'),
         "Use plain cells without embedded quotes, separators or control characters.",
@@ -31,13 +42,17 @@ def check_field(field: str) -> None:
         )
 
 
-def inspect_table(name: str, data: bytes) -> dict:
+def inspect_table(name: str, data: bytes) -> Summary:
     kind = PurePosixPath(portable(name)).suffix.lower()
     require(kind in DELIMITERS and "/" not in name, "Choose one CSV or TSV file.")
     require(0 < len(data) <= MAX_TABLE, "Choose a table up to 2 MiB.")
     width = count = 0
     try:
         stream = StringIO(data.decode("utf-8-sig"), newline="")
+        require(
+            stream.getvalue()[:4].lower() != "sep=",
+            "Custom delimiter directives are unsupported.",
+        )
         reader = csv.reader(stream, delimiter=DELIMITERS[kind], strict=True)
         for count, row in enumerate(reader, 1):
             if count == 1:
@@ -47,7 +62,7 @@ def inspect_table(name: str, data: bytes) -> dict:
                 "Each row needs the same number of fields (1–256).",
             )
             require(
-                count <= 50000 and count * width <= 200000,
+                count <= MAX_ROWS and count * width <= MAX_VALUES,
                 "Limit tables to 50,000 rows and 200,000 cells.",
             )
             for field in row:
@@ -67,7 +82,7 @@ def inspect_table(name: str, data: bytes) -> dict:
 class Table:
     name: str
     data: bytes
-    summary: dict
+    summary: Summary
 
     def archive(self) -> bytes:
         output = BytesIO()
@@ -79,7 +94,7 @@ class Table:
         return output.getvalue()
 
 
-def check_table(name: str, payload: bytes, *, packed: bool) -> dict:
+def check_table(name: str, payload: bytes, *, packed: bool) -> dict[str, object]:
     data = payload
     if packed:
         with ZipFile(BytesIO(payload)) as archive:

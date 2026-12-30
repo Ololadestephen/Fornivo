@@ -14,7 +14,7 @@ from fornivo.scope import require, workbook_path
 from fornivo.tables import check_table
 
 
-def calculate(role: str, report: str, data: bytes) -> dict:
+def calculate(role: str, report: str, data: bytes) -> dict[str, object]:
     workbook_path(report)
     with TemporaryDirectory(dir="/dev/shm") as folder:
         env = {
@@ -41,9 +41,9 @@ def calculate(role: str, report: str, data: bytes) -> dict:
         ) as process:
             try:
                 output, _ = process.communicate(data, timeout=65)
-            except subprocess.TimeoutExpired:
+            except subprocess.TimeoutExpired as exc:
                 os.killpg(process.pid, signal.SIGKILL)
-                raise
+                raise TimeoutError("Calc time limit reached.") from exc
             require(process.returncode == 0, "Calc could not verify this report.")
             return json.loads(output)
 
@@ -55,7 +55,7 @@ class Worker:
         require(role in ("missing", "replay"), "Unknown role.")
         self.role = role
 
-    def process(self, env: dict, data: bytes) -> dict:
+    def process(self, env: dict[str, str], data: bytes) -> dict[str, object]:
         name = unquote(env["HTTP_X_FILE"], errors="strict")
         if name.lower().endswith((".csv", ".tsv")):
             result = check_table(name, data, packed=self.role == "replay")

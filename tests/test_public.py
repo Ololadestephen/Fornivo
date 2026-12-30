@@ -4,7 +4,7 @@ from io import BytesIO
 from unittest.mock import Mock
 from urllib.parse import quote
 
-from fornivo.http_service import MAX_BODY, Service
+from fornivo.http_service import MAX_BODY, MAX_REQUESTS, Service
 from fornivo.public import Web, Workers
 from fornivo.scope import Blocked
 from fornivo.worker_api import Worker
@@ -49,6 +49,12 @@ class WebTest(unittest.TestCase):
         self.assertEqual(
             self.request(REQUEST_METHOD="GET", PATH_INFO="/"), (200, b"ok")
         )
+        self.pilot.handle.assert_not_called()
+
+    def test_request_rate_limit_precedes_file_parsing(self):
+        for _ in range(MAX_REQUESTS):
+            self.assertEqual(self.request(HTTP_ORIGIN="null")[0], 422)
+        self.assertEqual(self.request()[0], 429)
         self.pilot.handle.assert_not_called()
 
     def test_busy_and_errors(self):

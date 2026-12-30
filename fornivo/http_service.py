@@ -1,15 +1,18 @@
 """Small, bounded WSGI surface shared by the web app and private workers."""
 
 import sqlite3
-import subprocess
 import threading
 import zipfile
+from collections import deque
 from http import HTTPStatus
 from http.client import HTTPException
+from time import monotonic
 
 from fornivo.release import canonical
 from fornivo.scope import Blocked, require
 
+MAX_HEADER = 16 * 1024
+MAX_REQUESTS = 36
 MAX_BODY = 4 * 1024 * 1024 + 65536
 SECURITY = [
     (
@@ -29,6 +32,7 @@ class Service:
         self.handler = handler
         self.assets = assets or {}
         self.lock = threading.Lock()
+        self.recent: deque[float] = deque()
 
     def route(self, env):
         path = env["PATH_INFO"]
@@ -44,6 +48,18 @@ class Service:
                 canonical({"error": "The verifier is busy. Please try again shortly."}),
             )
         try:
+            now = monotonic()
+            while self.recent and now - self.recent[0] >= 60:
+                self.recent.popleft()
+            if len(self.recent) >= MAX_REQUESTS:
+                return (
+                    429,
+                    "application/json",
+                    canonical(
+                        {"error": "Request limit reached. Wait a minute and retry."}
+                    ),
+                )
+            self.recent.append(now)
             require(
                 env.get("CONTENT_TYPE") == "application/octet-stream",
                 "Use the file picker.",
@@ -78,7 +94,6 @@ class Service:
             OSError,
             HTTPException,
             RuntimeError,
-            subprocess.SubprocessError,
             sqlite3.Error,
             zipfile.BadZipFile,
         ):
@@ -112,7 +127,7 @@ def serve(app, port):
         threads=3,
         connection_limit=12,
         max_request_body_size=MAX_BODY + 1,
-        max_request_header_size=16384,
+        max_request_header_size=MAX_HEADER,
         inbuf_overflow=MAX_BODY + 1,
         outbuf_overflow=MAX_BODY + 1,
         channel_timeout=90,

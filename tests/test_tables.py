@@ -27,6 +27,7 @@ class Tables(unittest.TestCase):
 
     def test_unsupported(self):
         for data in [
+            b"sep=|\na|=1+1",
             b"",
             b"\xff",
             b"a,b\n3",

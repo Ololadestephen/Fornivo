@@ -12,6 +12,8 @@ from fornivo.scope import require
 from fornivo.uploads import resolve
 from gate0.fixture import package
 
+MAX_METADATA = 4096
+MAX_OBSERVATION = 512 * 1024
 ASSETS = {
     "pilot.html": "text/html; charset=utf-8",
     "app.css": "text/css",
@@ -23,7 +25,7 @@ ASSETS = {
 }
 
 
-def assets() -> dict:
+def assets() -> dict[str, tuple[str, bytes]]:
     root = Path(__file__).with_name("web")
     static = {
         "/" + key: (mime, (root / key).read_bytes()) for key, mime in ASSETS.items()
@@ -41,7 +43,7 @@ class Workers:
         require(missing != replay, "Independent services required.")
         self.hosts = {"missing": missing, "replay": replay}
 
-    def __call__(self, role: str, name: str, data: bytes) -> dict:
+    def __call__(self, role: str, name: str, data: bytes) -> dict[str, object]:
         conn = HTTPConnection(self.hosts[role], timeout=75)
         try:
             conn.request(
@@ -58,8 +60,8 @@ class Workers:
                 response.status == 200,
                 "The private worker could not complete verification.",
             )
-            raw = response.read(524289)
-            require(len(raw) <= 524288, "Worker response too large.")
+            raw = response.read(MAX_OBSERVATION + 1)
+            require(len(raw) <= MAX_OBSERVATION, "Worker response too large.")
             result = json.loads(raw)
             require(result["role"] == role, "Wrong worker role.")
             return result["observation"]
@@ -73,10 +75,10 @@ class Web:
     def __init__(self, origin: str, pilot: Pilot):
         self.origin, self.pilot = origin, pilot
 
-    def process(self, env: dict, data: bytes):
+    def process(self, env: dict[str, str], data: bytes) -> dict[str, object] | bytes:
         require(env.get("HTTP_ORIGIN") == self.origin, "Open the original workspace.")
         header = env["HTTP_X_FILES"]
-        require(len(header) <= 4096, "Upload names too long.")
+        require(len(header) <= MAX_METADATA, "Upload names too long.")
         entries = json.loads(unquote(header, errors="strict"))
         return self.pilot.handle(
             env["PATH_INFO"].split("/")[-1],
