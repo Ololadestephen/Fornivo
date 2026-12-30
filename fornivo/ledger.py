@@ -2,6 +2,8 @@
 
 import json
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -131,11 +133,17 @@ class Ledger:
         )
         return Record(key, manifest, archive, tuple(events), head)
 
-    def append(self, record: Record, kind: str, detail: dict) -> Record:
+    @contextmanager
+    def pending(self, record: Record, kind: str, detail: dict) -> Iterator[None]:
+        """Keep the release locked through publication. Roll back on failure."""
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
             current = self.read(record.id)
             if current.head != record.head:
                 raise Changed("Release changed. Reopen before continuing.")
             self._append(record.id, len(current.events), current.head, kind, detail)
-        return self.read(record.id)
+            yield
+
+    def append(self, record: Record, kind: str, detail: dict) -> Record:
+        with self.pending(record, kind, detail):
+            return self.read(record.id)

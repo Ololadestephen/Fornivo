@@ -66,6 +66,7 @@ def _publish(destination: Path, data: bytes) -> None:
     with TemporaryDirectory(dir=destination.parent) as tmp:
         staging = Path(tmp) / "archive"
         with staging.open("xb") as out:
+            os.fchmod(out.fileno(), 0o600)
             out.write(data)
             out.flush()
             os.fsync(out.fileno())
@@ -157,6 +158,7 @@ class Releases:
         require(
             digest(archive) == view.record.manifest.archive_sha256, "Archive changed"
         )
-        _publish(destination, archive)
-        self.ledger.append(view.record, "EXPORTED", {"archive": digest(archive)})
-        return digest(archive)
+        checksum = view.record.manifest.archive_sha256
+        with self.ledger.pending(view.record, "EXPORTED", {"archive": checksum}):
+            _publish(destination, archive)
+        return checksum

@@ -73,3 +73,18 @@ class WorkflowTest(unittest.TestCase):
         opened = self.workflow.open(self.key)
         self.assertEqual(opened.currentness, Currentness.CURRENT)
         self.assertEqual(opened.readiness, Readiness.BLOCKED)
+
+    def test_export_lock_rejects_stale_consent_and_rolls_back_failed_writes(self):
+        ledger = self.workflow.ledger
+        view = self.workflow.scope(self.key, self.m.identity, self.m.paths)
+        self.workflow.decline(self.key)
+        event = {"archive": self.m.archive_sha256}
+        with self.assertRaises(Changed), ledger.pending(view.record, "EXPORTED", event):
+            self.fail("Stale consent reached publication")
+        latest = ledger.read(self.key)
+        with (
+            self.assertRaises(FileExistsError),
+            ledger.pending(latest, "EXPORTED", event),
+        ):
+            raise FileExistsError
+        self.assertEqual(ledger.read(self.key), latest)
