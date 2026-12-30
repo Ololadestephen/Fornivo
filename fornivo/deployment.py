@@ -25,6 +25,7 @@ CONTROLLER = (
     "live_box",
     "scope",
     "opc",
+    "formatting",
     "xlsx",
     "workflow",
     "ledger",

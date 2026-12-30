@@ -100,7 +100,7 @@ def resource(fly: ReleaseFly, role: str) -> Iterator[dict]:
 def runtime() -> dict[str, bytes]:
     allowed = {
         f"fornivo/{name}.py"
-        for name in ("__init__", "box", "scope", "opc", "xlsx", "release")
+        for name in ("__init__", "box", "scope", "opc", "formatting", "xlsx", "release")
     }
     data = {
         name: blob

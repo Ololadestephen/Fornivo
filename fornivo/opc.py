@@ -24,7 +24,10 @@ SHEET = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml."
 TYPES = "[Content_Types].xml"
 RELS_TYPE = "application/vnd.openxmlformats-package.relationships+xml"
-CORE_REL = PACKAGE + "/relationships/metadata/core-properties"
+CORE_RELS = {
+    PACKAGE + "/relationships/metadata/core-properties",
+    "http://schemas.openxmlformats.org/officedocument/2006/relationships/metadata/core-properties",
+}
 
 
 def _parts(data: bytes) -> dict[str, Element]:
@@ -154,15 +157,20 @@ class Parts:
         for edge in root:
             rid = edge.get("Id")
             uri = edge.get("Type", "")
-            kind = "core-properties" if uri == CORE_REL else uri.removeprefix(REL + "/")
+            kind = (
+                "core-properties" if uri in CORE_RELS else uri.removeprefix(REL + "/")
+            )
             require(
                 edge.tag == ns + "Relationship"
                 and not len(edge)
                 and bool(rid)
                 and rid not in result
                 and kind in allowed
-                and uri
-                == (CORE_REL if kind == "core-properties" else REL + "/" + kind),
+                and (
+                    uri in CORE_RELS
+                    if kind == "core-properties"
+                    else uri == REL + "/" + kind
+                ),
                 "Unsupported or duplicate relationship",
             )
             external = kind == "externalLinkPath"

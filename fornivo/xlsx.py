@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from xml.etree.ElementTree import Element
 
+from fornivo.formatting import check_layout, read_properties, read_styles
 from fornivo.opc import REL, SHEET, Link, Parts
 from fornivo.scope import Blocked, require, workbook_path
 
@@ -134,6 +135,7 @@ def _sheet(
     root: Element, name: str, numbers: dict[tuple[str, str], str]
 ) -> list[Check]:
     require(root.tag == NS + "worksheet", "Invalid worksheet")
+    check_layout(root, workbook=False)
     _children(root, "sheetData dimension pageMargins")
     checks = []
     rows = set()
@@ -182,11 +184,13 @@ def inspect(data: bytes, *, source: bool = False) -> Workbook:
 def classify(data: bytes, *, plain_only: bool = False) -> Workbook:
     """Validate either role before choosing the report from a user selection."""
     parts = Parts(data)
-    office = parts.links("", {"officeDocument"})
-    require(len(office) == 1, "Expected one workbook")
-    path = next(iter(office.values())).target
+    office = parts.links(
+        "", {"officeDocument", "core-properties", "extended-properties"}
+    )
+    path = read_properties(parts, office)
     root = parts.take(path, "sheet.main")
     require(root.tag == NS + "workbook", "Invalid workbook")
+    check_layout(root, workbook=True)
     _children(root, "sheets externalReferences calcPr")
     require(len(root.findall(NS + "calcPr")) <= 1, "Duplicate calculation settings")
     for calc in root.findall(NS + "calcPr"):
@@ -195,7 +199,8 @@ def classify(data: bytes, *, plain_only: bool = False) -> Workbook:
             and calc.get("iterate", "0") in ("0", "false"),
             "Unsupported calculation settings",
         )
-    edges = parts.links(path, {"worksheet", "externalLink"})
+    edges = parts.links(path, {"worksheet", "externalLink", "styles", "theme"})
+    read_styles(parts, edges)
     target = None
     if root.find(NS + "externalReferences") is not None:
         require(not plain_only, "Transitive links and cycles are unsupported")
