@@ -247,7 +247,7 @@ function enable(selector, fn) {
 function cells(summary, result) {
   const initial = result.bundle.initial.cells,
     final = result.bundle.full_update_calculate_all.cells;
-  return `<div class="scroll"><table><thead><tr><th>Cell</th><th>Saved</th><th>On open</th><th>After refresh</th></tr></thead><tbody>${summary.checks.map((c, i) => `<tr><td>${esc(c.sheet)}!${esc(c.cell)}</td><td>${esc(c.saved)}</td><td>${esc(initial[i].display)}</td><td>${esc(final[i].display)}</td></tr>`).join("")}</tbody></table></div><p class="fine">${esc(result.engine)}. Missing-source control confirmed. Values apply only to these uploaded versions.</p>`;
+  return `<div class="scroll"><table><thead><tr><th>Cell</th><th>Saved</th><th>On open</th><th>After refresh</th></tr></thead><tbody>${summary.checks.map((c, i) => `<tr><td>${esc(c.sheet)}!${esc(c.cell)}</td><td>${esc(c.saved)}</td><td>${esc(initial[i].display)}</td><td>${esc(final[i].display)}</td></tr>`).join("")}</tbody></table></div><p class="fine">${esc(result.engine)}. Results cover these uploaded versions only.</p>`;
 }
 function advice(s, r, refresh) {
   if (s.table)
@@ -267,16 +267,46 @@ function advice(s, r, refresh) {
 function observations(s, r) {
   const steps = s.table
     ? [
-        `Read ${describeTable(r.original.table)}.`,
-        "Reopened the ZIP and matched the row widths, dimensions and original file hash.",
+        ["Read the original.", describeTable(r.original.table) + "."],
+        [
+          "Checked the ZIP copy.",
+          "The second worker confirmed the same file hash, dimensions and row widths. Review data accuracy separately.",
+        ],
       ]
-    : [
-        `Found ${s.checks.length} linked cell${s.checks.length === 1 ? "" : "s"} in ${esc(s.files[0].name)}.`,
-        `Opened the report without ${esc(s.files[1].name)}. The saved display alone could not confirm a refreshed result.`,
-        "Opened the packaged pair in another Sprite. Compared the initial display with the result after refreshing against the supplied source.",
-      ];
-  return `<details class="findings"><summary>What Fornivo checked</summary><ol>${steps.map((step) => `<li>${step}</li>`).join("")}</ol>
-  <p class="fine">ZIP SHA-256 ${esc(s.archive)}</p></details>`;
+    : workbookSteps(s, r);
+  return `<section class="activity" aria-labelledby="activity-title"><h2 id="activity-title">What Fornivo checked</h2>
+    <ol>${steps.map(([title, text]) => `<li><strong>${title}</strong> ${text}</li>`).join("")}</ol></section>
+    <details class="findings"><summary>File details and ZIP hash</summary>${list(s)}
+    <p class="fine">ZIP SHA-256 ${esc(s.archive)}</p></details>`;
+}
+
+function workbookSteps(s, r) {
+  const [report, source] = s.files;
+  const count = s.checks.length;
+  const initial = r.bundle.initial.cells;
+  const changes = r.bundle.full_update_calculate_all.cells.filter(
+    (cell, i) => cell.display !== initial[i].display,
+  ).length;
+  return [
+    [
+      "Found the dependency.",
+      `${esc(report.name)} links to ${esc(source.name)} in ${count} cell${count === 1 ? "" : "s"}.`,
+    ],
+    [
+      "Tested the report alone.",
+      "Without the source, the first Sprite could display saved values but could not verify a refresh.",
+    ],
+    [
+      "Reopened the ZIP.",
+      `A second Sprite refreshed the links in Calc. ${changes} of ${count} displayed ${count === 1 ? "value" : "values"} changed.`,
+    ],
+    [
+      "Reviewed delivery.",
+      r.readiness === "REFRESH REQUIRED"
+        ? "Keep both originals together and include refresh instructions."
+        : "The saved and refreshed values match. Keep both originals together.",
+    ],
+  ];
 }
 
 function save(blob, name) {
@@ -294,7 +324,7 @@ function results(receipt, delivery, boxTicket) {
     2,
     `<h1>${refresh ? "Refresh required" : s.table ? "Table structure verified" : "Linked values match"}</h1>
  <p class="${refresh ? "alert" : "success"}">${advice(s, r, refresh)}</p>
- ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}${observations(s, r)}${list(s)}
+ ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}${observations(s, r)}
  ${consent("I approve export of the whole original files." + (refresh ? " I understand that recipients must refresh links." : ""))}
  <div class="actions">${button("download", "Download ZIP")}<button type="button" id="to-box" class="btn" disabled>Save to Box</button>${button("receipt", "Save receipt", "receipt", "btn")}${restart}</div>`,
   );

@@ -43,6 +43,46 @@ h1 {
 #error {
   overflow-wrap: anywhere;
 }
+.activity {
+  margin-top: var(--lg);
+  font-size: var(--small);
+}
+.activity h2 {
+  font: 600 var(--lead)/1.3 var(--body);
+  letter-spacing: normal;
+}
+.activity ol {
+  list-style: none;
+  padding: 0;
+  margin: var(--md) 0 0;
+}
+.activity li {
+  position: relative;
+  padding: 0 0 var(--sm) var(--lg);
+  color: var(--muted);
+}
+.activity li strong {
+  color: var(--ink);
+}
+.activity li::before,
+.activity li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+}
+.activity li::before {
+  left: 0;
+  top: 0.5em;
+  background: var(--accent);
+  width: var(--xs);
+  height: var(--xs);
+  border-radius: 50%;
+}
+.activity li:not(:last-child)::after {
+  top: 1.125em;
+  bottom: -0.375em;
+  left: 3px;
+  border-left: 2px solid var(--cell);
+}
 .findings {
   font-size: var(--small);
   color: var(--deep);

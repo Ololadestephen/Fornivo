@@ -115,8 +115,24 @@ test(
         await page.locator("h1").innerText(),
         excel ? "Refresh required" : "Table structure verified",
       );
+      const timeline = page.locator(".activity");
+      assert.ok(await timeline.isVisible());
+      assert.equal(await timeline.locator("li").count(), excel ? 4 : 2);
+      assert.match(
+        await timeline.innerText(),
+        excel ? /Inputs\/Rates.xlsx/ : /same file hash/,
+      );
+      if (excel) {
+        assert.match(
+          await timeline.innerText(),
+          /1 of 1 displayed value changed/,
+        );
+        assert.match(
+          await timeline.innerText(),
+          /include refresh instructions/,
+        );
+      }
       await page.click(".findings summary");
-      assert.equal(await page.locator(".findings li").count(), excel ? 3 : 2);
       if (excel)
         assert.match(
           await page.locator(".alert").innerText(),
