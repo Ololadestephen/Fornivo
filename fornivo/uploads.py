@@ -162,3 +162,28 @@ class Uploads(ReleaseActions):
                 "Uploaded workbooks changed.",
             )
         return state(self.ledger.append(record, "CHECK", {"currentness": status}))
+
+
+def receive(entries: list[dict], body: bytes) -> Candidate | NeedsSource:
+    """The binary body concatenates the selected files in the declared order."""
+    require(
+        isinstance(entries, list)
+        and 1 <= len(entries) <= 2
+        and len(body) <= MAX_UPLOAD,
+        "Choose up to two workbooks or one ZIP.",
+    )
+    files = {}
+    offset = 0
+    for item in entries:
+        name = portable(item["name"])
+        size = item["size"]
+        require("/" not in name and name not in files, "Choose distinct file names.")
+        require(
+            type(size) is int and 0 < size <= len(body) - offset, "Incomplete upload."
+        )
+        files[name] = body[offset : offset + size]
+        offset += size
+    require(offset == len(body), "Unexpected upload data.")
+    if len(files) == 1 and name.lower().endswith(".zip"):
+        return resolve(unpack(body), packed=True)
+    return resolve(files)

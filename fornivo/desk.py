@@ -1,4 +1,4 @@
-"""One private local operator. Private ledgers are partitioned by Box account."""
+"""One private local operator. Separate histories for direct uploads and Box accounts."""
 
 import shutil
 import sqlite3
@@ -13,9 +13,10 @@ from fornivo.box_oauth import Login
 from fornivo.calculate import MAX_CELLS
 from fornivo.fresh import ReleaseFly, new_run, verify
 from fornivo.ledger import Ledger, Record
-from fornivo.release import Currentness, canonical, digest, prepare
+from fornivo.release import Candidate, Currentness, canonical, digest, prepare
 from fornivo.scope import Blocked, require
-from fornivo.workflow import Releases, View, state
+from fornivo.uploads import NeedsSource, Uploads, receive
+from fornivo.workflow import ReleaseActions, Releases, View, state
 
 
 class SelectedFolder:
@@ -50,6 +51,18 @@ def describe(view: View) -> dict[str, object]:
     }
 
 
+def save_review(ledger: Ledger, candidate: Candidate) -> dict[str, object]:
+    require(
+        len(candidate.manifest.checks) <= MAX_CELLS,
+        "Too many linked formulas for one check",
+    )
+    key = ledger.create(candidate)
+    record = ledger.append(
+        ledger.read(key), "CHECK", {"currentness": Currentness.CURRENT}
+    )
+    return describe(state(record))
+
+
 def history(ledger: Ledger) -> dict[str, list[dict]]:
     rows = []
     for key in ledger.ids():
@@ -66,7 +79,7 @@ def history(ledger: Ledger) -> dict[str, list[dict]]:
     return {"rows": rows}
 
 
-def download_archive(service: Releases, record: Record, data: dict) -> bytes:
+def download_archive(service: ReleaseActions, record: Record, data: dict) -> bytes:
     shown = state(record)
     require(
         shown.proof is not None
@@ -143,13 +156,21 @@ class Desk:
 
     def connect(self, browser: str, query: str) -> None:
         require(self.reader is None, "Already connected")
+        require(
+            not self.status()["busy"] and self.owner in (None, browser),
+            "Workspace in use.",
+        )
         box = self.login.complete(browser, query)
+        self.task = None
         self.attach(browser, box, box.account)
 
     def attach(self, browser: str, reader: BoxReader, account: str) -> None:
         self.owner = browser
         self.reader = reader
-        self.directory = self.root / digest(("box:" + box_id(account)).encode())
+        self.use_storage("box:" + box_id(account))
+
+    def use_storage(self, partition: str) -> None:
+        self.directory = self.root / digest(partition.encode())
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.db = self.directory / "history.sqlite"
 
@@ -167,11 +188,27 @@ class Desk:
             "failure": self.task.error if self.task else None,
         }
 
+    def upload(
+        self, browser: str, entries: list[dict], body: bytes
+    ) -> dict[str, object]:
+        require(
+            browser and self.owner in (None, browser) and self.reader is None,
+            "Switch to the upload workspace first.",
+        )
+        require(not self.status()["busy"], "Verification in progress")
+        result = receive(entries, body)
+        if isinstance(result, NeedsSource):
+            return {"missing": asdict(result)}
+        self.use_storage("upload:" + browser)
+        with closing(Ledger(self.db)) as ledger:
+            return save_review(ledger, result)
+
     def action(self, browser: str, data: dict) -> dict | bytes:
         op = data["action"]
         require(self.owner in (None, browser), "Workspace in use by another browser.")
         if op == "status":
             return self.status()
+        require(not self.status()["busy"], "Verification in progress")
         if op == "login":
             require(self.reader is None, "Disconnect first.")
             if "client" in data:
@@ -187,8 +224,11 @@ class Desk:
                 )
                 self.login = Login(data["client"], data["secret"], self.login.callback)
             return {"url": self.login.start(browser)}
-        require(self.reader is not None, "Connect Box first.")
-        require(not self.status()["busy"], "Verification in progress")
+        if self.reader is None:
+            require(
+                op in ("history", "verify", "download", "open"), "Choose files first."
+            )
+            self.use_storage("upload:" + browser)
         if op == "disconnect":
             self.reader = self.owner = self.task = None
             self.login.pending = None
@@ -206,14 +246,17 @@ class Desk:
                 ]
             }
         with closing(Ledger(self.db)) as ledger:
-            return self.release(ledger, data)
+            result = self.release(ledger, data)
+            if op == "verify":
+                self.owner = browser
+            return result
 
     def release(self, ledger: Ledger, data: dict) -> dict | bytes:
         op = data["action"]
         if op == "history":
             return history(ledger)
-        require(self.reader is not None, "Sign in again")
         if op == "review":
+            require(self.reader is not None, "Connect Box first.")
             reader = SelectedFolder(self.reader, data["folder"])
             require("/" not in data["name"], "Choose one workbook")
             candidate = prepare(reader, reader.root, data["name"])
@@ -222,17 +265,13 @@ class Desk:
                 m.report.id == data["id"] and m.report.version == data["version"],
                 "The selected report changed. Browse again.",
             )
-            require(
-                len(m.checks) <= MAX_CELLS, "Too many linked formulas for one check"
-            )
-            key = ledger.create(candidate)
-            record = ledger.append(
-                ledger.read(key), "CHECK", {"currentness": Currentness.CURRENT}
-            )
-            return describe(state(record))
+            return save_review(ledger, candidate)
         record = ledger.read(data["key"])
-        reader = SelectedFolder(self.reader, record.manifest.root)
-        service = Releases(ledger, reader)
+        service = (
+            Releases(ledger, SelectedFolder(self.reader, record.manifest.root))
+            if self.reader
+            else Uploads(ledger)
+        )
         if op == "open":
             return describe(service.open(record.id))
         require(
@@ -248,7 +287,9 @@ class Desk:
             return download_archive(service, record, data)
         raise Blocked("Unknown workspace action")
 
-    def start(self, service: Releases, record: Record, data: dict) -> dict[str, object]:
+    def start(
+        self, service: ReleaseActions, record: Record, data: dict
+    ) -> dict[str, object]:
         require(
             self.cli and self.cli.is_file() and self.task is None,
             "Enable one run at startup with a signed-in flyctl.",

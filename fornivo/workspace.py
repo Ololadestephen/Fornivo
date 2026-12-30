@@ -12,11 +12,13 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
+from urllib.parse import unquote
 
 from fornivo.box_oauth import Login
 from fornivo.catalog import Catalog
 from fornivo.desk import Desk, find_cli
 from fornivo.scope import Blocked, require
+from fornivo.uploads import MAX_UPLOAD
 
 MAX_REVIEW_BYTES = 4 * 1024
 ASSETS = Path(__file__).with_name("web")
@@ -103,7 +105,7 @@ class Workspace(BaseHTTPRequestHandler):
         if self.path == "/" and self.server.catalog is None and not self.browser():
             self.send_header(
                 "Set-Cookie",
-                f"fornivo_{self.server.server_port}={secrets.token_urlsafe(32)}; Path=/; HttpOnly; SameSite=Lax",
+                f"fornivo_{self.server.server_port}={secrets.token_urlsafe(32)}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax",
             )
         self.send_header("Content-Type", media)
         self.send_header("Content-Length", str(len(data)))
@@ -161,15 +163,37 @@ class Workspace(BaseHTTPRequestHandler):
             self.respond({"error": "Page unavailable"}, HTTPStatus.NOT_FOUND)
 
     def do_POST(self) -> None:
+        upload = self.path == "/api/upload" and self.server.catalog is None
+        expected = "/api/export" if self.server.catalog else "/api/live"
         if (
             not self.allowed()
-            or self.path != ("/api/export" if self.server.catalog else "/api/live")
+            or (not upload and self.path != expected)
             or self.headers.get("Origin") != "http://" + self.server.host
-            or self.headers.get("Content-Type") != "application/json"
+            or self.headers.get("Content-Type")
+            != ("application/octet-stream" if upload else "application/json")
+            or self.headers.get("Transfer-Encoding")
+            or len(self.headers.get_all("Content-Length", [])) != 1
         ):
             self.respond({"error": "Private workspace"}, HTTPStatus.FORBIDDEN)
             return
         self.action(True)
+
+    def upload(self, size: int) -> None:
+        browser = self.browser()
+        require(bool(browser), "Reload this private workspace.")
+        require(
+            0 < size <= MAX_UPLOAD,
+            "Choose a ZIP with two workbooks of up to 8 MiB each.",
+        )
+        encoded = self.headers.get("X-Fornivo-Files", "")
+        require(0 < len(encoded) <= MAX_REVIEW_BYTES, "Invalid upload description.")
+        entries = json.loads(unquote(encoded, errors="strict"))
+        self.connection.settimeout(15)
+        with self.server.lock:
+            body = self.rfile.read(size)
+            require(len(body) == size, "Incomplete upload.")
+            result = self.server.desk.upload(browser, entries, body)
+        self.respond(result)
 
     def action(self, export: bool) -> None:
         try:
@@ -177,6 +201,9 @@ class Workspace(BaseHTTPRequestHandler):
                 self.respond(self.server.catalog.results())
                 return
             size = int(self.headers.get("Content-Length", 0))
+            if self.path == "/api/upload":
+                self.upload(size)
+                return
             require(0 < size <= MAX_REVIEW_BYTES, "Invalid review request.")
             self.connection.settimeout(5)
             request = json.loads(self.rfile.read(size))
@@ -211,7 +238,7 @@ class Workspace(BaseHTTPRequestHandler):
         ):
             self.respond(
                 {
-                    "error": "Could not verify the Box files. Check access and try again."
+                    "error": "Could not read these files. Check the selection and try again."
                 },
                 409,
             )
