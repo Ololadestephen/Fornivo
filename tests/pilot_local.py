@@ -3,9 +3,12 @@
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
 
 from waitress import create_server
 
+from fornivo.box_cloud import App
+from fornivo.box_session import Controller
 from fornivo.calculate import run
 from fornivo.pilot import Pilot
 from fornivo.public import Web, application, pilot_tickets
@@ -36,6 +39,23 @@ def main():
             return Worker(role).process({"HTTP_X_FILE": name}, data)["observation"]
 
         web = Web("https://example.org", Pilot(tickets, mock_transport, bridge))
+        if os.environ.get("FORNIVO_BOX_TEST") == "mock":
+            app = App("mock", "unused", "https://example.org/box/callback")
+            account = Mock()
+            account.folders.side_effect = lambda key, _: {
+                "name": "All Files" if key == "0" else "My reports",
+                "account": "Synthetic account",
+                "folders": [{"id": "2", "name": "My reports"}] if key == "0" else [],
+                "next": "",
+            }
+            account.save.return_value = {
+                "folder": "77",
+                "files": {"zip": {}, "guide": {}, "receipt": {}},
+            }
+            patch("fornivo.box_session.Account", return_value=account).start()
+            patch.object(App, "connect", return_value="mock").start()
+            patch.object(App, "revoke").start()
+            web.controller = Controller(app)
         service = application(web)
         server = create_server(service, host="127.0.0.1", port=0)
         web.origin = f"http://127.0.0.1:{server.effective_port}"

@@ -40,6 +40,9 @@ ASSETS = {
     "type/source-sans-LICENSE.txt": "text/plain",
     "pilot.css": "text/css",
     "pilot.js": "text/javascript",
+    "box-direct.js": "text/javascript; charset=utf-8",
+    "box-callback.js": "text/javascript; charset=utf-8",
+    "box-callback.html": "text/html; charset=utf-8",
     "box-save.js": "text/javascript",
     "box-save.css": "text/css",
     "shared.js": "text/javascript",
@@ -82,6 +85,7 @@ def assets(tickets: Tickets, origin: str) -> dict[str, tuple[str, bytes]]:
             .replace(b"{{limit}}", str(VISITOR_ATTEMPTS).encode())
             .replace(b"{{origin}}", escape(origin.rstrip("/")).encode()),
         )
+    static["/box/callback"] = static.pop("/box-callback.html")
     static["/workspace/"] = static["/workspace"]
     static["/demo"] = static["/demo/"] = static.pop("/demo.html")
     static.update(sample_archives(static["/demo.json"][1]))

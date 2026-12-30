@@ -1,3 +1,4 @@
+import { directBox } from "./box-direct.js";
 import { boxSave, sha256 } from "./box-save.js";
 import { $, esc, icon, main } from "./shared.js";
 
@@ -184,8 +185,11 @@ async function review(selected, sample) {
         ? "Checking the original table and its ZIP copy…"
         : "Checking the missing source and replaying the ZIP in Calc. Allow about a minute…",
       async () => {
-        const { receipt, delivery } = await send("verify", "verify");
-        results(receipt, delivery);
+        const { receipt, delivery, box_ticket } = await send(
+          "verify",
+          "verify",
+        );
+        results(receipt, delivery, box_ticket);
       },
     ),
   );
@@ -243,7 +247,7 @@ function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
-function results(receipt, delivery) {
+function results(receipt, delivery, boxTicket) {
   const { selection: s, result: r } = receipt;
   const refresh = r.readiness === "REFRESH REQUIRED";
   show(
@@ -269,7 +273,13 @@ function results(receipt, delivery) {
       throw new Error("ZIP mismatch. Start a new review.");
     return blob;
   }
-  $("#to-box").onclick = () => boxSave(delivery, s.archive, approvedZip);
+  $("#to-box").onclick = () =>
+    boxSave(
+      delivery,
+      s.archive,
+      approvedZip,
+      boxTicket ? directBox(boxTicket, refresh) : null,
+    );
   enable("#download", () =>
     task("Checking the ZIP against the receipt…", async () => {
       const blob = await approvedZip();

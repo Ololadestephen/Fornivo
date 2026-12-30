@@ -4,9 +4,10 @@ const { once } = require("node:events");
 const fs = require("node:fs");
 const { chromium } = require("playwright");
 
-async function launchPilot(t) {
+async function launchPilot(t, box = false) {
   const server = spawn("python3", ["-m", "tests.pilot_local"], {
     stdio: ["ignore", "pipe", "inherit"],
+    env: { ...process.env, FORNIVO_BOX_TEST: box ? "mock" : "" },
   });
   t.after(() => server.kill());
   const [line] = await once(server.stdout, "data");

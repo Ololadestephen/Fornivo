@@ -133,7 +133,7 @@ function saveActions(dialog, status) {
   };
 }
 
-export function boxSave(delivery, expected, fetchApprovedZip) {
+export function boxSave(delivery, expected, fetchApprovedZip, direct = null) {
   if (delivery.archive !== expected)
     throw new Error("This receipt is for a different ZIP.");
   const files = outputs(delivery, null);
@@ -143,10 +143,12 @@ export function boxSave(delivery, expected, fetchApprovedZip) {
   const picker = typeof window.showDirectoryPicker === "function";
   const name = "Fornivo " + expected.slice(0, 10) + " " + crypto.randomUUID();
   dialog.innerHTML = `<h2 id="save-title">Save to Box</h2>
-    <p>Choose a private folder in Box Drive on this device. Anyone with access to that folder may see all the originals and checked values.</p>
+    <p>${direct ? "Save these three files in a new private folder in your Box account." : "Choose a private folder in Box Drive on this device. Anyone with access to that folder may see all the originals and checked values."}</p>
     <ul>${files.map(([file]) => `<li>${esc(file)}</li>`).join("")}</ul>
     <details><summary>Review the receipt and instructions</summary>
     <pre>${esc(delivery.receipt)}</pre><pre>${esc(delivery.guide)}</pre></details>
+    <section class="direct"></section>
+    ${direct ? '<details class="drive"><summary>Other ways to save</summary>' : ""}
     <p class="destination"></p>
     <p role="status"></p>
     <div class="actions">
@@ -155,7 +157,7 @@ export function boxSave(delivery, expected, fetchApprovedZip) {
     <button type="button" class="btn" data-close>Cancel</button></div>
     <details class="manual" ${picker ? "" : "open"}><summary>Using Box on the web?</summary>
     <p>Download these three files, then upload them together to a new private folder in Box. This option saves to your device only.</p>
-    <div class="links"></div></details>`;
+    <div class="links"></div></details>${direct ? "</details>" : ""}`;
   document.body.append(dialog);
   const find = (selector) => dialog.querySelector(selector);
   const status = find('[role="status"]'),
@@ -202,5 +204,6 @@ export function boxSave(delivery, expected, fetchApprovedZip) {
     run,
     urls,
   });
+  if (direct) direct(dialog, delivery, fetchApprovedZip);
   dialog.showModal();
 }

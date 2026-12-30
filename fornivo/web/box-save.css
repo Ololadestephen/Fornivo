@@ -77,3 +77,21 @@ dialog.save-box[open] {
 .save-box .actions .btn {
   min-height: 44px;
 }
+
+.save-box .folders {
+  max-height: 12rem;
+  overflow: auto;
+}
+.save-box .folders button {
+  display: block;
+  text-align: left;
+  padding: 0.6rem;
+  width: 100%;
+  border-bottom: 1px solid #e3e3ee;
+  min-height: 44px;
+}
+.save-box .direct .jump {
+  color: #3b219e;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
