@@ -138,6 +138,21 @@ function consent(label) {
   return `<label><input id="approve" type="checkbox"> ${label}</label>`;
 }
 
+function findings(summary) {
+  if (summary.table)
+    return `<p>Fornivo found a ${describeTable(summary.table)}. Each row has the same width.</p>`;
+  const [report, source] = summary.files;
+  const count = summary.checks.length;
+  const links = summary.checks
+    .map(
+      (c) =>
+        `<li><strong>${esc(c.sheet)}!${esc(c.cell)}</strong> uses ${esc(c.source_sheet)}!${esc(c.source_cell)} in the source. Saved value ${esc(c.saved)}.</li>`,
+    )
+    .join("");
+  return `<p><strong>${esc(report.name)}</strong> depends on <strong>${esc(source.name)}</strong>. Keep both files in their original folders.</p>
+  <details class="findings"><summary>${count} linked cell${count === 1 ? "" : "s"} found</summary><ul>${links}</ul></details>`;
+}
+
 async function review(selected, sample) {
   if (
     selected.length > 2 ||
@@ -155,17 +170,23 @@ async function review(selected, sample) {
   show(
     1,
     `<h1>Review ${sample ? "the sample" : "your files"}</h1>
- <p>${summary.table ? describeTable(summary.table) : `${summary.checks.length} linked cell${summary.checks.length === 1 ? "" : "s"}. The report and its source will be checked in LibreOffice Calc.`}</p>
+ ${findings(summary)}
  ${list(summary)}
- <p>${summary.table ? "Two workers check the plain table before and after packaging. Data accuracy and formulas are outside this check." : "One worker opens the report without its source. The second opens the ZIP contents and refreshes links in a fresh profile."}</p>
+ <p>${summary.table ? "Two workers check the plain table before and after packaging. Data accuracy and formulas are outside this check." : "One Sprite opens the report without its source. A second Sprite opens the packaged files in LibreOffice Calc and refreshes the links."}</p>
+ <p class="fine">Running this check uses one shared attempt.</p>
  ${consent("I approve these exact files for verification.")}
  <div class="actions">${button("verify", "Run verification", "shield")}${restart}</div>`,
   );
   enable("#verify", () =>
-    task("Running both checks. This can take about a minute…", async () => {
-      const { receipt } = await send("verify", "verify");
-      results(receipt);
-    }),
+    task(
+      summary.table
+        ? "Checking the original table and its ZIP copy…"
+        : "Checking the missing source and replaying the ZIP in Calc. Allow about a minute…",
+      async () => {
+        const { receipt } = await send("verify", "verify");
+        results(receipt);
+      },
+    ),
   );
 }
 function enable(selector, fn) {
@@ -182,6 +203,36 @@ function cells(summary, result) {
     final = result.bundle.full_update_calculate_all.cells;
   return `<div class="scroll"><table><thead><tr><th>Cell</th><th>Saved</th><th>On open</th><th>After refresh</th></tr></thead><tbody>${summary.checks.map((c, i) => `<tr><td>${esc(c.sheet)}!${esc(c.cell)}</td><td>${esc(c.saved)}</td><td>${esc(initial[i].display)}</td><td>${esc(final[i].display)}</td></tr>`).join("")}</tbody></table></div><p class="fine">${esc(result.engine)}. Missing-source control confirmed. Values apply only to these uploaded versions.</p>`;
 }
+function advice(s, r, refresh) {
+  if (s.table)
+    return "The original and packaged table matched. Check the meaning of the data separately before sharing.";
+  if (!refresh)
+    return "The linked values matched in Calc. Share the complete ZIP and keep both files together after extraction.";
+  const initial = r.bundle.initial.cells,
+    final = r.bundle.full_update_calculate_all.cells;
+  const i = initial.findIndex((cell, n) => cell.display !== final[n].display);
+  const reason =
+    i < 0
+      ? "The saved value or linked data differed during verification."
+      : `${esc(s.checks[i].sheet)}!${esc(s.checks[i].cell)} opened at ${esc(initial[i].display)} and showed ${esc(final[i].display)} after refresh.`;
+  return `${reason} The original report is unchanged. Ask recipients to extract both files together and refresh trusted links in Calc before using the figures.`;
+}
+
+function observations(s, r) {
+  const steps = s.table
+    ? [
+        `Read ${describeTable(r.original.table)}.`,
+        "Reopened the ZIP and matched the row widths, dimensions and original file hash.",
+      ]
+    : [
+        `Found ${s.checks.length} linked cell${s.checks.length === 1 ? "" : "s"} in ${esc(s.files[0].name)}.`,
+        `Opened the report without ${esc(s.files[1].name)}. The saved display alone could not confirm a refreshed result.`,
+        "Opened the packaged pair in another Sprite. Compared the initial display with the result after refreshing against the supplied source.",
+      ];
+  return `<details class="findings"><summary>What Fornivo checked</summary><ol>${steps.map((step) => `<li>${step}</li>`).join("")}</ol>
+  <p class="fine">ZIP SHA-256 ${esc(s.archive)}</p></details>`;
+}
+
 function save(blob, name) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -196,8 +247,8 @@ function results(receipt) {
   show(
     2,
     `<h1>${refresh ? "Refresh required" : s.table ? "Table structure verified" : "Linked values match"}</h1>
- <p class="${refresh ? "alert" : "success"}">${refresh ? "The original report can open with stale values. Unzip both files together and refresh links before using the results." : s.table ? "Row widths and file bytes matched after ZIP replay. No formulas were calculated." : "The linked values matched on the tested engine. Keep both files together when extracting."}</p>
- ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}${list(s)}
+ <p class="${refresh ? "alert" : "success"}">${advice(s, r, refresh)}</p>
+ ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}${observations(s, r)}${list(s)}
  ${consent("I approve export of the whole original files." + (refresh ? " I understand that recipients must refresh links." : ""))}
  <div class="actions">${button("download", "Download ZIP")}${button("receipt", "Save receipt", "receipt", "btn")}${restart}</div>`,
   );

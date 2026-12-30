@@ -39,6 +39,23 @@ footer,
 h1 {
   font-size: clamp(2.25rem, 4vw, 3rem);
 }
+#stage,
+#error {
+  overflow-wrap: anywhere;
+}
+.findings {
+  font-size: var(--small);
+  color: var(--deep);
+  margin-top: var(--sm);
+}
+.findings :is(ol, ul) {
+  margin: 0 0 var(--md) var(--lg);
+  padding: 0;
+  color: var(--ink);
+}
+.findings li {
+  margin-bottom: var(--xs);
+}
 #stage p {
   margin: var(--sm) 0;
   color: var(--muted);

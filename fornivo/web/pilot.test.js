@@ -51,6 +51,15 @@ test(
     assert.equal(await page.locator("h1").innerText(), "Review the sample");
     assert.ok(await page.isDisabled("#verify"));
     assert.deepEqual(dispatched, ["/api/review"]);
+    await page.click(".findings summary");
+    assert.match(
+      await page.locator(".findings").innerText(),
+      /Sheet1!A1.*Saved value 20/,
+    );
+    assert.match(
+      await page.locator("#stage").innerText(),
+      /Report.xlsx depends on Inputs\/Rates.xlsx/,
+    );
     await page.reload();
     await page.waitForSelector("#picker", { state: "attached" });
     const pick = async (text) =>
@@ -99,6 +108,13 @@ test(
         await page.locator("h1").innerText(),
         excel ? "Refresh required" : "Table structure verified",
       );
+      await page.click(".findings summary");
+      assert.equal(await page.locator(".findings li").count(), excel ? 3 : 2);
+      if (excel)
+        assert.match(
+          await page.locator(".alert").innerText(),
+          /opened at 20 and showed 40/,
+        );
       const receipt = JSON.parse(await downloadBytes(page, "#receipt"));
       assert.equal(
         await page.evaluate(
@@ -107,6 +123,11 @@ test(
         true,
       );
       await page.check("#approve");
+      assert.ok(
+        (await page.locator(".findings").innerText()).includes(
+          receipt.selection.archive,
+        ),
+      );
       const archive = await downloadBytes(page, "#download");
       assert.equal(
         createHash("sha256").update(archive).digest("hex"),
