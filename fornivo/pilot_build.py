@@ -9,7 +9,16 @@ from fornivo.public import ASSETS
 from fornivo.release import canonical, digest
 from fornivo.scope import require
 
-WEB_ONLY = ("pilot", "public", "readback", "uploads", "workflow", "ledger", "evidence")
+WEB_ONLY = (
+    "delivery",
+    "pilot",
+    "public",
+    "readback",
+    "uploads",
+    "workflow",
+    "ledger",
+    "evidence",
+)
 ENGINE_ONLY = ("fornivo/calculate.py", "gate0/engine.py", "gate0/CalcProbe.java")
 
 

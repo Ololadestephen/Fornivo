@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import TypedDict
 
+from fornivo.delivery import table_documents, workbook_documents
 from fornivo.readback import decide
 from fornivo.release import Candidate, Readiness, canonical, digest
 from fornivo.scope import portable, require
@@ -193,8 +194,14 @@ class Pilot:
                 "checked": datetime.now(UTC).isoformat(),
                 "currentness": "UPLOADED SNAPSHOT ONLY",
             }
+            delivery = (
+                table_documents(summary["archive"], result, receipt["checked"])
+                if isinstance(job, Table)
+                else workbook_documents(job.manifest, result, receipt["checked"])
+            )
             return {
                 "receipt": receipt,
+                "delivery": asdict(delivery),
                 "ticket": self.tickets.issue(scope, result["readiness"]),
             }
         require(

@@ -79,6 +79,11 @@ class PilotTests(unittest.TestCase):
         token = self.review["ticket"]
         result = self.api.handle("verify", *self.args, token, "verify")
         self.assertEqual(result["receipt"]["result"]["readiness"], "STRUCTURE VERIFIED")
+        delivery = result["delivery"]
+        self.assertEqual(delivery["archive"], self.review["summary"]["archive"])
+        self.assertIn("STRUCTURE VERIFIED", delivery["guide"])
+        self.assertNotIn("private.csv", delivery["receipt"])
+        self.assertNotIn(token, delivery["receipt"])
         for bad in ("", token):
             with self.assertRaises(Blocked):
                 self.api.handle("download", *self.args, bad, "export")

@@ -11,6 +11,7 @@ from zipfile import BadZipFile
 from fornivo.box import BoxReader, Item, Page, box_id, children
 from fornivo.box_oauth import Login
 from fornivo.calculate import MAX_CELLS
+from fornivo.delivery import workbook_documents
 from fornivo.fresh import ReleaseFly, new_run, verify
 from fornivo.ledger import Ledger, Record
 from fornivo.release import Candidate, Currentness, canonical, digest, prepare
@@ -37,7 +38,20 @@ class SelectedFolder:
 def describe(view: View) -> dict[str, object]:
     r = view.record
     m = r.manifest
+    delivery = None
+    if (
+        view.currentness == Currentness.CURRENT
+        and view.scope_approved
+        and view.proof
+        and view.proof.get("manifest") == m.identity
+        and "missing" in view.proof
+    ):
+        checked = next(
+            event["at"] for event in reversed(r.events) if event["kind"] == "EVIDENCE"
+        )
+        delivery = asdict(workbook_documents(m, view.proof, checked))
     return {
+        "delivery": delivery,
         "key": r.id,
         "identity": m.identity,
         "manifest": asdict(m),
