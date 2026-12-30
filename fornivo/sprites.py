@@ -1,4 +1,4 @@
-"""Local Fly CLI broker for one serial, budgeted M2 run. Never sent to a worker."""
+"""Local Fly CLI broker for serial, budgeted runs. Never sent to a worker."""
 
 import json
 import os
@@ -54,7 +54,7 @@ class Records:
     def __init__(self, folder: Path):
         self.folder = folder
         require(
-            bool(re.fullmatch("fornivo-m2-[a-f0-9]{8}", folder.name)),
+            bool(re.fullmatch("fornivo-(?:m2|run)-[a-f0-9]{8}", folder.name)),
             "Invalid run directory",
         )
 
@@ -200,10 +200,14 @@ class Fly(Records):
         )
         return info
 
-    def preflight(self, role: str) -> None:
+    def occupants(self, role: str) -> list[str]:
         expected = [] if role == "controller" else ["controller"]
         if role in CASES:
             expected.append("template")
+        return expected
+
+    def preflight(self, role: str) -> None:
+        expected = self.occupants(role)
         require(
             not (self.folder / (role + "-intent.json")).exists(),
             "Duplicate provisioning request",

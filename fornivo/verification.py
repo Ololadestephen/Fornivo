@@ -102,15 +102,21 @@ def check_values(
     )
 
 
-def lineage(fly: Fly, case: str, info: dict, template: dict, inventory: dict) -> dict:
+def lineage(
+    fly: Fly,
+    case: str,
+    info: dict,
+    template: dict,
+    inventory: dict,
+    *,
+    parents: tuple[str, ...] = ("controller", "template"),
+    cases: tuple[str, ...] = CASES,
+) -> dict:
     check_limit(info, case)
     origin = info["fork_origin"]
-    expected = {
-        fly.name(r): fly.read(r + "-created")["id"]
-        for r in ("controller", "template", case)
-    }
+    expected = {fly.name(r): fly.read(r + "-created")["id"] for r in (*parents, case)}
     require(
-        inventory == expected and len(set(expected.values())) == 3,
+        inventory == expected and len(set(expected.values())) == len(parents) + 1 <= 3,
         "Invalid slot inventory",
     )
     require(
@@ -120,7 +126,7 @@ def lineage(fly: Fly, case: str, info: dict, template: dict, inventory: dict) ->
         and info["labels"] == [fly.name("template")],
         "Untrusted fork",
     )
-    for earlier in CASES[: CASES.index(case)]:
+    for earlier in cases[: cases.index(case)]:
         require(
             fly.read(earlier + "-cleanup")["deleted"] != info["id"], "Reused verifier"
         )
