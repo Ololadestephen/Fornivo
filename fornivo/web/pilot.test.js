@@ -1,33 +1,13 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { spawn } = require("node:child_process");
-const { once } = require("node:events");
-const fs = require("node:fs");
 const { createHash } = require("node:crypto");
-
-async function download(page, id) {
-  const [file] = await Promise.all([
-    page.waitForEvent("download"),
-    page.click("#" + id),
-  ]);
-  return fs.readFileSync(await file.path());
-}
+const { launchPilot, downloadBytes } = require("./tests/pilot-browser.js");
 
 test(
   "public journey with mocked Fly transport and real table and optional local Calc checks",
   { timeout: 90000 },
   async (t) => {
-    const { chromium } = require("playwright");
-    const server = spawn("python3", ["-m", "tests.pilot_local"], {
-      stdio: ["ignore", "pipe", "inherit"],
-    });
-    t.after(() => server.kill());
-    const [line] = await once(server.stdout, "data");
-    const origin = line.toString().trim();
-    const browser = await chromium.launch({
-      executablePath: process.env.CHROME_PATH,
-    });
-    t.after(() => browser.close());
+    const { browser, origin } = await launchPilot(t);
     const page = await browser.newPage({
       viewport: { width: 375, height: 790 },
     });
@@ -100,7 +80,7 @@ test(
         await page.locator("h1").innerText(),
         excel ? "Refresh required" : "Table structure verified",
       );
-      const receipt = JSON.parse(await download(page, "receipt"));
+      const receipt = JSON.parse(await downloadBytes(page, "#receipt"));
       assert.equal(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -108,7 +88,7 @@ test(
         true,
       );
       await page.check("#approve");
-      const archive = await download(page, "download");
+      const archive = await downloadBytes(page, "#download");
       assert.equal(
         createHash("sha256").update(archive).digest("hex"),
         receipt.selection.archive,

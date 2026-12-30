@@ -1,25 +1,13 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { spawn } = require("node:child_process");
-const { once } = require("node:events");
 const { createHash } = require("node:crypto");
-const fs = require("node:fs");
+const { launchPilot, downloadBytes } = require("./tests/pilot-browser.js");
 
 test(
   "judge demo replays five synthetic observations without creating a job",
   { timeout: 45000 },
   async (t) => {
-    const { chromium } = require("playwright");
-    const server = spawn("python3", ["-m", "tests.pilot_local"], {
-      stdio: ["ignore", "pipe", "inherit"],
-    });
-    t.after(() => server.kill());
-    const [line] = await once(server.stdout, "data");
-    const origin = line.toString().trim();
-    const browser = await chromium.launch({
-      executablePath: process.env.CHROME_PATH,
-    });
-    t.after(() => browser.close());
+    const { browser, origin } = await launchPilot(t);
     const page = await browser.newPage({
       viewport: { width: 1440, height: 950 },
     });
@@ -44,13 +32,6 @@ test(
     const summary = await (
       await page.request.get(origin + "/demo.json")
     ).json();
-    const download = async (id) => {
-      const [file] = await Promise.all([
-        page.waitForEvent("download"),
-        page.click(id),
-      ]);
-      return fs.readFileSync(await file.path());
-    };
     for (const [key, answer, actual] of [
       ["rate3", "30", "30"],
       ["rate4", "20", "40"],
@@ -74,7 +55,7 @@ test(
         );
       await page.click("#evidence summary");
       if (summary.cases[key].zip) {
-        const bytes = await download("#archive");
+        const bytes = await downloadBytes(page, "#archive");
         assert.equal(
           createHash("sha256").update(bytes).digest("hex"),
           summary.cases[key].zip,
@@ -84,7 +65,10 @@ test(
     }
     assert.equal(await page.locator("#counter").innerText(), "5 of 5 explored");
     assert.ok(await page.locator("#next").isHidden());
-    assert.deepEqual(JSON.parse(await download("#evidence a")), summary);
+    assert.deepEqual(
+      JSON.parse(await downloadBytes(page, "#evidence a")),
+      summary,
+    );
     await page.click("#reset");
     assert.equal(await page.locator("#counter").innerText(), "0 of 5 explored");
     await page.locator("#cases button").nth(1).click();
