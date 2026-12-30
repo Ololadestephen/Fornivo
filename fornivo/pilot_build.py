@@ -10,6 +10,9 @@ from fornivo.release import canonical, digest
 from fornivo.scope import require
 
 WEB_ONLY = (
+    "box_bridge",
+    "box_cloud",
+    "box_session",
     "delivery",
     "pilot",
     "public",

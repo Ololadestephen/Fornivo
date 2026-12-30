@@ -22,6 +22,9 @@ class PilotBuildTests(unittest.TestCase):
         self.assertIn("fornivo/web/pilot.html", web)
         self.assertNotIn("fornivo/worker_api.py", web)
         self.assertNotIn("fornivo/public.py", worker)
+        for module in ("box_cloud", "box_bridge", "box_session"):
+            self.assertIn(f"fornivo/{module}.py", web)
+            self.assertNotIn(f"fornivo/{module}.py", worker)
         for key in worker.keys() | web.keys():
             self.assertTrue(
                 key.startswith(("fornivo/", "waitress/", "gate0/", "defusedxml/"))

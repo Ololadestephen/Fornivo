@@ -138,6 +138,22 @@ class Tickets:
             )
         return token
 
+    def box_grant(
+        self, token: str, scope: str | None = None, *, consume: bool = False
+    ) -> str:
+        """A separate capability for one verified ZIP and the two exact sidecars."""
+        key = digest(token.encode())
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT scope FROM grants WHERE id=? AND stage='box' AND until>?",
+                (key, int(time.time())),
+            ).fetchone()
+            require(row is not None and (scope is None or scope == row[0]), EXPIRED)
+            if consume:
+                db.execute("DELETE FROM grants WHERE id=?", (key,))
+            return key
+
     def claim(self, token: str, scope: str, *, run: bool) -> str:
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -146,7 +162,10 @@ class Tickets:
                 "SELECT stage FROM grants WHERE id=? AND scope=? AND until>?",
                 (key, scope, int(time.time())),
             ).fetchone()
-            require(row is not None and (row[0] == "review") == run, EXPIRED)
+            require(
+                row is not None and row[0] != "box" and (row[0] == "review") == run,
+                EXPIRED,
+            )
             if run:
                 require(
                     time.time() < self.deadline

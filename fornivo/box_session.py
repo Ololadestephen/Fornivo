@@ -1,0 +1,133 @@
+"""Short-lived Box authorization for a single previously verified release."""
+
+import http.client
+import json
+import secrets
+from dataclasses import dataclass, field
+from time import monotonic
+
+from fornivo.box import box_id
+from fornivo.box_cloud import Account, App
+from fornivo.delivery import Delivery
+from fornivo.release import Readiness
+from fornivo.scope import require
+
+EXPIRED = "Box sign-in expired. Reconnect to Box or download the ZIP."
+LIFETIME = 300
+
+
+@dataclass(repr=False)
+class Session:
+    delivery: Delivery
+    state: str = field(default_factory=lambda: secrets.token_urlsafe(32))
+    until: float = field(default_factory=lambda: monotonic() + LIFETIME)
+    folder: str = field(
+        default_factory=lambda: "Fornivo release " + secrets.token_hex(6)
+    )
+    account: Account | None = None
+    destination: str | None = None
+    available: set[str] = field(default_factory=lambda: {"0"})
+    pages: int = 0
+    marker: str = ""
+
+    def browse(self, key: str, more: bool):
+        require(self.account is not None, EXPIRED)
+        require(
+            self.pages < 30 and key in self.available, "Choose a listed private folder."
+        )
+        if more:
+            require(bool(self.marker) and key == self.destination, EXPIRED)
+        self.pages += 1
+        result = self.account.folders(key, self.marker if more else "").copy()
+        self.marker = result.pop("next")
+        self.available.update(item["id"] for item in result["folders"])
+        self.destination = key
+        return {**result, "id": key, "more": bool(self.marker), "release": self.folder}
+
+
+class Controller:
+    """Invoked serially. Remove the session before attempting any remote write."""
+
+    def __init__(self, app: App):
+        self.app = app
+        self.sessions: dict[str, Session] = {}
+
+    def close(self, key: str) -> bool:
+        session = self.sessions.pop(key, None)
+        if session and session.account:
+            return self.revoke(session.account.token)
+        return True
+
+    def revoke(self, token: str) -> bool:
+        try:
+            self.app.revoke(token)
+            return True
+        except (OSError, ValueError, RuntimeError, http.client.HTTPException):
+            return False
+
+    def expire(self):
+        for key, session in list(self.sessions.items()):
+            if session.until <= monotonic():
+                self.close(key)
+
+    def connect(self, session: Session, body: bytes):
+        data = json.loads(body)
+        code = data["code"]
+        require(
+            session.state
+            and secrets.compare_digest(session.state, data["state"])
+            and isinstance(code, str)
+            and 0 < len(code) <= 512,
+            EXPIRED,
+        )
+        session.state = ""
+        token = self.app.connect(code)
+        try:
+            session.account = Account(token)
+        finally:
+            if session.account is None:
+                self.revoke(token)
+        return session.browse("0", False)
+
+    def execute(self, action: str, key: str, approval: str, body: bytes):
+        self.expire()
+        if action == "begin":
+            delivery = Delivery(**json.loads(body))
+            refresh = (
+                json.loads(delivery.receipt)["result"] == Readiness.REFRESH_REQUIRED
+            )
+            require(
+                approval == ("export-refresh" if refresh else "export"),
+                "Approve the whole release first.",
+            )
+            self.close(key)
+            require(len(self.sessions) < 8, "Box is busy. Try again shortly.")
+            session = Session(delivery)
+            self.sessions[key] = session
+            return {"url": self.app.authorize(session.state), "state": session.state}
+        if action == "cancel":
+            return {"revoked": self.close(key)}
+        session = self.sessions.get(key)
+        require(session is not None, EXPIRED)
+        if action == "connect":
+            return self.connect(session, body)
+        if action == "folders":
+            choice = json.loads(body)
+            return session.browse(box_id(choice["id"]), choice["more"] is True)
+        require(
+            action == "save"
+            and session.account is not None
+            and session.destination is not None
+            and approval == "save:" + session.destination + ":" + session.folder,
+            "Confirm the selected Box destination.",
+        )
+        del self.sessions[key]
+        try:
+            files = session.delivery.files(body)
+            # Send the archive last so incomplete folders are easier to recognize.
+            archive = files.pop(session.delivery.filename)
+            files[session.delivery.filename] = archive
+            result = session.account.save(session.destination, session.folder, files)
+        finally:
+            revoked = self.revoke(session.account.token)
+        return {**result, "revoked": revoked}

@@ -1,6 +1,7 @@
 """Account-free web service. Only the web Sprite may reach the two check services."""
 
 import json
+import socket
 import sys
 from datetime import UTC, datetime
 from html import escape
@@ -8,9 +9,10 @@ from http.client import HTTPConnection
 from pathlib import Path
 from urllib.parse import quote, unquote
 
+from fornivo.box_bridge import ROUTES, Channel
 from fornivo.http_service import Service, serve
 from fornivo.pilot import Pilot, Tickets
-from fornivo.release import digest
+from fornivo.release import canonical, digest
 from fornivo.scope import Blocked, require
 from fornivo.uploads import resolve
 from gate0.fixture import package
@@ -120,7 +122,14 @@ class Workers:
 class Web:
     routes = ("/api/review", "/api/verify", "/api/download")
 
-    def __init__(self, origin: str, pilot: Pilot, pause: Path | None = None):
+    def __init__(
+        self,
+        origin: str,
+        pilot: Pilot,
+        pause: Path | None = None,
+        controller: Channel | None = None,
+    ):
+        self.controller = controller
         self.origin, self.pilot, self.pause = origin, pilot, pause
 
     def process(self, env: dict[str, str], data: bytes) -> dict[str, object] | bytes:
@@ -132,7 +141,7 @@ class Web:
         header = env["HTTP_X_FILES"]
         require(len(header) <= MAX_METADATA, "Upload names too long.")
         entries = json.loads(unquote(header, errors="strict"))
-        return self.pilot.handle(
+        result = self.pilot.handle(
             env["PATH_INFO"].split("/")[-1],
             entries,
             data,
@@ -140,17 +149,61 @@ class Web:
             env.get("HTTP_X_APPROVE", ""),
         )
 
+        if self.controller and env["PATH_INFO"] == "/api/verify":
+            result["box_ticket"] = self.pilot.tickets.issue(
+                digest(canonical(result["delivery"])), "box"
+            )
+        return result
 
-def application(web: Web) -> Service:
+
+class BoxRoutes:
+    routes = ROUTES
+
+    def __init__(self, web: Web):
+        self.web = web
+
+    def process(self, env: dict[str, str], data: bytes):
+        require(
+            env.get("HTTP_ORIGIN") == self.web.origin, "Open the original workspace."
+        )
+        action = env["PATH_INFO"].split("/")[-1]
+        approval = env.get("HTTP_X_APPROVE", "")
+        require(
+            len(approval) < 128 and len(env["HTTP_X_TICKET"]) <= 64,
+            "Invalid Box request.",
+        )
+        if action != "save":
+            require(len(data) <= 256 * 1024, "Box request too large.")
+        scope = digest(canonical(json.loads(data))) if action == "begin" else None
+        key = self.web.pilot.tickets.box_grant(
+            env["HTTP_X_TICKET"], scope, consume=action == "save"
+        )
+        return self.web.controller.execute(action, key, approval, data)
+
+
+def application(web: Web):
     pages = assets(web.pilot.tickets, web.origin)
     missing = pages.pop("/missing.html")
-    return Service(web, pages, missing=missing)
+    main = Service(web, pages, missing=missing)
+    if not web.controller:
+        return main
+    cloud = Service(BoxRoutes(web))
+
+    def dispatch(env, start):
+        service = cloud if env["PATH_INFO"] in ROUTES else main
+        return service(env, start)
+
+    return dispatch
 
 
 if __name__ == "__main__":
-    origin, missing, replay, bridge, deadline = sys.argv[1:]
+    origin, missing, replay, bridge, deadline, *channel = sys.argv[1:]
+    controller = Channel(socket.socket(fileno=int(channel[0]))) if channel else None
     tickets = pilot_tickets(Path("usage.sqlite"), int(deadline))
     pilot = Pilot(tickets, Workers(missing, replay), bridge)
     serve(
-        application(Web(origin, pilot, Path("/opt/fornivo/.verification-paused"))), 8080
+        application(
+            Web(origin, pilot, Path("/opt/fornivo/.verification-paused"), controller)
+        ),
+        8080,
     )
