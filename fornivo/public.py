@@ -2,6 +2,7 @@
 
 import json
 import sys
+from datetime import UTC, datetime
 from http.client import HTTPConnection
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -25,12 +26,20 @@ ASSETS = {
 }
 
 
-def assets() -> dict[str, tuple[str, bytes]]:
+def assets(tickets: Tickets) -> dict[str, tuple[str, bytes]]:
     root = Path(__file__).with_name("web")
     static = {
         "/" + key: (mime, (root / key).read_bytes()) for key, mime in ASSETS.items()
     }
-    static["/"] = static.pop("/pilot.html")
+    mime, page = static.pop("/pilot.html")
+    cutoff = datetime.fromtimestamp(tickets.deadline, UTC)
+    label = f"{cutoff.day} {cutoff:%B %Y at %H:%M UTC}"
+    static["/"] = (
+        mime,
+        page.replace(b"{{deadline}}", label.encode()).replace(
+            b"{{limit}}", str(tickets.limit).encode()
+        ),
+    )
     static["/example.zip"] = (
         "application/zip",
         resolve(package(4), packed=True).archive(),
@@ -93,4 +102,4 @@ if __name__ == "__main__":
     origin, missing, replay, bridge, deadline = sys.argv[1:]
     tickets = Tickets(Path("usage.sqlite"), 20, int(deadline))
     pilot = Pilot(tickets, Workers(missing, replay), bridge)
-    serve(Service(Web(origin, pilot), assets()), 8080)
+    serve(Service(Web(origin, pilot), assets(tickets)), 8080)

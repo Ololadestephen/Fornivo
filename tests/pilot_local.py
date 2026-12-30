@@ -19,7 +19,8 @@ from gate0.fixture import REPORT, package
 def main():
     with TemporaryDirectory() as directory:
         root = Path(directory)
-        public = assets()
+        tickets = Tickets(root / "db", 5, 4102444800)
+        public = assets(tickets)
         bridge = ""
         if os.environ.get("FORNIVO_CALC_TEST") == "1":
             compile_bridge(root)
@@ -36,9 +37,7 @@ def main():
                 return run(root, name, data, role == "missing")
             return Worker(role).process({"HTTP_X_FILE": name}, data)["observation"]
 
-        web = Web(
-            "", Pilot(Tickets(root / "db", 5, 4102444800), mock_transport, bridge)
-        )
+        web = Web("", Pilot(tickets, mock_transport, bridge))
         server = create_server(Service(web, public), host="127.0.0.1", port=0)
         web.origin = f"http://127.0.0.1:{server.effective_port}"
         print(web.origin, flush=True)

@@ -1,9 +1,11 @@
 import unittest
+from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from fornivo.pilot import Pilot, Tickets
+from fornivo.public import assets
 from fornivo.release import Readiness, canonical, digest
 from fornivo.scope import Blocked
 from fornivo.tables import check_table
@@ -22,6 +24,26 @@ class PilotTests(unittest.TestCase):
         self.api = Pilot(Tickets(self.path, 1, 4102444800), mock_worker, "unused")
         self.args = ([{"name": "private.csv", "size": 3}], b"a,b")
         self.review = self.api.handle("review", *self.args)
+
+    def test_judging_window_matches_public_notice(self):
+        cutoff = int(datetime(2027, 1, 14, tzinfo=UTC).timestamp())
+        tickets = Tickets(self.path, 20, cutoff)
+        page = assets(tickets)["/"][1]
+        self.assertIn(b"14 January 2027 at 00:00 UTC", page)
+        self.assertIn(b"20 shared attempts", page)
+        api = Pilot(tickets, mock_worker, "unused")
+        with patch("fornivo.pilot.time.time", return_value=cutoff - 1):
+            review = api.handle("review", *self.args)
+            result = api.handle("verify", *self.args, review["ticket"], "verify")
+            pending = api.handle("review", *self.args)
+        with patch("fornivo.pilot.time.time", return_value=cutoff):
+            with self.assertRaises(Blocked):
+                api.handle("review", *self.args)
+            with self.assertRaises(Blocked):
+                api.handle("verify", *self.args, pending["ticket"], "verify")
+            self.assertTrue(
+                api.handle("download", *self.args, result["ticket"], "export")
+            )
 
     def test_replay_and_privacy(self):
         token = self.review["ticket"]
