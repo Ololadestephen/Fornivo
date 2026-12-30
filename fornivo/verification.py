@@ -9,7 +9,7 @@ from zipfile import ZipFile
 from fornivo.deployment import isolation
 from fornivo.release import digest
 from fornivo.scope import require
-from fornivo.sprites import CASES, Fly, check_limit, now
+from fornivo.sprites import CASES, Fly, Records, check_limit, now
 from gate0.engine import Observation
 from gate0.fixture import REPORT, SOURCE, hashes, package
 from gate0.run import check_readback
@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as scratch:
 """
 
 
-def inputs(fly: Fly, origin: Path, case: str) -> tuple[bytes, dict]:
+def inputs(fly: Records, origin: Path, case: str) -> tuple[bytes, dict]:
     require(case in CASES, "Unsupported case")
     current = (fly.folder / "rate4.zip").read_bytes()
     review = fly.read("review")

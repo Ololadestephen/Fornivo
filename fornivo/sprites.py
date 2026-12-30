@@ -48,20 +48,31 @@ def check_limit(info: dict, role: str) -> None:
     require(info["config"]["ephemeral_disk"] == (role in CASES), "Unexpected disk type")
 
 
-class Fly:
-    def __init__(self, cli: Path, folder: Path):
-        self.cli = cli.resolve(strict=True)
+class Records:
+    """Read the local run journal without a provider client."""
+
+    def __init__(self, folder: Path):
         self.folder = folder
         require(
             bool(re.fullmatch("fornivo-m2-[a-f0-9]{8}", folder.name)),
             "Invalid run directory",
         )
 
-    def record(self, key: str, value: dict) -> None:
-        write_once(self.folder / (key + ".json"), canonical(value))
-
     def read(self, key: str) -> dict:
         return json.loads((self.folder / (key + ".json")).read_bytes())
+
+    def name(self, role: str) -> str:
+        require(role in LIMITS, "Invalid role")
+        return self.folder.name + "-" + role
+
+
+class Fly(Records):
+    def __init__(self, cli: Path, folder: Path):
+        super().__init__(folder)
+        self.cli = cli.resolve(strict=True)
+
+    def record(self, key: str, value: dict) -> None:
+        write_once(self.folder / (key + ".json"), canonical(value))
 
     def call(self, *args: str, data: bytes = b"", timeout: int = 90) -> bytes:
         try:
@@ -124,10 +135,6 @@ class Fly:
                 timeout=160,
             )
         )
-
-    def name(self, role: str) -> str:
-        require(role in LIMITS, "Invalid role")
-        return self.folder.name + "-" + role
 
     def inventory(self) -> dict[str, str]:
         result = self.get("sprites")

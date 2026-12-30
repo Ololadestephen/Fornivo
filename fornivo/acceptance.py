@@ -10,7 +10,7 @@ from fornivo.evidence import historical
 from fornivo.ledger import Ledger
 from fornivo.release import Currentness, Readiness, canonical, digest
 from fornivo.scope import require
-from fornivo.sprites import CASES, DENY, Fly, now, write_once
+from fornivo.sprites import CASES, DENY, Fly, Records, now, write_once
 from fornivo.verification import inputs, validate
 from fornivo.workflow import state
 
@@ -67,7 +67,9 @@ def check_isolation(receipt: dict, trace: dict) -> None:
     )
 
 
-def _worker_result(fly: Fly, origin: Path, case: str) -> tuple[str, dict, dict, bytes]:
+def _worker_result(
+    fly: Records, origin: Path, case: str
+) -> tuple[str, dict, dict, bytes]:
     template = fly.read("template-created")["id"]
     checkpoint = fly.read("checkpoint")["id"]
     receipt = fly.read(case + "-receipt")
@@ -98,15 +100,19 @@ def _worker_result(fly: Fly, origin: Path, case: str) -> tuple[str, dict, dict, 
     return worker, obs, trace, data
 
 
-def control_index(fly: Fly, origin: Path) -> str:
-    root = fly.folder
+def verify_controls(fly: Records, origin: Path) -> dict:
     gate = fly.read("scope")["gate0_index"]
     require(
         digest((origin / "index.json").read_bytes()) == gate,
         "Gate 0 trust anchor changed",
     )
     for name, pin in json.loads((origin / "index.json").read_bytes())["sha256"].items():
-        require(digest((origin / name).read_bytes()) == pin, "Gate 0 file changed")
+        require(
+            Path(name).name == name
+            and not (origin / name).is_symlink()
+            and digest((origin / name).read_bytes()) == pin,
+            "Gate 0 file changed",
+        )
     controls = []
     identities = set()
     profiles = set()
@@ -135,6 +141,16 @@ def control_index(fly: Fly, origin: Path) -> str:
                 "receipt_sha256": trace["receipt_sha256"],
             }
         )
+    return {
+        "controls": controls,
+        "distinct_workers": len(identities),
+        "profiles": len(profiles),
+    }
+
+
+def control_index(fly: Fly, origin: Path) -> str:
+    root = fly.folder
+    verified = verify_controls(fly, origin)
     write_once(root / "folders.json", (origin / "folders.json").read_bytes())
     write_once(root / "rate3.zip", (origin / "rate3.zip").read_bytes())
     hashes = {
@@ -147,9 +163,7 @@ def control_index(fly: Fly, origin: Path) -> str:
         {
             "time": now(),
             "mode": "local broker with real Sprites 2 and Box",
-            "controls": controls,
-            "distinct_workers": len(identities),
-            "profiles": len(profiles),
+            **verified,
             "sha256": hashes,
             "scope": "historical rate 3 and current rate 4 synthetic Box fixtures",
         },
@@ -157,7 +171,7 @@ def control_index(fly: Fly, origin: Path) -> str:
     return digest((root / "index.json").read_bytes())
 
 
-def verify_ledger(fly: Fly, pin: str) -> dict:
+def verify_ledger(fly: Records, pin: str) -> dict:
     with closing(Ledger(fly.folder / "private.sqlite")) as ledger:
         require(
             ledger.db.execute("PRAGMA integrity_check").fetchone() == ("ok",),
