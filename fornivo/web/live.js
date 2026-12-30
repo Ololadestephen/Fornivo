@@ -1,3 +1,4 @@
+import { boxSave, sha256 } from "./box-save.js";
 import { uploader } from "./upload.js";
 import { $, icon, sheet, main, dialog, esc } from "./shared.js";
 import { action, card, drawer, home, setup, displayRelease } from "./views.js";
@@ -96,6 +97,30 @@ async function submit(op, el) {
     paths: [m.report.path, m.source.path],
     whole: $("#whole").checked,
   };
+  const zip = () =>
+    api("download", {
+      ...body,
+      archive: m.archive_sha256,
+      proof: r.proofDigest,
+      refresh: refresh && $("#terms").checked,
+    });
+  if (op === "box") {
+    boxSave(r.delivery, m.archive_sha256, async () => {
+      if (
+        release !== r ||
+        !$("#whole")?.checked ||
+        (refresh && !$("#terms")?.checked)
+      )
+        throw new Error(
+          "Reopen the release and approve the exact files again.",
+        );
+      const data = await zip();
+      $("#confirm").disabled = true;
+      $("#to-box").disabled = true;
+      return data;
+    });
+    return;
+  }
   el.disabled = true;
   el.textContent = session.connected
     ? "Checking Box versions…"
@@ -103,18 +128,8 @@ async function submit(op, el) {
   if (op === "verify") {
     await api(op, { ...body, budget: 50, cleanup: $("#terms").checked });
   } else {
-    const blob = await api(op, {
-      ...body,
-      archive: m.archive_sha256,
-      proof: r.proofDigest,
-      refresh: refresh && $("#terms").checked,
-    });
-    const hash = Array.from(
-      new Uint8Array(
-        await crypto.subtle.digest("SHA-256", await blob.arrayBuffer()),
-      ),
-      (b) => b.toString(16).padStart(2, "0"),
-    ).join("");
+    const blob = await zip();
+    const hash = await sha256(blob);
     if (hash !== m.archive_sha256)
       throw new Error("The download did not match the verified archive.");
     save(
@@ -190,7 +205,8 @@ async function handle(op, el) {
         }),
         "Fornivo-private-receipt.json",
       );
-    if (op === "verify" || op === "download") return await submit(op, el);
+    if (op === "verify" || op === "download" || op === "box")
+      return await submit(op, el);
     await route();
   } catch (e) {
     dialog.close();
@@ -208,6 +224,7 @@ main.addEventListener("change", () => {
   if ($("#confirm"))
     $("#confirm").disabled =
       !$("#whole").checked || Boolean($("#terms") && !$("#terms").checked);
+  if ($("#to-box")) $("#to-box").disabled = $("#confirm").disabled;
 });
 for (const name of ["dragover", "drop"])
   document.addEventListener(name, (e) => {
@@ -215,7 +232,12 @@ for (const name of ["dragover", "drop"])
   });
 window.addEventListener("hashchange", () => handle("route"));
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && location.hash.startsWith("#check-") && !session?.busy)
+  if (
+    !document.hidden &&
+    !$(".save-box[open]") &&
+    location.hash.startsWith("#check-") &&
+    !session?.busy
+  )
     handle("route");
 });
 handle("route");

@@ -104,9 +104,9 @@ export function displayRelease(r, session) {
  ${ready ? `<p>Extract the entire ZIP and keep both files in place. Open the report in ${esc(r.proof.engine)}. ${refresh ? "Refresh the workbook links and recalculate before using the results. Stop if the update fails." : "The initial and refreshed values matched on the tested engine."}</p>` : "<p>Two clean Fly Sprites will check the report alone and the complete ZIP. Your original files stay unchanged.</p>"}
  ${
    eligible
-     ? `<label><input type="checkbox" id="whole">I approve both complete workbooks, including unrelated data, for ${ready ? "ZIP download" : "verification on Fly"}.</label>
+     ? `<label><input type="checkbox" id="whole">I approve both complete workbooks, including unrelated data, for ${ready ? "export" : "verification on Fly"}.</label>
  ${!ready ? '<label><input type="checkbox" id="terms">I approve up to $0.50 in existing Fly credits and cleanup of this run’s temporary Sprites. No upgrade.</label>' : refresh ? '<label><input type="checkbox" id="terms">I understand that recipients must refresh links to see the recalculated values.</label>' : ""}
- <button class="btn primary" id="confirm" data-op="${ready ? "download" : "verify"}" disabled>${icon(ready ? "download" : "shield")}${ready ? "Download ZIP" : "Run verification"}</button>`
+ <button class="btn primary" id="confirm" data-op="${ready ? "download" : "verify"}" disabled>${icon(ready ? "download" : "shield")}${ready ? "Download ZIP" : "Run verification"}</button>${ready && r.delivery ? '<button class="btn" id="to-box" data-op="box" disabled>Save to Box</button>' : ""}`
      : `<p>${current && !ready ? "Start the workspace with a signed-in flyctl and --allow-one-run to enable a fresh check." : "Select the report again before continuing."}</p>${action("browse", "Choose workbook")}`
  }</section>`;
 }

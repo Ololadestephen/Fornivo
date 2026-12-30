@@ -211,6 +211,18 @@ for (const direct of [true, false])
       await page.click("#history");
       await click("open");
       await page.waitForSelector("[data-op=download]");
+      if (process.env.FORNIVO_CALC_TEST === "1") {
+        assert.ok(await page.isDisabled("#to-box"));
+        await consent();
+        await click("box");
+        await page.click(".save-box .manual summary");
+        const [file] = await Promise.all([
+          page.waitForEvent("download"),
+          page.click(".save-box .links button:last-child"),
+        ]);
+        assert.deepEqual(fs.readFileSync(await file.path()), data);
+        await page.click("[data-close]");
+      }
       await page.click("#work");
       if (direct) {
         await page.setInputFiles("#drop input", {
