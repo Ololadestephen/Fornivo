@@ -1,3 +1,5 @@
+import { authChannel } from "./box-callback.js";
+
 function client(ticket) {
   return async (action, data, approval = "") => {
     const response = await fetch("/api/box/" + action, {
@@ -29,7 +31,7 @@ function authorize(popup, auth, signal) {
   )
     throw new Error("Unexpected sign-in page.");
   return new Promise((resolve, reject) => {
-    const channel = new BroadcastChannel("fornivo-box-" + auth.state);
+    const channel = authChannel(auth.state);
     const finish = (data) => {
       clearTimeout(timer);
       channel.close();
@@ -48,7 +50,7 @@ function authorize(popup, auth, signal) {
   });
 }
 
-function picker(panel, page, history, browse, save) {
+function picker(panel, page, history, browse, confirmSave) {
   panel.innerHTML =
     '<p>Signed in as <strong></strong></p><p class="destination"></p><div class="folders"></div><div class="actions"><button class="btn primary" data-confirm>Save 3 files here</button></div>';
   panel.querySelector("strong").textContent = page.account;
@@ -70,7 +72,7 @@ function picker(panel, page, history, browse, save) {
   for (const folder of page.folders)
     option(folder.name, () => browse(folder.id, [...history, page.id]));
   if (page.more) option("More folders", () => browse(page.id, history, true));
-  panel.querySelector("[data-confirm]").onclick = () => save(page);
+  panel.querySelector("[data-confirm]").onclick = () => confirmSave(page);
 }
 
 function success(panel, result) {
@@ -135,7 +137,7 @@ export function directBox(ticket, refresh) {
         panel.inert = false;
       }
     }
-    function save(page) {
+    function saveRelease(page) {
       writing = true;
       exit.disabled = true;
       panel.querySelector("[data-confirm]").disabled = true;
@@ -157,7 +159,7 @@ export function directBox(ticket, refresh) {
     function browse(id, history, more = false) {
       work("Opening folder…", async () => {
         const page = await request("folders", { id, more });
-        picker(panel, page, history, browse, save);
+        picker(panel, page, history, browse, saveRelease);
       });
     }
     panel.innerHTML =
@@ -180,7 +182,7 @@ export function directBox(ticket, refresh) {
           if (abort.signal.aborted) return cancel();
           const response = await authorize(popup, auth, abort.signal);
           const page = await request("connect", response);
-          picker(panel, page, [], browse, save);
+          picker(panel, page, [], browse, saveRelease);
         } finally {
           popup.close();
         }
