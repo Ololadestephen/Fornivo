@@ -8,7 +8,7 @@ import defusedxml
 
 from fornivo.release import canonical, digest
 from fornivo.scope import require
-from fornivo.sprites import Fly
+from fornivo.sprites import DENY, Fly, write_once
 
 WORKER = (
     "__init__.py",
@@ -59,7 +59,10 @@ for host in ('api.box.com','example.org'):
         dns[host]=0
     except socket.gaierror as problem:
         dns[host]=problem.errno
-print(json.dumps({'box':status['match'],'dns':dns,'credential_vars':any(k.upper().endswith(('TOKEN','API_KEY','PASSWORD','SECRET','ACCESS_KEY')) for k in os.environ)}))
+suffixes=('TOKEN','API_KEY','PASSWORD','SECRET','ACCESS_KEY')
+found=any(key.upper().endswith(suffixes) for key in os.environ)
+summary={'box':status['match'],'dns':dns,'credential_vars':found}
+print(json.dumps(summary))
 """
 
 
@@ -102,7 +105,7 @@ def grants(fly: Fly, role: str) -> dict:
     return {"connected": len(connected), "service_grants": 0}
 
 
-def stage(fly: Fly, role: str):
+def stage(fly: Fly, role: str) -> None:
     require(role in ("template", "controller"), "Cannot deploy onto worker")
     grants(fly, role)
     code = files(role == "controller")
@@ -117,7 +120,6 @@ def stage(fly: Fly, role: str):
 
 
 def isolation(fly: Fly, role: str) -> dict:
-    from fornivo.sprites import DENY
 
     access = grants(fly, role)
     rules = fly.get("sprites/" + fly.name(role) + "/policy/network")
@@ -133,8 +135,7 @@ def isolation(fly: Fly, role: str) -> dict:
     return {**access, **probe, "network": rules}
 
 
-def download(fly: Fly, origin: Path, *, reopen: bool = False):
-    from fornivo.sprites import write_once
+def inspect_release(fly: Fly, origin: Path, *, reopen: bool = False) -> int:
 
     grants(fly, "controller")
     source = json.loads((origin / "rate4.json").read_bytes())

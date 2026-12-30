@@ -16,6 +16,9 @@ class BrokerTest(unittest.TestCase):
         folder = Path(t.name) / "fornivo-m2-01234567"
         folder.mkdir()
         self.fly = Fly(Path(__file__), folder)
+        self.fly.record(
+            "scope", {"cleanup_approved": True, "budget_cents": 50, "upgrade": False}
+        )
 
     def test_budget_slots_and_duplicate_dispatch(self):
         self.assertEqual(sum(LIMITS.values()), 34)

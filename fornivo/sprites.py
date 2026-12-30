@@ -57,10 +57,10 @@ class Fly:
             "Invalid run directory",
         )
 
-    def record(self, key: str, value: dict):
+    def record(self, key: str, value: dict) -> None:
         write_once(self.folder / (key + ".json"), canonical(value))
 
-    def read(self, key: str):
+    def read(self, key: str) -> dict:
         return json.loads((self.folder / (key + ".json")).read_bytes())
 
     def call(self, *args: str, data: bytes = b"", timeout: int = 90) -> bytes:
@@ -98,7 +98,7 @@ class Fly:
             raise Blocked(f"Fly {args[0]} {args[1]} exit {result.returncode} {reason}")
         return result.stdout
 
-    def get(self, path: str):
+    def get(self, path: str) -> dict:
         return json.loads(
             self.call(
                 "sprites",
@@ -111,7 +111,7 @@ class Fly:
             )
         )
 
-    def command(self, verb: str, *args: str, data: bytes = b""):
+    def command(self, verb: str, *args: str, data: bytes = b"") -> dict:
         return json.loads(
             self.call(
                 "sprites",
@@ -129,12 +129,12 @@ class Fly:
         require(role in LIMITS, "Invalid role")
         return self.folder.name + "-" + role
 
-    def inventory(self):
+    def inventory(self) -> dict[str, str]:
         result = self.get("sprites")
         require(not result["has_more"], "Incomplete inventory")
         return {s["name"]: s["id"] for s in result["sprites"]}
 
-    def connection(self):
+    def connection(self) -> dict:
         (box,) = [
             c
             for c in self.get("oauth/connections")["connections"]
@@ -154,7 +154,7 @@ class Fly:
             "policy": POLICY,
         }
 
-    def billing(self):
+    def billing(self) -> dict:
         b = json.loads(self.call("billing", "-o", "personal", "--json"))
         require(
             not b["unavailable"]
@@ -182,7 +182,7 @@ class Fly:
             "credit_cents": credits,
         }
 
-    def detail(self, role: str):
+    def detail(self, role: str) -> dict:
         info = self.get("sprites/" + self.name(role))
         ref = self.read(role + "-created")
         require(
@@ -193,7 +193,7 @@ class Fly:
         )
         return info
 
-    def preflight(self, role: str):
+    def preflight(self, role: str) -> None:
         expected = [] if role == "controller" else ["controller"]
         if role in CASES:
             expected.append("template")
@@ -215,13 +215,20 @@ class Fly:
             settings.result()["settings"]["new_sprite_backend"] == "compute_provider",
             "Sprites 2 required",
         )
-        require(sum(LIMITS.values()) <= 34, "Limit allocation exceeded")
+        scope = self.read("scope")
+        require(
+            scope["budget_cents"] == 50
+            and scope["upgrade"] is False
+            and scope["cleanup_approved"] is True
+            and sum(LIMITS.values()) + 16 <= scope["budget_cents"],
+            "Limit allocation or approval mismatch",
+        )
         self.record(
             role + "-intent",
             {"before": slots, "billing": bill.result(), "limit_cents": LIMITS[role]},
         )
 
-    def provision(self, role: str):
+    def provision(self, role: str) -> dict:
         self.preflight(role)
         name = self.name(role)
         if role in CASES:
@@ -272,23 +279,9 @@ class Fly:
         check_limit(info, role)
         return info
 
-    def spend(self, role: str):
-        usage = self.detail(role)["spend_limit"]
-        require(
-            usage["amount_cents"] == LIMITS[role] and usage["reached"] is False,
-            "Spend limit unconfirmed",
-        )
-        return {
-            k: usage[k]
-            for k in (
-                "amount_cents",
-                "month_spend_cents",
-                "reached",
-                "spend_estimated_at",
-            )
-        }
-
-    def execute(self, role: str, *args: str, data: bytes = b"", seconds: int = 70):
+    def execute(
+        self, role: str, *args: str, data: bytes = b"", seconds: int = 70
+    ) -> bytes:
         check_limit(self.detail(role), role)
         return self.call(
             "sprites",
@@ -307,8 +300,9 @@ class Fly:
             timeout=seconds + 20,
         )
 
-    def retire(self, role: str):
+    def retire(self, role: str) -> None:
         info = self.detail(role)
+        require(self.read("scope")["cleanup_approved"] is True, "Cleanup not approved")
         require(
             (self.folder / (role + "-receipt.json")).is_file()
             or (self.folder / (role + "-failure.json")).is_file(),

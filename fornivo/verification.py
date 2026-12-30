@@ -10,7 +10,9 @@ from fornivo.deployment import isolation
 from fornivo.release import digest
 from fornivo.scope import require
 from fornivo.sprites import CASES, Fly, check_limit, now
+from gate0.engine import Observation
 from gate0.fixture import REPORT, SOURCE, hashes, package
+from gate0.run import check_readback
 from gate0.worker import CASES as EXPECTATIONS
 
 CALCULATE = """
@@ -28,7 +30,7 @@ with tempfile.TemporaryDirectory() as scratch:
 """
 
 
-def inputs(fly: Fly, origin: Path, case: str):
+def inputs(fly: Fly, origin: Path, case: str) -> tuple[bytes, dict]:
     require(case in CASES, "Unsupported case")
     current = (fly.folder / "rate4.zip").read_bytes()
     review = fly.read("review")
@@ -52,7 +54,7 @@ def inputs(fly: Fly, origin: Path, case: str):
     return data, pins
 
 
-def validate(case: str, result: dict, payload: bytes, bridge: str):
+def validate(case: str, result: dict, payload: bytes, bridge: str) -> None:
     rate, expected = EXPECTATIONS[case]
     fresh = case == "fresh"
     saved = 30 if fresh else 20
@@ -73,9 +75,13 @@ def validate(case: str, result: dict, payload: bytes, bridge: str):
         and result["release_ready"] is False,
         "Unexpected engine",
     )
-    from gate0.engine import Observation
-    from gate0.run import check_readback
 
+    check_values(result, expected, rate, saved, fresh)
+
+
+def check_values(
+    result: dict, expected: int | None, rate: int | None, saved: int, fresh: bool
+) -> None:
     initial = Observation(**result["no_update"])
     check_readback(initial, saved, 3 if fresh else 2, refresh=False)
     updated = result["full_update_calculate_all"]
@@ -132,7 +138,7 @@ def lineage(fly: Fly, case: str, info: dict, template: dict, inventory: dict) ->
     }
 
 
-def run_worker(fly: Fly, origin: Path, case: str):
+def run_worker(fly: Fly, origin: Path, case: str) -> str:
     require(
         not (fly.folder / (case + "-receipt.json")).exists(), "Duplicate verification"
     )
@@ -181,7 +187,7 @@ def run_worker(fly: Fly, origin: Path, case: str):
     return result["status"]
 
 
-def serial(fly: Fly, origin: Path):
+def serial(fly: Fly, origin: Path) -> None:
     for case in CASES:
         if (fly.folder / (case + "-cleanup.json")).exists():
             require(
