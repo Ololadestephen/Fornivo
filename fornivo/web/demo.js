@@ -204,6 +204,7 @@ function showDirectSave() {
     save.originals_unchanged !== true ||
     save.private_folder !== true ||
     save.token_revoked !== true ||
+    data.cases.rate4.status !== "REFRESH_REQUIRED" ||
     save.confirmed_by_box.join() !== "version,size,sha1" ||
     Object.keys(payloads).length !== 3 ||
     Object.keys(releaseFiles).some(
@@ -250,16 +251,19 @@ async function compareSample() {
   const button = byId("compare");
   const message = byId("match");
   button.disabled = true;
+  message.removeAttribute("data-result");
   message.textContent = "Checking the sample in your browser…";
   try {
     await checkedArchive(
       scenarios.rate4.archive,
       data.oauth_save.payload_sha256["Fornivo-refresh-required.zip"],
     );
-    message.textContent =
-      "SHA-256 matched the ZIP sent to Box. Refresh required. The report opens at 20 and refreshes to 40 in Calc.";
+    const { opened, refreshed } = data.cases.rate4;
+    message.dataset.result = "matched";
+    message.textContent = `The sample matches the ZIP sent to Box (SHA-256). Refresh required. Calc opened the report at ${opened} and showed ${refreshed} after refresh.`;
     byId("saved-files").firstElementChild.open = true;
   } catch {
+    message.dataset.result = "unconfirmed";
     message.textContent =
       "Couldn’t confirm a match with the recorded ZIP. Try again.";
   } finally {

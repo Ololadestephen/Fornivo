@@ -75,8 +75,12 @@ test(
     }
     await page.focus("#compare");
     await page.keyboard.press("Enter");
-    await page.getByText(/SHA-256 matched the ZIP sent to Box/).waitFor();
-    assert.match(await page.locator("#match").innerText(), /Refresh required/);
+    await page.getByText(/The sample matches the ZIP sent to Box/).waitFor();
+    assert.equal(await page.getAttribute("#match", "data-result"), "matched");
+    assert.match(
+      await page.locator("#match").innerText(),
+      /Refresh required.*20.*40/,
+    );
     assert.equal(await page.locator("#saved-files code:visible").count(), 1);
     assert.equal(await page.locator("#counter").innerText(), "0 of 5 explored");
     for (const [key, answer, actual] of [
@@ -147,7 +151,10 @@ test(
     );
     await page.click("#compare");
     await page.getByText(/Couldn’t confirm a match/).waitFor();
-    assert.doesNotMatch(await page.locator("#match").innerText(), /matched/);
+    assert.equal(
+      await page.getAttribute("#match", "data-result"),
+      "unconfirmed",
+    );
     await page.click("#archive");
     await page.getByText(/Download stopped/).waitFor();
     assert.equal(downloaded, false);

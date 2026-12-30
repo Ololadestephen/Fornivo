@@ -388,6 +388,15 @@ h2 {
 #compare {
   margin-top: var(--lg);
 }
+#box #match[data-result] {
+  border-left: 3px solid currentColor;
+  padding-left: var(--sm);
+  font-size: var(--small);
+  color: var(--safe);
+}
+#box #match[data-result="unconfirmed"] {
+  color: var(--error);
+}
 .folder {
   padding: var(--lg);
   border: 1px solid var(--rule);
