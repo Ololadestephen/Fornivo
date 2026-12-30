@@ -1,7 +1,8 @@
-"""Local macOS Calc observations for generated Gate 0 workbooks only."""
+"""Isolated Calc process observations for generated Gate 0 workbooks only."""
 
 import os
 import subprocess
+import sys
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
@@ -12,9 +13,15 @@ from uuid import uuid4
 from gate0.fixture import SOURCE, hashes, package, stage, write_once
 
 MS_PER_SECOND = 1000
-OFFICE = Path("/Applications/LibreOffice.app/Contents")
-CALC = OFFICE / "MacOS/soffice"
-JAR = OFFICE / "Resources/java/libreoffice.jar"
+if sys.platform == "darwin":
+    OFFICE = Path("/Applications/LibreOffice.app/Contents")
+    CALC = OFFICE / "MacOS/soffice"
+    JAR = OFFICE / "Resources/java/libreoffice.jar"
+    NATIVE = OFFICE / "Frameworks"
+else:
+    CALC = Path("/usr/bin/soffice")
+    NATIVE = Path("/usr/lib/libreoffice/program")
+    JAR = NATIVE / "classes/libreoffice.jar"
 
 
 @dataclass(frozen=True)
@@ -77,7 +84,7 @@ def _probe(
     ]
     bridge = [
         "/usr/bin/java",
-        f"-Djava.library.path={OFFICE}/Frameworks",
+        f"-Djava.library.path={NATIVE}",
         "-cp",
         f"{classes}:{JAR}",
         "CalcProbe",
