@@ -14,3 +14,16 @@ __pycache__/
 *.sqlite*
 .DS_Store
 scorecard.png
+
+# Local captures, publication drafts and provider credentials
+*.mov
+*.webm
+*.mp4
+*.aiff
+*.wav
+*.bundle
+*.pem
+*.p12
+*.key
+*.sqlite3*
+node_modules/
