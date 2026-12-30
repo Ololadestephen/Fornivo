@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 from fornivo.box import Item, Page, box_id
 from fornivo.opc import MAX_FILE
-from fornivo.scope import Blocked, require
+from fornivo.scope import Blocked, portable, require
 
 API = "api.box.com"
 AUTH = "https://account.box.com/api/oauth2/authorize"
@@ -69,6 +69,18 @@ def follow_download(location: str, limit: int) -> bytes:
     )
 
 
+def selectable(row: dict) -> bool:
+    if row["type"] != "folder" and not (
+        row["type"] == "file" and row["name"].lower().endswith(".xlsx")
+    ):
+        return False
+    # A nonportable sibling must not make the entire user's Box root unusable.
+    try:
+        return "/" not in portable(row["name"])
+    except Blocked:
+        return False
+
+
 def entry(row: dict) -> Item:
     return Item(
         box_id(row["id"]),
@@ -104,12 +116,7 @@ class PersonalBox:
             self.get(f"/folders/{box_id(folder)}/items?" + urlencode(query))
         )
         return Page(
-            tuple(
-                entry(x)
-                for x in value["entries"]
-                if x["type"] == "folder"
-                or (x["type"] == "file" and x["name"].lower().endswith(".xlsx"))
-            ),
+            tuple(entry(x) for x in value["entries"] if selectable(x)),
             value.get("next_marker"),
         )
 

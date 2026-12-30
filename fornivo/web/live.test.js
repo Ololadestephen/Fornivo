@@ -42,6 +42,23 @@ test(
       return route.abort();
     });
     await page.goto(base);
+    const escaped = await page.evaluate(async () => {
+      const { esc } = await import("./shared.js");
+      const { setup } = await import("./views.js");
+      const payload = "<img src=x onerror=alert(1)>";
+      const box = document.createElement("div");
+      box.innerHTML = setup({ callback: payload });
+      return [
+        box.querySelector("code").textContent,
+        !!box.querySelector("img"),
+        esc("a&b"),
+      ];
+    });
+    assert.deepEqual(escaped, [
+      "<img src=x onerror=alert(1)>",
+      false,
+      "a&amp;b",
+    ]);
     const click = (op) =>
       page
         .locator("[data-op=" + op + "]")

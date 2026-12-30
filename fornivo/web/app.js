@@ -1,4 +1,4 @@
-"use strict";
+import { $, icon, sheet, main, dialog, esc } from "./shared.js";
 const cap = (s) => s[0] + s.slice(1).toLowerCase();
 const fmt = (date) =>
   new Date(date).toLocaleDateString("en-US", {

@@ -5,11 +5,16 @@ import unittest
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlsplit
 
-from fornivo.box_oauth import API, Login, PersonalBox, request
+from fornivo.box_oauth import API, Login, PersonalBox, request, selectable
 from fornivo.scope import Blocked
 
 
 class OAuthTests(unittest.TestCase):
+    def test_nonportable_siblings_are_not_selectable(self):
+        for name in (".temporary", "a/b", "..", "a#b", "C:"):
+            self.assertFalse(selectable({"type": "folder", "name": name}))
+        self.assertTrue(selectable({"type": "file", "name": "May 2026.xlsx"}))
+
     def setUp(self):
         self.login = Login("client", "private", "http://127.0.0.1:8765/box/callback")
         url = self.login.start("browser")
