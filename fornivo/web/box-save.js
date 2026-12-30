@@ -82,6 +82,57 @@ export async function saveFolder(parent, name, delivery, archive) {
   }
 }
 
+function manualDownloads(
+  container,
+  { files, delivery, fetchApprovedZip, run, urls },
+) {
+  for (const [file, blob] of files) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "jump";
+    button.textContent = file;
+    button.onclick = () =>
+      run(async () => {
+        const data = blob || (await fetchApprovedZip());
+        if (!blob && (await sha256(data)) !== delivery.archive)
+          throw new Error("ZIP mismatch. Download stopped.");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(data);
+        urls.push(a.href);
+        a.download = file;
+        a.click();
+      });
+    container.append(button);
+  }
+}
+
+function saveActions(dialog, status) {
+  let busy = false;
+  dialog.oncancel = (e) => {
+    if (busy) e.preventDefault();
+  };
+
+  return async function run(fn) {
+    if (busy) return;
+    busy = true;
+    dialog.inert = true;
+    status.textContent = "";
+    try {
+      await fn();
+    } catch (error) {
+      status.textContent =
+        error.name === "AbortError"
+          ? "Selection cancelled."
+          : error instanceof DOMException
+            ? "Couldn’t access that folder. Choose a writable folder or use the web option."
+            : error.message;
+    } finally {
+      busy = false;
+      dialog.inert = false;
+    }
+  };
+}
+
 export function boxSave(delivery, expected, fetchApprovedZip) {
   if (delivery.archive !== expected)
     throw new Error("This receipt is for a different ZIP.");
@@ -112,36 +163,14 @@ export function boxSave(delivery, expected, fetchApprovedZip) {
     write = find("[data-write]"),
     pick = find("[data-pick]"),
     close = find("[data-close]");
-  let target,
-    busy = false;
+  let target;
   const urls = [];
   dialog.onclose = () => {
     urls.forEach((url) => URL.revokeObjectURL(url));
     dialog.remove();
   };
-  dialog.oncancel = (e) => {
-    if (busy) e.preventDefault();
-  };
   close.onclick = () => dialog.close();
-  async function run(fn) {
-    if (busy) return;
-    busy = true;
-    dialog.inert = true;
-    status.textContent = "";
-    try {
-      await fn();
-    } catch (error) {
-      status.textContent =
-        error.name === "AbortError"
-          ? "Selection cancelled."
-          : error instanceof DOMException
-            ? "Couldn’t access that folder. Choose a writable folder or use the web option."
-            : error.message;
-    } finally {
-      busy = false;
-      dialog.inert = false;
-    }
-  }
+  const run = saveActions(dialog, status);
   if (pick)
     pick.onclick = () =>
       run(async () => {
@@ -166,23 +195,12 @@ export function boxSave(delivery, expected, fetchApprovedZip) {
       status.textContent =
         "All three files matched on this device. Check Box Drive sync before sharing. Cloud upload has not been confirmed.";
     });
-  for (const [file, blob] of files) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "jump";
-    button.textContent = file;
-    button.onclick = () =>
-      run(async () => {
-        const data = blob || (await fetchApprovedZip());
-        if (!blob && (await sha256(data)) !== expected)
-          throw new Error("ZIP mismatch. Download stopped.");
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(data);
-        urls.push(a.href);
-        a.download = file;
-        a.click();
-      });
-    find(".links").append(button);
-  }
+  manualDownloads(find(".links"), {
+    files,
+    delivery,
+    fetchApprovedZip,
+    run,
+    urls,
+  });
   dialog.showModal();
 }

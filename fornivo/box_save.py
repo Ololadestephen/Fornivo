@@ -1,7 +1,9 @@
 """Private fixture controller only. No visitor input, overwrite or sharing routes."""
 
 import json
+from collections.abc import Callable
 from dataclasses import asdict
+from typing import TypedDict
 from uuid import uuid4
 
 from fornivo.box import box_id
@@ -15,7 +17,25 @@ CREATE = "/2.0/folders"
 UPLOAD = "/upload/files/content"
 
 
-def release_files(manifest: Manifest, archive: bytes, proof: dict, checked: str):
+class Approval(TypedDict):
+    manifest: str
+    folder: str
+    sha256: dict[str, str]
+
+
+class SaveJob(TypedDict):
+    folder: str
+    inputs: str
+    pins: dict[str, dict[str, object]]
+    report_path: str
+    checked: str
+    proof: dict[str, object]
+    approval: Approval
+
+
+def release_files(
+    manifest: Manifest, archive: bytes, proof: dict[str, object], checked: str
+) -> tuple[Approval, dict[str, bytes]]:
     require(proof["manifest"] == manifest.identity, "Wrong verification record")
     delivery = workbook_documents(manifest, proof, checked)
     files = delivery.files(archive)
@@ -23,7 +43,7 @@ def release_files(manifest: Manifest, archive: bytes, proof: dict, checked: str)
         all(0 < len(b) <= MAX_RESPONSE for b in files.values()),
         "Readback limit exceeded",
     )
-    plan = {
+    plan: Approval = {
         "manifest": manifest.identity,
         "folder": "Fornivo release " + delivery.archive[:12],
         "sha256": {key: digest(value) for key, value in files.items()},
@@ -31,7 +51,7 @@ def release_files(manifest: Manifest, archive: bytes, proof: dict, checked: str)
     return plan, files
 
 
-def preview(gateway: Controller, job: dict):
+def preview(gateway: Controller, job: SaveJob) -> tuple[PinnedBox, dict[str, bytes]]:
     reader = PinnedBox(gateway, job)
     reader.guard()
     candidate = prepare(reader, reader.root, job["report_path"])
@@ -67,7 +87,7 @@ def create_file(gateway: Controller, folder: str, name: str, data: bytes) -> str
 
 def read_back(
     gateway: Controller, folder: str, name: str, key: str, data: bytes
-) -> dict:
+) -> dict[str, object]:
     pin = gateway.metadata(key, name, folder)
     version = box_id(pin["version"])
     remote = gateway.request(f"/2.0/files/{key}/content?version={version}")
@@ -78,7 +98,9 @@ def read_back(
     return {**pin, "sha256": digest(remote)}
 
 
-def save(gateway: Controller, job: dict, progress) -> dict:
+def save(
+    gateway: Controller, job: SaveJob, progress: Callable[[dict[str, str]], None]
+) -> dict[str, object]:
     """Run once. A conflict or failed readback leaves a partial receipt for review."""
     reader, files = preview(gateway, job)
     name = job["approval"]["folder"]
