@@ -1,25 +1,46 @@
 # Fornivo
 
-Fornivo is an experiment in checking whether a linked workbook can be handed to a recipient who has no access to the sender's account.
+Fornivo checks whether a linked XLSX still calculates when the recipient has only the files inside a ZIP. It shows the saved number, the first displayed value and the result of refreshing in LibreOffice Calc.
 
-## Open the local workspace
+## Start a private workspace
 
-With the private run evidence available, use Python 3.11+ and the dependency in `requirements.txt`. From the repository root, run
+Run from the repository root on your own computer. Use Python 3.11+, the package in `requirements.txt`, and a signed-in flyctl with Sprites 2 enabled for your personal organization. The tested CLI is 0.5.44. Keep the server running until verification and cleanup finish.
 
 ```sh
-python3 -m fornivo.workspace
+python3 -m pip install -r requirements.txt
+python3 -m fornivo.workspace --allow-one-run
 ```
 
-Open [Fornivo on this computer](http://127.0.0.1:8765/). The server listens only on loopback. Stop it with Ctrl+C. No Fly sessions, Box requests or uploads are involved.
+Open [the private workspace](http://127.0.0.1:8765/). Starting the server makes no cloud requests. Omit `--allow-one-run` for review and history only. This is a single-operator loopback app. Do not forward its port or run it on a shared computer.
+
+1. **Connect Box.** Once per installation, configure a [Box OAuth 2.0 application](https://developer.box.com/guides/authentication/oauth2/without-sdk) with read-only file access and the exact redirect URI `http://127.0.0.1:8765/box/callback`. Enter its client ID and secret locally in the setup panel or supply `FORNIVO_BOX_CLIENT_ID` and `FORNIVO_BOX_CLIENT_SECRET` in the server environment. Sign in on Box. The workspace requests [root_readonly](https://developer.box.com/guides/api-calls/permissions-and-errors/scopes), which allows reading accessible files across the account. The picker only lists opened folders. Disconnect to forget the session token. Restart to clear app credentials. Reconnect if the token expires.
+2. **Choose a linked XLSX.** Selection reads the report and its relative source into a private local ledger. Check the paths, Box versions, hashes and formulas. The current subset supports up to 64 linked cells. Many styled or complex spreadsheets are outside this subset.
+3. **Run verification.** Approve both whole files, the $0.50 existing-credit budget and removal of this run’s resources. The local controller checks the Free Plan, remaining trial, free and storage allowances, zero amount due, Sprites 2 and an empty slot inventory. Fresh runs use one clean template and two serial ephemeral workers. Each worker must have no connector grants and must pass deny-all network checks before receiving bytes. The first sees only the report. The second reopens the approved archive and refreshes its link. No Box credentials go to either worker.
+4. **Download the ZIP.** Approve export separately. For **REFRESH REQUIRED**, tell recipients to extract the entire ZIP, preserve the folders, open the report in the recorded Calc version and refresh trusted links before using the results. Stop if refresh fails. The ZIP contains only the two unchanged workbooks. The browser checks its SHA-256 before saving. Keep the downloadable private receipt separate.
+5. **Reopen history.** Opening a release checks the exact Box inputs again. Download repeats the check. A changed file blocks export even when an earlier verification succeeded. Select it again to create another release.
+
+Each server start enables at most one separately approved run. Restart for a new check. Fly spending estimates can lag. Per-Sprite limits and preflight checks cannot guarantee an instantaneous account-wide billing cap. Do not start a run if you have competing usage or insufficient credits. There is no upgrade path in the app. After an interrupted run, inspect the private run journal and compare exact creation IDs with Fly before any cleanup.
+
+The private workspace saves complete workbook bytes, Box IDs, versions, hashes and receipts under `.evidence/workspace/`, separated by account. Disconnecting keeps this local history. Protect this directory. The personal flow uses direct read-only Box OAuth. The [Fly connector](https://docs.fly.io/sprites/sprites-2/connectors) is reserved for the separate synthetic integration with a restricted controller. Never connect a personal data account to the broad synthetic fixture grant.
+
+## Replay recorded synthetic evidence
+
+With the private run evidence available, start a separate offline workspace from the repository root.
+
+```sh
+python3 -m fornivo.workspace --config .evidence/m3/workspace.json --port 8766
+```
+
+Open [recorded evidence](http://127.0.0.1:8766/). This mode makes no Box or Fly requests.
 
 - **Workspace** opens the latest recorded synthetic release. Select a workbook to inspect the path, linked cell, source value and file hash. The report name opens the release selector.
 - **Verification checks** explains the five recorded controls. **Recheck evidence** validates the saved receipts and compares both workbooks with the local snapshot. A current badge applies only to this snapshot.
 - **Release history** shows what changed between the two pinned versions. An older receipt stays with its original versions. Missing, mismatched or unavailable inputs block export.
 - **Review export** requires consent to both entire files and the refresh instructions. The downloaded ZIP matches the recorded archive. Save the recipient instructions separately to preserve those exact bytes. The app keeps a local copy and decision log in the private configuration directory under `exports/`. Downloading the redacted JSON receipt alone never authorizes export.
 
-The workspace expects the two saved synthetic releases. The configuration and evidence are deliberately excluded from Git. Use `--config PATH` or the default `.evidence/m3/workspace.json`. The JSON object takes a display `name`, paths named `run` (M2 directory), `origin` (Gate 0 directory), `history` (M1 SQLite file) and `snapshot` (Box metadata and workbook copies). Supply independently trusted `index_sha256`, `ledger_sha256` and `history_sha256` for the M2 index, M2 database and M1 database respectively. Relative paths resolve from the working directory. Keep this file and the private evidence under your control. A checkout without these files can still run the offline sample below.
+The workspace expects the two saved synthetic releases. The configuration and evidence are deliberately excluded from Git. Provide the configuration with `--config PATH`. The JSON object takes a display `name`, paths named `run` (M2 directory), `origin` (Gate 0 directory), `history` (M1 SQLite file) and `snapshot` (Box metadata and workbook copies). Supply independently trusted `index_sha256`, `ledger_sha256` and `history_sha256` for the M2 index, M2 database and M1 database respectively. Relative paths resolve from the working directory. Keep this file and the private evidence under your control. A checkout without these files can still run the offline sample below.
 
-The optional browser test uses Node, Playwright and local Chromium. Set `CHROME_PATH` for a custom executable and `FORNIVO_TEST_CONFIG` for a different configuration. Run `node --test fornivo/web/app.test.js` with Playwright on the Node module path. The test uses a temporary snapshot and export ledger and skips when private evidence is absent.
+The optional browser test uses Node, Playwright and local Chromium. Set `CHROME_PATH` for a custom executable and `FORNIVO_TEST_CONFIG` for a different configuration. Run `node --test fornivo/web/*.test.js` with Playwright on the Node module path. The historical test skips when private evidence is absent. The live-interface test uses mocked Box and Fly transport with a temporary ledger.
 
 ## Review a release offline
 
@@ -67,7 +88,7 @@ The M2 run used a controller with the approved Box connection and five serial Sp
 | Offline replay of the same rate-3 ZIP | 20 | 20 | 30 |
 | Separate fresh control | 30 | 30 | 30 |
 
-These are synthetic observations of one formula on LibreOffice Calc 26.2.7.3. The report remained unchanged and requires refresh. The fresh control was generated for testing only. The live verifier accepts only the exact approved synthetic bytes. The offline dependency reader supports a wider set of filenames and cell positions.
+These are synthetic observations of one formula on LibreOffice Calc 26.2.7.3. The report remained unchanged and requires refresh. The fresh control was generated for testing only. The M2 harness accepts only the exact approved synthetic bytes. The private workspace resolves filenames and cell positions from the selected workbooks.
 
 ### Recheck a saved run offline
 
