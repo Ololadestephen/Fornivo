@@ -65,6 +65,35 @@ test(
       summary,
     );
     await page.click("#method summary");
+    await page.click('a[href="#history"]');
+    await page.click("#before");
+    const releases = page.locator("#versions");
+    assert.match(await releases.innerText(), /Not yet created/);
+    assert.doesNotMatch(await releases.innerText(), /Outdated/);
+    await page.focus("#after");
+    await page.keyboard.press("Enter");
+    assert.deepEqual(await releases.locator("td").allTextContents(), [
+      "3",
+      "4",
+      "20",
+      "20",
+      "20",
+      "20",
+      "30",
+      "40",
+      "Outdated",
+      "Current at check",
+      "Refresh required",
+      "Refresh required",
+    ]);
+    await page.click(".release-table summary");
+    const hashes = await page.locator("#version-hashes dd").allTextContents();
+    assert.equal(hashes.at(-1), summary.cases.rate3.zip);
+    assert.ok(hashes.includes(summary.cases.rate4.zip));
+    await page.click("#inspect-replay");
+    assert.equal(await page.locator("#pick").inputValue(), "replay");
+    assert.equal(await page.innerText("#refreshed"), "?");
+    await page.click("#cases button[value=rate3]");
     await page.click(".box-link");
     assert.equal(page.url(), origin + "/demo#box");
     assert.equal(await page.locator("#saved-files details").count(), 3);
@@ -185,6 +214,8 @@ test(
     await page.setViewportSize({ width: 320, height: 740 });
     await page.reload();
     await page.locator("#compare").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(page.url(), origin + "/demo#box");
     assert.ok(
       await page.locator("#box-title").evaluate((element) => {
         const rect = element.getBoundingClientRect();
@@ -197,6 +228,25 @@ test(
       await page.evaluate(() => document.documentElement.scrollWidth),
       320,
     );
+    await page.goto(origin + "/demo#history");
+    await page.click(".release-table summary");
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      320,
+    );
+    await page.route(
+      "**/demo.json",
+      (route) => {
+        const changed = structuredClone(summary);
+        changed.cases.replay.files["Inputs/Rates.xlsx"] =
+          changed.cases.rate4.files["Inputs/Rates.xlsx"];
+        return route.fulfill({ json: changed });
+      },
+      { times: 1 },
+    );
+    await page.reload();
+    await page.getByText(/Couldn’t load the recorded checks/).waitFor();
+    assert.ok(await page.isHidden("#history"));
     await page.route("**/demo.json", (route) => {
       summary.oauth_save.payload_sha256["Verification.json"] = "0".repeat(64);
       return route.fulfill({ json: summary });

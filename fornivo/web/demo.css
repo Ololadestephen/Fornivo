@@ -517,3 +517,118 @@ h2 {
     padding: var(--md);
   }
 }
+
+.opening nav {
+  flex-wrap: wrap;
+  gap: 0 var(--lg);
+  color: var(--deep);
+}
+.opening nav a,
+#inspect-replay {
+  text-decoration: underline;
+  text-underline-offset: var(--hair);
+}
+#cases-start,
+#history {
+  scroll-margin-top: var(--lg);
+}
+#history {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: var(--gap);
+  border-top: 1px solid var(--rule);
+  padding-block: var(--gap);
+  color: var(--muted);
+}
+#history h2 {
+  margin: var(--sm) 0 var(--md);
+  color: var(--ink);
+}
+.switch {
+  display: flex;
+  max-width: 22rem;
+  margin-block: var(--lg) var(--md);
+  padding: var(--hair);
+  border-radius: var(--radius);
+  background: var(--tint);
+}
+.switch button {
+  flex: 1;
+  min-height: var(--tap);
+  padding: var(--hair);
+  font-size: var(--small);
+  font-weight: 600;
+  border-radius: var(--hair);
+}
+.switch [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--white);
+}
+#inspect-replay {
+  margin-top: var(--xs);
+  color: var(--deep);
+  font-size: var(--small);
+}
+.release-table {
+  font-size: var(--small);
+  color: var(--ink);
+}
+.release-table table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.release-table caption {
+  text-align: left;
+  background: var(--tint);
+  padding: var(--sm);
+  border-radius: var(--radius) var(--radius) 0 0;
+  font-weight: 600;
+}
+.release-table :is(th, td) {
+  padding: var(--xs) var(--hair);
+  border-bottom: 1px solid var(--rule);
+  line-height: 1.3;
+}
+.release-table th {
+  font-weight: 600;
+}
+.release-table th[scope="row"] {
+  text-align: left;
+  font-weight: 400;
+  color: var(--muted);
+}
+.release-table td[rowspan] {
+  color: var(--muted);
+  background: var(--white);
+}
+#versions tr:nth-child(4) td {
+  font-weight: 600;
+  color: var(--deep);
+  background: var(--tint);
+}
+.release-table summary {
+  color: var(--deep);
+}
+#version-hashes dd {
+  font: var(--caption)/1.5 monospace;
+  overflow-wrap: anywhere;
+  margin-bottom: var(--sm);
+}
+@media (max-width: 54rem) {
+  #history {
+    grid-template-columns: 100%;
+    gap: var(--md);
+    padding-block: var(--xl);
+  }
+}
+@media (max-width: 38rem) {
+  .release-table {
+    font-size: var(--caption);
+  }
+  .opening nav {
+    gap: 0 var(--md);
+  }
+}

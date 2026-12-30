@@ -42,7 +42,11 @@
             The sample is synthetic. Each unit represents $1,000 in this
             example. No verification attempts are used.
           </p>
-          <a class="jump box-link" href="#box">Explore Save to Box</a>
+          <nav aria-label="Demo sections">
+            <a class="jump" href="#cases-start">Try the cases</a>
+            <a class="jump" href="#history">Compare releases</a>
+            <a class="jump box-link" href="#box">Save to Box</a>
+          </nav>
         </div>
         <section class="connector" aria-labelledby="connector-title">
           <h2 id="connector-title">Box connector on Fly Sprites</h2>
@@ -101,7 +105,7 @@
         <a href="/demo.json">read the recorded results</a>.</noscript
       >
       <div id="demo" hidden>
-        <div class="play">
+        <div class="play" id="cases-start" tabindex="-1">
           <aside aria-label="Case selection">
             <h3 id="case-label">Choose a case</h3>
             <select id="pick" aria-labelledby="case-label"></select>
@@ -201,6 +205,45 @@
               download="Fornivo-recorded-demo.json"
               >Save evidence</a
             >
+          </div>
+        </section>
+        <section id="history" aria-labelledby="history-title" tabindex="-1">
+          <div>
+            <p class="caption">Recorded release history</p>
+            <h2 id="history-title">Which ZIP still applies?</h2>
+            <p>
+              The supplier replaced rate 3 with rate 4 in Box. Compare the
+              releases at each point in the recording.
+            </p>
+            <div
+              class="switch"
+              role="group"
+              aria-label="Recorded source change"
+            >
+              <button id="before" aria-pressed="false">Before change</button>
+              <button id="after" aria-pressed="true">After change</button>
+            </div>
+            <p id="change-note" role="status"></p>
+            <a class="jump" href="#cases-start" id="inspect-replay"
+              >Try the offline replay</a
+            >
+          </div>
+          <div class="release-table">
+            <table>
+              <caption id="source-at-check"></caption>
+              <thead>
+                <tr>
+                  <td></td>
+                  <th scope="col">Earlier ZIP</th>
+                  <th scope="col">Later ZIP</th>
+                </tr>
+              </thead>
+              <tbody id="versions"></tbody>
+            </table>
+            <details>
+              <summary>Compare the file hashes</summary>
+              <dl id="version-hashes"></dl>
+            </details>
           </div>
         </section>
         <section id="box" tabindex="-1" aria-labelledby="box-title">

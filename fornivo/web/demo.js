@@ -93,6 +93,86 @@ function showRecap() {
   ]);
 }
 
+function showHistory(after) {
+  const { rate3, rate4, replay } = data.cases;
+  const source = "Inputs/Rates.xlsx";
+  const selected = after ? rate4 : rate3;
+  byId("before").setAttribute("aria-pressed", String(!after));
+  byId("after").setAttribute("aria-pressed", String(after));
+  byId("source-at-check").textContent =
+    `Rates.xlsx in Box · Rate ${selected.source} at check time`;
+  byId("change-note").textContent = after
+    ? `The earlier ZIP is outdated for rate ${rate4.source}. It still reproduced ${replay.refreshed} offline because it kept rate ${replay.source}. Its receipt covers that version only.`
+    : `The first ZIP contains the rate ${rate3.source} source. It was current then, but recipients still had to refresh to see ${rate3.refreshed}.`;
+  byId("inspect-replay").hidden = !after;
+
+  const current = (sample) =>
+    sample.files[source] === selected.files[source]
+      ? "Current at check"
+      : "Outdated";
+  const fields = [
+    ["Source rate", (sample) => sample.source],
+    ["Saved", (sample) => sample.saved],
+    ["On open", (sample) => sample.opened],
+    ["After refresh", (sample) => sample.refreshed],
+    ["Source status", current],
+    [
+      "Recipient",
+      (sample) =>
+        sample.status === "REFRESH_REQUIRED" ? "Refresh required" : "Unknown",
+    ],
+  ];
+  const rows = byId("versions");
+  rows.replaceChildren();
+  for (const [index, [label, value]] of fields.entries()) {
+    const row = rows.insertRow();
+    const heading = document.createElement("th");
+    heading.scope = "row";
+    heading.textContent = label;
+    row.append(heading);
+    row.insertCell().textContent = value(rate3);
+    if (after) row.insertCell().textContent = value(rate4);
+    else if (index === 0) {
+      const pending = row.insertCell();
+      pending.rowSpan = fields.length;
+      pending.textContent = "Not yet created";
+    }
+  }
+  const hashes = [
+    ["Unchanged Report.xlsx", rate3.files["Report.xlsx"]],
+    ["Rate 3 source", rate3.files[source]],
+    ["Earlier ZIP", rate3.zip],
+  ];
+  if (after)
+    hashes.push(
+      ["Rate 4 source", rate4.files[source]],
+      ["Later ZIP", rate4.zip],
+      ["Earlier ZIP replayed offline", replay.zip],
+    );
+  showFields(byId("version-hashes"), hashes);
+}
+
+function setupHistory() {
+  const { rate3, rate4, replay } = data.cases;
+  const source = "Inputs/Rates.xlsx";
+  if (
+    !rate3.files[source] ||
+    !rate4.files[source] ||
+    rate3.files[source] === rate4.files[source] ||
+    rate3.files[source] !== replay.files[source] ||
+    rate3.refreshed !== replay.refreshed ||
+    rate3.source !== replay.source ||
+    rate3.zip === rate4.zip ||
+    data.connector_run.currentness_at_check !== "CURRENT" ||
+    rate3.status !== "REFRESH_REQUIRED"
+  )
+    throw new Error();
+  byId("before").onclick = () => showHistory(false);
+  byId("after").onclick = () => showHistory(true);
+  byId("inspect-replay").onclick = () => select("replay", false);
+  showHistory(true);
+}
+
 function updateProgress() {
   byId("recap").hidden = seen.size !== keys.length;
   byId("counter").textContent = `${seen.size} of ${keys.length} explored`;
@@ -327,6 +407,7 @@ async function start() {
   showConnectorRun();
   showDirectSave();
   showRecap();
+  setupHistory();
   for (const key of keys) {
     if (!data.cases[key]) throw new Error();
     const button = document.createElement("button");
@@ -347,6 +428,7 @@ async function start() {
   };
   byId("reset").onclick = () => {
     seen.clear();
+    showHistory(true);
     updateProgress();
     select(keys[0]);
   };
@@ -355,7 +437,11 @@ async function start() {
   select(keys[0], false);
   byId("loading").hidden = true;
   byId("demo").hidden = false;
-  if (location.hash === "#box") byId("box").scrollIntoView();
+  const anchor = location.hash;
+  if (["#box", "#history", "#cases-start"].includes(anchor)) {
+    await document.fonts.ready;
+    if (location.hash === anchor) byId(anchor.slice(1)).scrollIntoView();
+  }
 }
 
 start().catch(() => {
