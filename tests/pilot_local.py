@@ -53,7 +53,7 @@ def main():
                 "files": {"zip": {}, "guide": {}, "receipt": {}},
             }
             patch("fornivo.box_session.Account", return_value=account).start()
-            patch.object(App, "connect", return_value="mock").start()
+            patch.object(App, "exchange_code", return_value="mock").start()
             patch.object(App, "revoke").start()
             web.controller = Controller(app)
         service = application(web)

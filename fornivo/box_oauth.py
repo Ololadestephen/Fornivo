@@ -7,11 +7,10 @@ from time import monotonic
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from fornivo.box import Item, Page, box_id
+from fornivo.box_endpoints import API, AUTH
 from fornivo.opc import MAX_FILE
 from fornivo.scope import Blocked, portable, require
 
-API = "api.box.com"
-AUTH = "https://account.box.com/api/oauth2/authorize"
 FIELDS = "type,id,name,parent,file_version,etag,size,sha1"
 MAX_JSON = 2**21
 STATE_TTL = 600

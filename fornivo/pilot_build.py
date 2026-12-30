@@ -12,7 +12,9 @@ from fornivo.scope import require
 WEB_ONLY = (
     "box_bridge",
     "box_cloud",
+    "box_endpoints",
     "box_session",
+    "box_launch",
     "delivery",
     "pilot",
     "public",

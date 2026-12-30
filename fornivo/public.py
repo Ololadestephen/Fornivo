@@ -182,7 +182,7 @@ class BoxRoutes:
         key = self.web.pilot.tickets.box_grant(
             env["HTTP_X_TICKET"], scope, consume=action == "save"
         )
-        return self.web.controller.execute(action, key, approval, data)
+        return self.web.controller.dispatch_box(action, key, approval, data)
 
 
 def application(web: Web):

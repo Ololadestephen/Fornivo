@@ -14,6 +14,7 @@ from fornivo.release import canonical
 from fornivo.scope import Blocked, require
 
 FAILURE = "Box is unavailable. You can still download the ZIP."
+MAX_ENVELOPE = 1024
 ROUTES = tuple(
     "/api/box/" + action for action in ("begin", "connect", "folders", "save", "cancel")
 )
@@ -27,9 +28,11 @@ class Channel:
         sock.settimeout(90)
         self.reader = sock.makefile("rb")
 
-    def execute(self, action: str, key: str, approval: str, body: bytes):
+    def dispatch_box(
+        self, action: str, key: str, approval: str, body: bytes
+    ) -> dict[str, object]:
         header = canonical([action, key, approval, len(body)])
-        require(len(header) < 1024, "Invalid Box approval.")
+        require(len(header) < MAX_ENVELOPE, "Invalid Box approval.")
         try:
             self.sock.sendall(header + b"\n" + body)
             reply = json.loads(self.reader.readline(MAX_REPLY + 1))
@@ -47,7 +50,7 @@ def respond(controller: Controller, header: bytes, reader) -> bytes:
         require(0 < size <= MAX_BODY, FAILURE)
         data = reader.read(size)
         require(len(data) == size, FAILURE)
-        result = controller.execute(action, key, approval, data)
+        result = controller.dispatch_box(action, key, approval, data)
         encoded = canonical({"result": result})
         require(len(encoded) < MAX_REPLY, FAILURE)
         return encoded
@@ -66,13 +69,13 @@ def respond(controller: Controller, header: bytes, reader) -> bytes:
         return canonical({"error": FAILURE})
 
 
-def listen(controller: Controller, sock: socket.socket):
+def listen(controller: Controller, sock: socket.socket) -> None:
     with sock, sock.makefile("rb") as reader:
         while True:
             if not select.select([sock], [], [], 5)[0]:
                 controller.expire()
                 continue
-            header = reader.readline(1025)
+            header = reader.readline(MAX_ENVELOPE + 1)
             if not header or not header.endswith(b"\n"):
                 break
             sock.sendall(respond(controller, header, reader) + b"\n")

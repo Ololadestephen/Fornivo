@@ -8,13 +8,12 @@ from dataclasses import dataclass, field
 from urllib.parse import urlencode
 
 from fornivo.box import box_id
+from fornivo.box_endpoints import API, AUTH, UPLOAD
 from fornivo.release import canonical, digest
 from fornivo.scope import Blocked, require
 
-API = "api.box.com"
-UPLOAD = "upload.box.com"
 FIELDS = "id,type,name,parent,owned_by,shared_link,has_collaborations"
-MAX_REPLY = 512 * 1024
+MAX_REPLY = 2**19
 UNAVAILABLE = (
     "Box could not complete this request. Check your permissions or try again."
 )
@@ -36,9 +35,9 @@ class App:
                 "scope": "root_readwrite",
             }
         )
-        return "https://account.box.com/api/oauth2/authorize?" + query
+        return AUTH + "?" + query
 
-    def oauth(self, endpoint: str, **values: str):
+    def oauth(self, endpoint: str, **values: str) -> dict[str, object]:
         data = urlencode(
             dict(client_id=self.client, client_secret=self.secret, **values)
         )
@@ -50,7 +49,7 @@ class App:
             200,
         )
 
-    def connect(self, code: str) -> str:
+    def exchange_code(self, code: str) -> str:
         result = self.oauth(
             "/oauth2/token",
             grant_type="authorization_code",
@@ -67,7 +66,7 @@ class App:
 
 def exchange(
     host: str, path: str, headers: dict[str, str], data: bytes | None, status: int
-):
+) -> dict[str, object]:
     """No redirects, proxy settings, provider errors or token-bearing logs."""
     require(
         host in (API, UPLOAD)
@@ -89,7 +88,7 @@ def exchange(
         conn.close()
 
 
-def private(item, owner: str) -> bool:
+def private(item: dict[str, object], owner: str) -> bool:
     return (
         item.get("owned_by", {}).get("id") == owner
         and item.get("shared_link", False) is None
@@ -104,7 +103,7 @@ class Account:
         self.owner = box_id(user["id"])
         self.name = user["name"]
 
-    def api(self, route: str, body: bytes | None = None):
+    def api(self, route: str, body: bytes | None = None) -> dict[str, object]:
         return exchange(
             API,
             "/2.0/" + route,
@@ -126,7 +125,7 @@ class Account:
         )
         return row["name"]
 
-    def folders(self, key: str, marker: str):
+    def folders(self, key: str, marker: str) -> dict[str, object]:
         name = self.folder(key)
         query = {"fields": FIELDS, "usemarker": "true", "limit": "100"}
         if marker:
@@ -143,7 +142,7 @@ class Account:
             ],
         }
 
-    def upload(self, parent: str, filename: str, data: bytes):
+    def create_file(self, parent: str, filename: str, data: bytes) -> dict[str, str]:
         boundary = secrets.token_hex(24)
         attrs = json.dumps({"name": filename, "parent": {"id": parent}})
         prefix = (
@@ -179,7 +178,9 @@ class Account:
         )
         return {"id": key, "version": pin, "sha1": row["sha1"], "sha256": digest(data)}
 
-    def save(self, parent: str, folder_name: str, files: dict[str, bytes]):
+    def save(
+        self, parent: str, folder_name: str, files: dict[str, bytes]
+    ) -> dict[str, object]:
         self.folder(parent)
         body = canonical({"name": folder_name, "parent": {"id": parent}})
         try:
@@ -188,7 +189,7 @@ class Account:
             saved = {}
             for filename, data in files.items():
                 self.check_destination(folder, folder_name, parent)
-                saved[filename] = self.upload(folder, filename, data)
+                saved[filename] = self.create_file(folder, filename, data)
             self.check_destination(folder, folder_name, parent)
             require(len({item["id"] for item in saved.values()}) == 3, UNAVAILABLE)
             return {"folder": folder, "files": saved}
@@ -204,7 +205,7 @@ class Account:
                 "Save incomplete. Check Box for a partial folder before trying again."
             ) from exc
 
-    def check_destination(self, key: str, name: str, parent: str):
+    def check_destination(self, key: str, name: str, parent: str) -> None:
         row = self.api(f"folders/{key}?fields={FIELDS}")
         require(
             row["id"] == key

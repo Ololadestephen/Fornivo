@@ -30,7 +30,7 @@ class Session:
     pages: int = 0
     marker: str = ""
 
-    def browse(self, key: str, more: bool):
+    def browse(self, key: str, more: bool) -> dict[str, object]:
         require(self.account is not None, EXPIRED)
         require(
             self.pages < 30 and key in self.available, "Choose a listed private folder."
@@ -65,12 +65,12 @@ class Controller:
         except (OSError, ValueError, RuntimeError, http.client.HTTPException):
             return False
 
-    def expire(self):
+    def expire(self) -> None:
         for key, session in list(self.sessions.items()):
             if session.until <= monotonic():
                 self.close(key)
 
-    def connect(self, session: Session, body: bytes):
+    def finish_sign_in(self, session: Session, body: bytes) -> dict[str, object]:
         data = json.loads(body)
         code = data["code"]
         require(
@@ -81,7 +81,7 @@ class Controller:
             EXPIRED,
         )
         session.state = ""
-        token = self.app.connect(code)
+        token = self.app.exchange_code(code)
         try:
             session.account = Account(token)
         finally:
@@ -89,7 +89,9 @@ class Controller:
                 self.revoke(token)
         return session.browse("0", False)
 
-    def execute(self, action: str, key: str, approval: str, body: bytes):
+    def dispatch_box(
+        self, action: str, key: str, approval: str, body: bytes
+    ) -> dict[str, object]:
         self.expire()
         if action == "begin":
             delivery = Delivery(**json.loads(body))
@@ -110,7 +112,7 @@ class Controller:
         session = self.sessions.get(key)
         require(session is not None, EXPIRED)
         if action == "connect":
-            return self.connect(session, body)
+            return self.finish_sign_in(session, body)
         if action == "folders":
             choice = json.loads(body)
             return session.browse(box_id(choice["id"]), choice["more"] is True)
