@@ -59,15 +59,17 @@ Visitors share 25 verification attempts. The persistent counter includes four ea
 
 After verification, review the result and approve export. **Download ZIP** still works without Box. To keep a release in your Box account, choose **Save to Box**. This uses no additional verification attempt.
 
-**Direct save requires operator configuration.** When **Sign in to Box** appears, authorize Fornivo in the Box window. Select a private folder you own and confirm **Save 3 files here**. The controller creates a new subfolder, uploads the two companion files and writes the approved ZIP last. **Open in Box** appears after Box returns matching file versions, sizes and SHA-1 checksums for all three files. This check uses file metadata. Only the recorded synthetic connector run downloaded all three files for a byte comparison.
+**Save directly from the [public workspace](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/workspace)**
 
-Box requests [read and write access](https://developer.box.com/guides/api-calls/permissions-and-errors/scopes) for this feature. The controller uses it to identify your account, list private folders, create a new folder and files, and check metadata. It holds the access token in memory for one save, requests revocation on completion, cancellation or session expiry, and discards refresh tokens. When sign-in is unavailable you can still use the following options.
+1. Choose **Sign in to Box** and authorize Fornivo in the Box window. No installation or developer setup is needed for visitors.
+2. Choose **All Files** or a private folder you own. Check the account name and destination, then select **Save 3 files here**.
+3. Choose **Open in Box** to see the new subfolder. It contains the verified ZIP, `Verification.json` and `Recipient instructions.txt`. For **REFRESH REQUIRED**, the original report still opens with its saved values. Extract the ZIP and refresh trusted links before using the figures.
 
-1. Review the three files. The ZIP contains the byte-identical originals. `Verification.json` contains the checked values or table dimensions, hashes and result. `Recipient instructions.txt` explains what to do before using the files.
-2. On a computer with Box Drive and a browser that supports folder selection, choose a private folder inside Box Drive. Confirm the destination and select **Save 3 files**. Anyone with access to the folder can read the original contents.
-3. Fornivo creates a new subfolder and reads each file back locally. Check [Box Drive sync](https://support.box.com/hc/en-us/articles/50770831834003-Box-Drive-How-Moves-and-Copies-Reach-Box) before sharing. If a write stops, discard the incomplete copy and retry in a new folder.
+Box requests [read and write access](https://developer.box.com/guides/api-calls/permissions-and-errors/scopes). The controller identifies your account, lists private folders, creates a new folder and files, and checks the file versions, sizes and SHA-1 checksums returned by Box. It holds the access token in memory for one save, requests revocation on completion, cancellation or session expiry, and discards refresh tokens. If a save is interrupted, check Box for an incomplete folder before retrying. Fornivo leaves existing files untouched.
 
-With Box on the web, download the three files individually and upload them together to a new private folder. The browser cannot confirm cloud sync. The public pilot has no access to the private synthetic connector or its Box account.
+**What the live test covered.** On 30 December 2026 the owner signed in through the Fornivo OAuth app and saved the recorded rate 4 release to a private folder in the synthetic account. The controller confirmed three new files against the approved bytes using Box metadata, rechecked both original versions and confirmed token revocation. The ZIP matched the [recorded rate 4 hash](fornivo/web/demo.json). The separate Fly connector test also downloaded the three saved versions for byte comparison. Neither check predicts the access policies of another Box account.
+
+**Other ways to save.** If sign-in is unavailable, download the ZIP or expand **Other ways to save**. With Box Drive, choose a destination, confirm the three files and check [Box Drive sync](https://support.box.com/hc/en-us/articles/50770831834003-Box-Drive-How-Moves-and-Copies-Reach-Box) before sharing. The browser can check local files only in that mode. You can also download the files separately and upload them to Box yourself.
 
 ### Deployment checks
 
