@@ -13,6 +13,7 @@ from fornivo.ledger import Ledger
 from fornivo.release import Currentness, Manifest, digest, prepare, recheck
 from fornivo.scope import Blocked, Changed, Missing, require
 from fornivo.snapshot import Snapshot
+from fornivo.sprites import write_once
 from fornivo.workflow import Releases
 
 
@@ -28,7 +29,7 @@ class Catalog:
     ledger_sha256: str
 
     @classmethod
-    def load(cls, path: Path):
+    def load(cls, path: Path) -> "Catalog":
         config = json.loads(path.read_bytes())
         for field in ("run", "origin", "history", "snapshot"):
             config[field] = Path(config[field])
@@ -39,13 +40,13 @@ class Catalog:
         require(digest(data) == self.history_sha256, "Release history has changed.")
         with TemporaryDirectory() as scratch:
             db = Path(scratch) / "releases.sqlite"
-            db.write_bytes(data)
+            write_once(db, data)
             with closing(Ledger(db)) as ledger:
                 records = [ledger.read(key) for key in ledger.ids()]
         require(len(records) == 2, "Expected both recorded input versions.")
         return [r.manifest for r in records]
 
-    def results(self) -> dict:
+    def results(self) -> dict[str, object]:
         evidence = audit(self.run, self.origin, self.index_sha256, self.ledger_sha256)
         checks = {c["case"]: c for c in evidence["controls"]}
         entries = [self.entry(m, checks) for m in self.manifests()]
@@ -53,6 +54,7 @@ class Catalog:
             {e["case"] for e in entries} == {"rate3", "rate4"},
             "Unexpected release history.",
         )
+        entries.sort(key=lambda e: e["number"], reverse=True)
         return {
             "name": self.name,
             "releases": entries,
@@ -63,7 +65,7 @@ class Catalog:
             "index": self.index_sha256,
         }
 
-    def entry(self, m: Manifest, checks: dict) -> dict:
+    def entry(self, m: Manifest, checks: dict[str, dict]) -> dict[str, object]:
         (case,) = [
             k
             for k in ("rate3", "rate4")

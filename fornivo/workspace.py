@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import logging
 import sqlite3
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -11,6 +12,7 @@ from threading import Lock
 from fornivo.catalog import Catalog
 from fornivo.scope import Blocked, require
 
+MAX_REVIEW_BYTES = 4 * 1024
 ASSETS = Path(__file__).with_name("web")
 ROUTES = {
     "/": ("index.html", "text/html; charset=utf-8"),
@@ -35,8 +37,8 @@ class Workspace(BaseHTTPRequestHandler):
     server: LocalServer
 
     def log_message(self, *args):
-        # Keep release paths, requests and errors out of console logs.
-        return
+        # Do not log paths, provider errors or request data.
+        logging.getLogger(__name__).debug("Local HTTP request processed")
 
     def send_data(self, data: bytes, media: str, code: int = 200) -> None:
         self.send_response(code)
@@ -63,7 +65,14 @@ class Workspace(BaseHTTPRequestHandler):
     def allowed(self) -> bool:
         return (
             self.headers.get("Host") == self.server.host
-            and self.headers.get("Sec-Fetch-Site", "none") in ("same-origin", "none")
+            and (
+                self.headers.get("Sec-Fetch-Site", "none") in ("same-origin", "none")
+                or (
+                    self.command == "GET"
+                    and self.path == "/"
+                    and self.headers.get("Sec-Fetch-Dest") == "document"
+                )
+            )
             and self.headers.get("Origin", "http://" + self.server.host)
             == "http://" + self.server.host
         )
@@ -96,7 +105,7 @@ class Workspace(BaseHTTPRequestHandler):
                 self.respond(self.server.catalog.results())
                 return
             size = int(self.headers.get("Content-Length", 0))
-            require(0 < size <= 4096, "Invalid review request.")
+            require(0 < size <= MAX_REVIEW_BYTES, "Invalid review request.")
             self.connection.settimeout(5)
             request = json.loads(self.rfile.read(size))
             require(isinstance(request, dict), "Invalid review request.")

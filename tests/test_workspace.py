@@ -115,3 +115,9 @@ class PrivateRoutesTest(unittest.TestCase):
         self.assertEqual(response.status, 409)
         self.assertNotIn(b"confidential", response.read())
         self.assertEqual(response.getheader("Cache-Control"), "no-store")
+
+    def test_incoming_link_opens_only_static_shell(self):
+        headers = {"Sec-Fetch-Site": "cross-site", "Sec-Fetch-Dest": "document"}
+        self.assertEqual(self.request("GET", "/", **headers).status, 200)
+        self.assertEqual(self.request("GET", "/api/releases", **headers).status, 403)
+        self.server.catalog.results.assert_not_called()
