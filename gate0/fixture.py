@@ -2,6 +2,8 @@
 
 from hashlib import sha256
 from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 SHEET = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
@@ -93,3 +95,21 @@ def package(rate: int | None, *, fresh: bool = False) -> dict[str, bytes]:
 
 def hashes(files: dict[str, bytes]) -> dict[str, str]:
     return {path: sha256(data).hexdigest() for path, data in files.items()}
+
+
+def write_once(path: Path, content: bytes) -> None:
+    """Publish complete evidence on one filesystem, refusing any overwrite."""
+    with TemporaryDirectory(dir=path.parent) as temp:
+        staged = Path(temp) / "pending"
+        with staged.open("xb") as stream:
+            stream.write(content)
+        path.hardlink_to(staged)
+
+
+def stage(root: Path, files: dict[str, bytes]) -> None:
+    if set(files) not in ({REPORT}, {REPORT, SOURCE}):
+        raise ValueError("Unexpected fixture paths")
+    for name, content in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_once(path, content)
