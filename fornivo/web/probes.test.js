@@ -1,0 +1,82 @@
+const test = require("node:test"),
+  assert = require("node:assert/strict");
+const { inquire, workbookFacts, constraint } = require("./agent/probes.js");
+const { quoteFacts } = require("./agent/quote-facts.js");
+const data = require("./demo.json");
+const facts = quoteFacts(data);
+const goal = "Is the supplier asking for more?";
+test("model sees categories only and a changed result can change the investigation", async () => {
+  const frames = [];
+  const decide = async (frame) => {
+    frames.push(frame);
+    const [v, s] = frame.observations;
+    return {
+      action: !v
+        ? "versions"
+        : v === "versions:same"
+          ? "stop"
+          : !s
+            ? "source"
+            : "supplier",
+    };
+  };
+  const result = await inquire(facts, "30000", goal, decide);
+  assert.deepEqual(frames.at(-1), {
+    goal,
+    limit: true,
+    history: true,
+    observations: ["versions:up", "source:changed"],
+  });
+  assert.match(result.bound.detail, /\$10,000/);
+  assert.match(result.note, /\$3,000.*\$4,000/);
+  assert.equal(result.steps.length, 2);
+  assert.equal(
+    (
+      await inquire(
+        { ...facts, prior: { ...facts.prior, refresh: "40000" } },
+        "30000",
+        goal,
+        decide,
+      )
+    ).action,
+    "stop",
+  );
+});
+test("even a valid model action needs evidence and may never grant export", async () => {
+  for (const actions of [
+    ["client"],
+    ["supplier"],
+    ["missing", "missing"],
+    ["versions", "approve"],
+    ["source", "impact", "ceiling"],
+    ["constructor"],
+    ["__proto__"],
+  ]) {
+    await assert.rejects(
+      inquire(facts, "30000", goal, async () => ({ action: actions.shift() })),
+    );
+  }
+  await assert.rejects(
+    inquire(facts, "", goal, async () => ({ action: "source", send: true })),
+  );
+  await assert.rejects(
+    inquire({ ...facts, prior: null }, "", goal, async () => ({
+      action: "versions",
+    })),
+  );
+  const actions = ["ceiling", "client"];
+  await assert.rejects(
+    inquire(facts, "40000", goal, async () => ({ action: actions.shift() })),
+  );
+});
+test("decimal ceilings apply to the selected numeric output, independent of AI and formatting", () => {
+  const receipt = require("./budget.json");
+  const f = workbookFacts(receipt, { report: "wrong", cells: [] }, 0, 1);
+  assert.equal(f.prior, null);
+  assert.equal(constraint(f, "92500").outcome, "within");
+  assert.match(constraint(f, "92499.99").detail, /by 0.01\./);
+  assert.equal(constraint({ ...f, value: "1e30" }, "1").outcome, "unknown");
+  assert.throws(() => constraint(f, "1,000"));
+  assert.throws(() => constraint(f, "25xx"));
+  assert.equal(constraint(f, ""), null);
+});
