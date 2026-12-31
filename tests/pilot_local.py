@@ -12,6 +12,7 @@ from waitress import create_server
 from fornivo.box_cloud import App
 from fornivo.box_session import Controller
 from fornivo.calculate import run
+from fornivo.guidance import Guidance
 from fornivo.pilot import Pilot
 from fornivo.public import Web, application, pilot_tickets, sample_archives
 from fornivo.release import digest
@@ -109,9 +110,15 @@ def main():
             patch.object(App, "exchange_code", return_value="mock").start()
             patch.object(App, "revoke").start()
             web.controller = Controller(app)
+        if os.environ.get("FORNIVO_ASK_TEST") == "mock":
+            web.guidance = Guidance(
+                web.origin, tickets.deadline, Mock(return_value=["impact", "recipient"])
+            )
         service = application(web)
         server = create_server(service, host="127.0.0.1", port=0)
         web.origin = f"http://127.0.0.1:{server.effective_port}"
+        if web.guidance:
+            web.guidance.origin = web.origin
         print(web.origin, flush=True)
         server.run()
 

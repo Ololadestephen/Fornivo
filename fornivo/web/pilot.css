@@ -268,3 +268,38 @@ footer summary {
     flex-wrap: wrap;
   }
 }
+#ask {
+  font-size: var(--small);
+  border-block: 1px solid var(--rule);
+  margin-block: var(--md);
+}
+#ask summary,
+.quick button {
+  color: var(--deep);
+}
+.quick,
+.question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--xs) var(--md);
+}
+.quick button {
+  min-height: var(--tap);
+  text-decoration: underline;
+  text-underline-offset: var(--hair);
+}
+#query {
+  min-width: 0;
+  flex: 1 1 14rem;
+  height: var(--tap);
+  font: inherit;
+  padding-inline: var(--sm);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+}
+#reply:not(:empty) {
+  padding: var(--md);
+  background: var(--tint);
+  border-radius: var(--radius);
+}

@@ -1,3 +1,4 @@
+import { mountQuestions } from "./ask.js";
 import { directBox } from "./box-direct.js";
 import { boxSave, sha256 } from "./box-save.js";
 import { $, esc, icon, main } from "./shared.js";
@@ -240,11 +241,11 @@ async function review(selected, sample) {
         ? "Checking the original table and its ZIP copy…"
         : "Checking the missing source and replaying the ZIP in Calc. Allow about a minute…",
       async () => {
-        const { receipt, delivery, box_ticket } = await send(
+        const { receipt, delivery, box_ticket, question_ticket } = await send(
           "verify",
           "verify",
         );
-        results(receipt, delivery, box_ticket);
+        results(receipt, delivery, box_ticket, question_ticket);
       },
     ),
   );
@@ -331,10 +332,11 @@ function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
-function results(receipt, delivery, boxTicket) {
+function results(receipt, delivery, boxTicket, questionTicket) {
   const { selection: s, result: r } = receipt;
   const refresh = r.readiness === "REFRESH REQUIRED";
   const assessment = assess(receipt);
+  const prior = memory.review(s);
   memory.remember(s);
   show(
     2,
@@ -342,10 +344,12 @@ function results(receipt, delivery, boxTicket) {
  <p class="${refresh ? "alert" : "success"}"><strong>${esc(assessment.action)}.</strong> ${esc(assessment.reason)}</p>
  ${assessment.changes.length > 1 ? `<details class="trace"><summary>${assessment.changes.length} cells need review</summary><ul>${assessment.changes.map((c) => `<li>${esc(c.reason)}</li>`).join("")}</ul></details>` : ""}
  ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}${observations(s, r, receipt.checked)}
+ <details id="ask"></details>
  ${consent("I approve export of the whole original files." + (refresh ? " I understand that recipients must refresh links." : ""))}
  <div class="actions">${button("download", "Download ZIP")}<button type="button" id="to-box" class="btn" disabled>Save to Box</button>${button("receipt", "Save receipt", "receipt", "btn")}${restart}</div>
  <p class="fine">Send the ZIP with its receipt. Recipients can <a class="sample-link" href="/releases" target="_blank" rel="noopener">check the release</a> without using an attempt.</p>`,
   );
+  mountQuestions($("#ask"), receipt, assessment, prior, questionTicket);
   $("#receipt").onclick = () =>
     save(
       new Blob([JSON.stringify(receipt, null, 2)], {
