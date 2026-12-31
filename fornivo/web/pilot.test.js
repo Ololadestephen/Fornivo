@@ -57,7 +57,7 @@ test(
     await page.locator(".brand").click();
     await home.getByText("Judge demo").click();
     assert.equal(page.url(), origin + "/demo");
-    await page.waitForSelector("#quiz");
+    await page.waitForSelector("#investigate");
     assert.deepEqual(dispatched, ["/api/review"]);
     await page.getByText("Review the sample").click();
     await page.waitForSelector("#verify");
@@ -109,7 +109,7 @@ test(
       : [false]) {
       if (excel) {
         await page.click("#example");
-        await page.waitForSelector("#quiz");
+        await page.waitForSelector("#investigate");
         await page.getByText("Review the sample").click();
       } else await pick("a,b\n1,2");
       await page.waitForSelector("#verify");

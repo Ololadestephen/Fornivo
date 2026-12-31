@@ -39,13 +39,91 @@
           <p class="caption">
             Judge demo · Synthetic replay · No attempts used
           </p>
-          <h1>Would you send this quote?</h1>
+          <h1>Would you send this $20,000 quote?</h1>
           <nav aria-label="Demo sections">
-            <a href="#cases-start">Predict the total</a>
-            <a href="#history">Compare releases</a>
+            <a href="#investigation">Investigation</a>
             <a href="#box">Box &amp; Sprites</a>
+            <a href="#history">Compare releases</a>
+            <a href="#cases-start">Quiz</a>
           </nav>
         </div>
+        <section
+          id="investigation"
+          tabindex="-1"
+          aria-label="Investigate the client quote"
+        >
+          <div class="brief" id="brief">
+            <div>
+              <p class="caption">Client approval pending</p>
+              <h2>The supplier just changed the rate.</h2>
+              <p>
+                Your client is about to approve ten days of work. The quote
+                still opens at the old price. What will they see if they refresh
+                it?
+              </p>
+              <button class="btn primary" id="investigate">
+                Investigate the quote
+              </button>
+              <p class="source-link">
+                Replay a recorded <a href="#box">Fly Box connector</a> run. No
+                sign-in needed.
+              </p>
+            </div>
+            <div class="invoice">
+              <div class="invoice-top">
+                <strong>Report.xlsx</strong><span id="quote-cell"></span>
+              </div>
+              <dl>
+                <div>
+                  <dt>Project length</dt>
+                  <dd>10 days</dd>
+                </div>
+                <div>
+                  <dt>Saved daily rate</dt>
+                  <dd>$2,000</dd>
+                </div>
+                <div class="total">
+                  <dt>On open</dt>
+                  <dd id="opening-price"></dd>
+                </div>
+              </dl>
+              <p>Linked file <strong>Inputs/Rates.xlsx</strong></p>
+            </div>
+          </div>
+          <div class="brief" id="verdict" hidden>
+            <div>
+              <p class="caption">Fornivo’s recommendation</p>
+              <h2 tabindex="-1" id="verdict-title"></h2>
+              <p id="reason"></p>
+              <p class="direction">
+                <strong>Refresh required.</strong> Confirm the new rate with the
+                supplier before sharing the revised ZIP.
+              </p>
+              <div class="actions">
+                <a href="#box" class="btn primary">Check the Box release</a>
+                <button id="again" class="jump">Start over</button>
+              </div>
+            </div>
+            <div class="trace-card">
+              <h3>How Fornivo reached this decision</h3>
+              <ol>
+                <li>
+                  <strong>Found the changed source</strong>
+                  <p id="dependency"></p>
+                </li>
+                <li>
+                  <strong>Tested the missing file</strong>
+                  <p id="missing-file"></p>
+                </li>
+                <li>
+                  <strong>Replayed the earlier ZIP</strong>
+                  <p id="prior-version"></p>
+                </li>
+              </ol>
+              <a class="jump" href="#history">Compare both releases</a>
+            </div>
+          </div>
+        </section>
         <section id="cases-start" tabindex="-1" aria-label="Predict the total">
           <div class="play">
             <aside aria-label="Case selection">

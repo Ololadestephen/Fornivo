@@ -43,7 +43,17 @@ test(
         ),
     );
     await page.goto(origin + "/demo");
-    await page.waitForSelector("#quiz");
+    await page.waitForSelector("#investigate");
+    assert.ok(await page.isHidden("#quiz"));
+    assert.equal(await page.innerText("#opening-price"), "$20,000");
+    await page.focus("#investigate");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.innerText("#verdict-title"), "Hold the quote");
+    assert.match(await page.innerText("#reason"), /\$20,000.*\$40,000/);
+    assert.match(await page.innerText("#dependency"), /Inputs\/Rates.xlsx/);
+    assert.match(await page.innerText("#prior-version"), /\$10,000/);
+    await page.click("#again");
+    assert.ok(await page.isHidden("#verdict"));
     const summary = await (
       await page.request.get(origin + "/demo.json")
     ).json();
@@ -64,7 +74,7 @@ test(
       summary,
     );
     await page.click("#method summary");
-    await page.click('a[href="#history"]');
+    await page.click('nav a[href="#history"]');
     await page.waitForSelector("#before");
     assert.ok(await page.isHidden("#review-new"));
     assert.match(await page.innerText("#change-note"), /\$30,000/);

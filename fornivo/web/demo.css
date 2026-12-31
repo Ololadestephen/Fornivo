@@ -689,3 +689,128 @@ h2 {
     gap: var(--xs);
   }
 }
+
+#investigation:focus {
+  outline: none;
+}
+.brief {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: var(--gap);
+  align-items: center;
+  padding-block: var(--gap);
+}
+.brief h2 {
+  margin: var(--sm) 0 var(--md);
+  font-size: clamp(2rem, 3.5vw, 3rem);
+}
+.brief p:not(.caption) {
+  color: var(--muted);
+}
+.brief .actions,
+#investigate {
+  margin-top: var(--lg);
+}
+.source-link,
+.trace-card,
+.invoice-top,
+.invoice p {
+  font-size: var(--small);
+}
+.source-link,
+.direction {
+  margin-top: var(--md);
+}
+.source-link a,
+.trace-card .jump {
+  color: var(--deep);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: var(--hair);
+}
+.invoice,
+.trace-card {
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: var(--panel);
+  padding: clamp(1rem, 2.5vw, 2rem);
+}
+.invoice {
+  border-top: 4px solid var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.invoice-top,
+.invoice dl div,
+.invoice p {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--xs);
+  align-items: baseline;
+}
+.invoice-top,
+.invoice dt {
+  color: var(--muted);
+}
+.invoice-top strong {
+  color: var(--ink);
+  font-size: var(--lead);
+}
+.invoice dl {
+  margin-block: var(--lg);
+  border-top: 1px solid var(--rule);
+  padding-top: var(--sm);
+}
+.invoice dl div {
+  padding-block: var(--xs);
+}
+.invoice .total {
+  background: var(--tint);
+  border-radius: var(--radius);
+  margin-top: var(--md);
+  padding: var(--md);
+}
+.total dd {
+  font: 600 clamp(2rem, 3vw, 2.75rem)/1.1 var(--body);
+  color: var(--deep);
+  letter-spacing: -0.04em;
+}
+.trace-card ol {
+  padding-left: var(--lg);
+}
+.trace-card li {
+  margin-top: var(--md);
+  padding-left: var(--hair);
+}
+.trace-card li::marker {
+  color: var(--deep);
+  font-weight: 600;
+}
+.trace-card .jump {
+  margin-top: var(--xs);
+}
+@media (max-width: 54rem) {
+  .brief {
+    grid-template-columns: 100%;
+    padding-block: var(--lg);
+    gap: var(--lg);
+  }
+}
+@media (max-width: 26rem) {
+  .opening nav {
+    gap: var(--hair);
+  }
+  .opening nav a {
+    flex: 1;
+    min-width: 0;
+  }
+  .opening nav a:first-child {
+    flex: 1.3;
+  }
+  .brief .actions {
+    gap: var(--xs);
+  }
+  .invoice .total {
+    padding: var(--sm);
+  }
+}

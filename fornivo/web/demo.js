@@ -1,3 +1,4 @@
+import { investigate } from "./agent/investigation.js";
 import { setupHistory } from "./agent/history.js";
 import { sha256 } from "./receipt.js";
 
@@ -365,6 +366,28 @@ async function saveArchive() {
   }
 }
 
+function setupInvestigation() {
+  const result = investigate(data);
+  byId("opening-price").textContent = result.open;
+  byId("quote-cell").textContent = data.cell;
+  byId("verdict-title").textContent = result.decision;
+  byId("reason").textContent = result.reason;
+  byId("dependency").textContent = result.dependency;
+  byId("prior-version").textContent = result.versions;
+  byId("missing-file").textContent = result.missing;
+
+  function showVerdict(visible) {
+    byId("brief").hidden = visible;
+    byId("verdict").hidden = !visible;
+    byId(visible ? "verdict-title" : "investigate").focus({
+      preventScroll: true,
+    });
+    window.scrollTo(0, 0);
+  }
+  byId("investigate").onclick = () => showVerdict(true);
+  byId("again").onclick = () => showVerdict(false);
+}
+
 async function start() {
   const response = await fetch("/demo.json", { redirect: "error" });
   if (!response.ok) throw new Error();
@@ -372,6 +395,7 @@ async function start() {
   showConnectorRun();
   showBoxRelease();
   showRecap();
+  setupInvestigation();
   const resetHistory = setupHistory(data, select, showFields);
   for (const key of keys) {
     if (!data.cases[key]) throw new Error();
