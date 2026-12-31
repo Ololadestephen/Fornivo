@@ -102,3 +102,39 @@ test(
     assert.ok(await page.isDisabled("#download"));
   },
 );
+
+test("Bring a trusted receipt to a fresh tab without sending it or spending a check", async (t) => {
+  const { browser, origin } = await launchPilot(t);
+  const page = await browser.newPage({ viewport: { width: 370, height: 780 } });
+  const calls = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST") calls.push(new URL(r.url()).pathname);
+  });
+  await page.goto(origin + "/workspace");
+  await page.selectOption("#goal", "current");
+  await page.setInputFiles("#picker", {
+    name: "Matched.zip",
+    mimeType: "application/zip",
+    buffer: await (await page.request.get(origin + "/demo/matched.zip")).body(),
+  });
+  await page.waitForSelector("#compare-receipt");
+  const upload = (buffer) =>
+    page.setInputFiles("#previous-file", {
+      name: "Verification.json",
+      mimeType: "application/json",
+      buffer,
+    });
+  await upload(Buffer.from("{}"));
+  await page.getByText(/Unsupported or incomplete receipt/).waitFor();
+  await upload(await (await page.request.get(origin + "/matched.json")).body());
+  await page.getByText(/Historical result only/).waitFor();
+  assert.match(
+    await page.innerText("#prior"),
+    /Imported receipt.*VERIFIED ON TESTED ENGINE/,
+  );
+  assert.match(await page.innerText(".plan"), /Checked the original ZIP/);
+  assert.equal(await page.locator("#download").count(), 0);
+  assert.ok(await page.isDisabled("#verify"));
+  assert.deepEqual(calls, ["/api/review"]);
+  assert.equal(await page.evaluate(() => localStorage.length), 0);
+});

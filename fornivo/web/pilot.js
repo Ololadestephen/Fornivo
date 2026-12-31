@@ -5,7 +5,7 @@ import { boxSave, sha256 } from "./box-save.js";
 import { $, esc, icon, main } from "./shared.js";
 
 import { releaseMemory } from "./agent/memory.js";
-import { inspectSelection } from "./agent/controller.js";
+import { inspectSelection, priorFromFile } from "./agent/controller.js";
 import {
   goalPicker,
   nextSteps,
@@ -297,7 +297,11 @@ async function review(selected, sample, recovery) {
   }
   const { summary, missing } = response;
   if (missing) return upload(missing);
-  const advice = memory.prior(summary);
+  await presentReview(summary, sample, recovery, memory.prior(summary));
+}
+
+async function presentReview(summary, sample, recovery, advice) {
+  const selected = files;
   const plan = await inspectSelection(
     goal,
     summary,
@@ -319,6 +323,7 @@ async function review(selected, sample, recovery) {
  ${recovery ? `<p class="fine">Searched locally. Found ${recovery.count} matching file name${recovery.count === 1 ? "" : "s"}. Confirmed the selected source fingerprint.</p>` : ""}
  ${findings(summary)}
  ${nextSteps(plan)}
+ ${goal === "current" ? '<input id="previous-file" type="file" accept=".json" hidden><button id="compare-receipt" class="jump">Compare a saved receipt</button><p class="fine">Select a trusted receipt. It stays in this tab and replaces the comparison for this review only.</p>' : ""}
  ${list(summary)}
  <p class="fine" id="fingerprint-status">${prior ? "Fingerprint comparison complete." : "No matching prior check was available in this browser."}</p>
  <p>${summary.table ? "Two workers check the plain table before and after packaging. Data accuracy and formulas are outside this check." : "One Sprite opens the report without its source. A second Sprite opens the packaged files in LibreOffice Calc and refreshes the links."}</p>
@@ -327,6 +332,19 @@ async function review(selected, sample, recovery) {
  ${consent("I approve these exact files for verification.")}
  <div class="actions">${button("verify", plan.pause ? "Run a fresh check" : "Investigate for me", "shield")}${restart}</div>`,
   );
+  if (goal === "current") {
+    const input = $("#previous-file");
+    $("#compare-receipt").onclick = () => input.click();
+    input.onchange = () => {
+      const file = input.files[0];
+      input.value = "";
+      if (file)
+        task("Comparing the receipt locally…", async () => {
+          const imported = await priorFromFile(file, summary);
+          await presentReview(summary, sample, recovery, imported);
+        });
+    };
+  }
   if ($("#prior-receipt"))
     $("#prior-receipt").onclick = () => saveReceipt(advice.receipt);
   enable("#verify", () =>
@@ -369,7 +387,7 @@ function cells(summary, result) {
 }
 function observations(s, r, checked, advice, assessment) {
   const history = {
-    reuse: "Both the ZIP and its contents matched a prior check.",
+    reuse: "The packaged selection matched prior fingerprints.",
     recheck: "The report matched an earlier check, but its source changed.",
     review: advice.message
       ? "Same filename, different selection."

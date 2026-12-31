@@ -1,5 +1,5 @@
 import { checkArchive, readReceipt } from "../receipt.js";
-import { assess, sameSelection } from "./assessment.js";
+import { assess, sameSelection, reviewAction } from "./assessment.js";
 import { compareInputs } from "./journal.js";
 import { explanations } from "./ask.js";
 
@@ -9,6 +9,33 @@ export const goals = Object.freeze({
   current: "Check an earlier release",
   handoff: "Prepare a client handoff",
 });
+
+// A visitor can bring a trusted receipt instead of opting into device history.
+// It is read locally and can never substitute for a service-issued ticket.
+export async function priorFromFile(file, current) {
+  if (!file || !file.size || file.size > 524288)
+    throw Error("Choose a receipt up to 512 KiB.");
+  const baseline = readReceipt(await file.text());
+  const hashes = baseline.table
+    ? [baseline.table.sha256]
+    : [baseline.report, baseline.source];
+  const pin = {
+    files: hashes.map((sha256) => ({ sha256 })),
+    archive: baseline.archive,
+    table: !!baseline.table,
+  };
+  const advice = reviewAction({ previous: pin, current });
+  if (advice.kind === "review")
+    throw Error(
+      "This receipt belongs to another selection. Choose one for this report or compare complete releases.",
+    );
+  return {
+    ...advice,
+    baseline,
+    pin,
+    message: `Imported receipt · ${baseline.checked.slice(0, 10)} · ${baseline.status}. ${advice.reason}`,
+  };
+}
 
 export async function inspectSelection(goal, s, advice, zip) {
   if (!Object.hasOwn(goals, goal)) throw Error("Choose an investigation goal.");
@@ -37,6 +64,8 @@ export async function inspectSelection(goal, s, advice, zip) {
       steps.push(
         "Compared the packaged selection with the previous fingerprints.",
       );
+    if (advice.baseline)
+      steps.push("Historical result only · " + advice.baseline.status + ".");
     steps.push(
       "No recalculation needed to compare these bytes. A match cannot establish whether a newer source exists.",
     );
@@ -45,7 +74,7 @@ export async function inspectSelection(goal, s, advice, zip) {
       "Earlier release outdated for this selection. The report matches but its source changed.",
     );
     if (changes.length) steps.push(...changes.map((c) => c.detail));
-    else if (advice.baseline?.cells)
+    else if (advice.baseline?.cells?.every((c) => c.source !== null))
       steps.push(
         "The recorded linked input values are unchanged. The source bytes still require a new check.",
       );

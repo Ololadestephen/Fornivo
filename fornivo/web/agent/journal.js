@@ -85,8 +85,18 @@ export function compareInputs(selection, baseline, receipt) {
   for (const [i, c] of selection.checks.entries()) {
     const name = c.sheet + "!" + c.cell;
     const prior = baseline.cells.find((cell) => cell.name === name);
-    if (!prior || prior.source === null || prior.source === c.source_value)
+    if (!prior) continue;
+    if (prior.source === null) {
+      const refreshed =
+        receipt?.result.bundle.full_update_calculate_all.cells[i].display;
+      if (refreshed != null && refreshed !== prior.refresh)
+        changed.push({
+          name,
+          detail: `${name} previously refreshed to ${prior.refresh}. This check refreshed to ${refreshed}. The earlier receipt did not include the input value.`,
+        });
       continue;
+    }
+    if (prior.source === c.source_value) continue;
     const current =
       receipt?.result.bundle.full_update_calculate_all.cells[i].display;
     changed.push({
