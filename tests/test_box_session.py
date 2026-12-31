@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from fornivo.box_bridge import Channel, listen
+from fornivo.box_reopen import selection
 from fornivo.box_session import Controller
 from fornivo.pilot import Pilot
 from fornivo.public import BoxRoutes, Web, pilot_tickets
@@ -123,7 +124,7 @@ class SessionTests(unittest.TestCase):
         self.remote.api.return_value = {"entries": self.entries, "total_count": 3}
         return self.box_request("read-folders", {"id": "3", "more": False})["selection"]
 
-    @patch("fornivo.box_reopen.request")
+    @patch("fornivo.box_reopen.box_request")
     def test_read_two_versions_without_claiming_an_attempt(self, download):
         before = self.tickets.remaining()
         selected = self.read_folder()
@@ -145,7 +146,7 @@ class SessionTests(unittest.TestCase):
         with self.assertRaises(Blocked):
             self.box_request("read-open", {}, selected["approval"])
 
-    @patch("fornivo.box_reopen.request")
+    @patch("fornivo.box_reopen.box_request")
     def test_read_requires_confirmed_private_unchanged_pair(self, download):
         for change in (
             {"has_collaborations": True},
@@ -164,7 +165,7 @@ class SessionTests(unittest.TestCase):
         download.assert_not_called()
         self.assertFalse(self.controller.sessions)
 
-    @patch("fornivo.box_reopen.request")
+    @patch("fornivo.box_reopen.box_request")
     def test_remote_change_during_read_and_hash_mismatch(self, download):
         selected = self.read_folder()
 
@@ -180,6 +181,18 @@ class SessionTests(unittest.TestCase):
         with self.assertRaises(Blocked):
             self.box_request("read-open", {}, selected["approval"])
         self.assertFalse(self.controller.sessions)
+
+    def test_no_pair_in_root_or_partial_or_ambiguous_folder(self):
+        self.assertIsNone(selection(self.remote, "0"))
+        self.remote.api.assert_not_called()
+        self.read_folder()
+        for items in (
+            self.entries[:2],
+            [*self.entries, self.entries[0]],
+            [self.entries[0]] * 3,
+        ):
+            self.remote.api.return_value = {"total_count": len(items), "entries": items}
+            self.assertIsNone(selection(self.remote, "3"))
 
     def test_verified_one_use_and_independent_download(self):
         consent = self.sign_in()

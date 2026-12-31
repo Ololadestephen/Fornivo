@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlencode
 
 from fornivo.box import Item, Page, box_id
 from fornivo.box_endpoints import API, AUTH
-from fornivo.box_transfer import request
+from fornivo.box_transfer import box_request as request
 from fornivo.opc import MAX_FILE
 from fornivo.scope import Blocked, portable, require
 

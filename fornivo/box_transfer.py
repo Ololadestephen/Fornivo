@@ -7,7 +7,11 @@ from fornivo.box_endpoints import API
 from fornivo.scope import Blocked, require
 
 
-def request(
+def is_download(host: str, path: str) -> bool:
+    return host == API and path.startswith("/2.0/files/") and "/content?" in path
+
+
+def box_request(
     host: str, path: str, limit: int, *, token: str = "", form: dict | None = None
 ) -> bytes:
     require(
@@ -23,12 +27,7 @@ def request(
             "POST" if form else "GET", path, urlencode(form) if form else None, headers
         )
         response = conn.getresponse()
-        if (
-            response.status == 302
-            and host == API
-            and path.startswith("/2.0/files/")
-            and "/content?" in path
-        ):
+        if response.status == 302 and is_download(host, path):
             return follow_download(response.getheader("Location", ""), limit)
         if response.status == 401:
             raise Blocked("Box sign-in expired. Disconnect and reconnect.")
@@ -52,7 +51,7 @@ def follow_download(location: str, limit: int) -> bytes:
         and not redirect.fragment,
         "Untrusted Box download redirect",
     )
-    return request(
+    return box_request(
         redirect.netloc,
         redirect.path + ("?" + redirect.query if redirect.query else ""),
         limit,

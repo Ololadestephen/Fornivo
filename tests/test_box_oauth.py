@@ -5,7 +5,8 @@ import unittest
 from unittest.mock import Mock, patch
 from urllib.parse import parse_qs, urlsplit
 
-from fornivo.box_oauth import API, Login, PersonalBox, request, selectable
+from fornivo.box_oauth import API, Login, PersonalBox, selectable
+from fornivo.box_transfer import box_request as request
 from fornivo.scope import Blocked
 
 

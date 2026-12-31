@@ -8,7 +8,7 @@ from time import monotonic
 
 from fornivo.box import box_id
 from fornivo.box_cloud import Account, App
-from fornivo.box_reopen import reopen, selection
+from fornivo.box_reopen import Selection, reopen, selection
 from fornivo.delivery import Delivery
 from fornivo.release import Readiness
 from fornivo.scope import require
@@ -20,7 +20,7 @@ LIFETIME = 300
 @dataclass(repr=False)
 class Session:
     delivery: Delivery | None
-    selected: dict | None = None
+    selected: Selection | None = None
     state: str = field(default_factory=lambda: secrets.token_urlsafe(32))
     until: float = field(default_factory=lambda: monotonic() + LIFETIME)
     folder: str = field(
@@ -96,28 +96,17 @@ class Controller:
                 self.revoke(token)
         return session.browse("0", False)
 
-    def dispatch_box(
-        self, action: str, key: str, approval: str, body: bytes
-    ) -> dict[str, object]:
-        self.expire()
-        reading = action.startswith("read-")
-        require(reading == key.startswith("read:"), EXPIRED)
+    def begin(
+        self, reading: bool, key: str, approval: str, body: bytes
+    ) -> dict[str, str]:
+        delivery = None
         if reading:
-            action = action.removeprefix("read-")
-            if action == "begin":
-                require(approval == "browse", "Approve browsing Box first.")
-                require(
-                    len(self.sessions) < 8
-                    and sum(s.delivery is None for s in self.sessions.values()) < 4,
-                    "Box is busy. Try again shortly.",
-                )
-                session = Session(None)
-                self.sessions[key] = session
-                return {
-                    "url": self.app.authorize(session.state, read_only=True),
-                    "state": session.state,
-                }
-        if action == "begin":
+            require(approval == "browse", "Approve browsing Box first.")
+            require(
+                sum(s.delivery is None for s in self.sessions.values()) < 4,
+                "Box is busy. Try again shortly.",
+            )
+        else:
             delivery = Delivery(**json.loads(body))
             refresh = (
                 json.loads(delivery.receipt)["result"] == Readiness.REFRESH_REQUIRED
@@ -126,11 +115,38 @@ class Controller:
                 approval == ("export-refresh" if refresh else "export"),
                 "Approve the whole release first.",
             )
-            self.close(key)
-            require(len(self.sessions) < 8, "Box is busy. Try again shortly.")
-            session = Session(delivery)
-            self.sessions[key] = session
-            return {"url": self.app.authorize(session.state), "state": session.state}
+        self.close(key)
+        require(len(self.sessions) < 8, "Box is busy. Try again shortly.")
+        session = Session(delivery)
+        self.sessions[key] = session
+        return {
+            "url": self.app.authorize(session.state, read_only=reading),
+            "state": session.state,
+        }
+
+    def open_pair(self, key: str, session: Session, approval: str) -> dict[str, object]:
+        try:
+            require(
+                session.account is not None
+                and session.destination is not None
+                and session.selected is not None
+                and secrets.compare_digest(approval, session.selected["approval"]),
+                "Confirm the two listed Box versions.",
+            )
+            result = reopen(session.account, session.destination, session.selected)
+        finally:
+            revoked = self.close(key)
+        return {**result, "revoked": revoked}
+
+    def dispatch_box(
+        self, action: str, key: str, approval: str, body: bytes
+    ) -> dict[str, object]:
+        self.expire()
+        reading = action.startswith("read-")
+        require(reading == key.startswith("read:"), EXPIRED)
+        action = action.removeprefix("read-")
+        if action == "begin":
+            return self.begin(reading, key, approval, body)
         if action == "cancel":
             return {"revoked": self.close(key)}
         session = self.sessions.get(key)
@@ -141,21 +157,11 @@ class Controller:
             choice = json.loads(body)
             return session.browse(box_id(choice["id"]), choice["more"] is True)
         if reading:
-            try:
-                require(
-                    action == "open"
-                    and session.account is not None
-                    and session.destination
-                    and session.selected
-                    and secrets.compare_digest(approval, session.selected["approval"]),
-                    "Confirm the two listed Box versions.",
-                )
-                result = reopen(session.account, session.destination, session.selected)
-            finally:
-                revoked = self.close(key)
-            return {**result, "revoked": revoked}
+            require(action == "open", EXPIRED)
+            return self.open_pair(key, session, approval)
         require(
             action == "save"
+            and session.delivery is not None
             and session.account is not None
             and session.destination is not None
             and approval == "save:" + session.destination + ":" + session.folder,
