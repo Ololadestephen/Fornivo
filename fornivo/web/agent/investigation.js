@@ -92,3 +92,59 @@ export function replayQuestion(record, result) {
     })),
   };
 }
+
+const byId = (id) => document.getElementById(id);
+function setupReplay(answer) {
+  const recording = byId("ask-recording");
+  if (!answer) return;
+  byId("question-text").textContent = answer.question;
+  const buttons = answer.topics.map(({ label }, index) => {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.onclick = () => chooseTopic(index);
+    return button;
+  });
+  function chooseTopic(index) {
+    buttons.forEach((button, i) =>
+      button.setAttribute("aria-pressed", String(i === index)),
+    );
+    byId("client-note").textContent = answer.topics[index].text;
+  }
+  byId("responses").replaceChildren(...buttons);
+  recording.hidden = false;
+  chooseTopic(0);
+  return () => {
+    recording.open = false;
+    chooseTopic(0);
+  };
+}
+
+export function setupInvestigation(data, resetHistory) {
+  const result = investigate(data);
+  byId("opening-price").textContent = result.open;
+  byId("quote-cell").textContent = data.cell;
+  byId("verdict-title").textContent = result.decision;
+  byId("reason").textContent = result.reason;
+  byId("dependency").textContent = result.dependency;
+  byId("prior-version").textContent = result.versions;
+  byId("missing-file").textContent = result.missing;
+
+  const resetReplay = setupReplay(
+    replayQuestion(data.recorded_question, result),
+  );
+
+  function showVerdict(visible) {
+    resetReplay?.();
+    byId("brief").hidden = visible;
+    byId("verdict").hidden = !visible;
+    byId(visible ? "verdict-title" : "investigate").focus({
+      preventScroll: true,
+    });
+    window.scrollTo(0, 0);
+  }
+  byId("investigate").onclick = () => showVerdict(true);
+  byId("again").onclick = () => {
+    resetHistory();
+    showVerdict(false);
+  };
+}

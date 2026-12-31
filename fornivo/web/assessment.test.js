@@ -19,18 +19,21 @@ test("Memory compares checked pairs only, catches a renamed report by bytes and 
   }));
   const a = sample(3),
     b = sample(4);
-  assert.equal(memory.review(a), "");
-  assert.equal(memory.review(b), "");
+  assert.equal(memory.prior(a).message, "");
+  assert.equal(memory.prior(b).message, "");
   memory.remember(a);
-  assert.match(memory.review(a), /exact ZIP/);
+  assert.match(memory.prior(a).message, /exact ZIP/);
   b.files[0].name = "Renamed.xlsx";
-  assert.match(memory.review(b), /different source.*Totals!B2.*cannot cover/);
+  assert.match(
+    memory.prior(b).message,
+    /different source.*Totals!B2.*cannot cover/,
+  );
   memory.clear();
-  assert.equal(memory.review(a), "");
+  assert.equal(memory.prior(a).message, "");
   for (let i = 1; i <= 8; i++) memory.remember(sample(i));
   assert.equal(memory.size, 5);
-  assert.doesNotMatch(memory.review(a), /exact ZIP/);
-  assert.match(memory.review(sample(7)), /exact ZIP/);
+  assert.doesNotMatch(memory.prior(a).message, /exact ZIP/);
+  assert.match(memory.prior(sample(7)).message, /exact ZIP/);
 });
 test("Assessment distinguishes displayed changes from hidden link drift and tables", () => {
   const selection = sample(4),

@@ -67,17 +67,6 @@ export function releaseMemory(storage = () => window.localStorage) {
       return null;
     }
   }
-  function lookup(s) {
-    const here = find(recent, s);
-    if (here && sameSelection(here, s)) return here;
-    const device = find(read() ?? [], s);
-    return device &&
-      (sameSelection(device, s) ||
-        !here ||
-        here.files[0].sha256 !== s.files[0].sha256)
-      ? device
-      : here;
-  }
   return {
     get size() {
       return recent.length;
@@ -104,24 +93,20 @@ export function releaseMemory(storage = () => window.localStorage) {
       recent.length = 0;
       this.setEnabled(false);
     },
-    review(s) {
-      const p = lookup(s);
-      if (!p) return "";
-      if (!p.date) return historyAdvice(p, s);
-      const date = "Device history · " + p.date + ". ";
-      return (
-        date +
-        (sameSelection(p, s)
-          ? "The fingerprints match a previous check. Use your saved ZIP and receipt to check that release, or verify again for a fresh result."
-          : historyAdvice(p, s))
-      );
-    },
     prior(s) {
-      const p = lookup(s);
-      return {
-        ...reviewAction({ previous: p, current: s }),
-        receipt: p && sameSelection(p, s) ? p.receipt : undefined,
-      };
+      // Prefer exact bytes over a changed source or a filename match.
+      // For ties keep the richer receipt from this tab.
+      const p = find(recent.concat(read() ?? []), s);
+      const advice = reviewAction({ previous: p, current: s });
+      const exact = advice.kind === "reuse";
+      let message = p ? historyAdvice(p, s) : "";
+      if (p?.date) {
+        if (exact)
+          message =
+            "The fingerprints match a previous check. Use your saved ZIP and receipt to check that release, or verify again for a fresh result.";
+        message = "Device history · " + p.date + ". " + message;
+      }
+      return { ...advice, message, receipt: exact ? p.receipt : undefined };
     },
     remember(s, receipt) {
       const index = recent.findIndex((p) => sameSelection(p, s));

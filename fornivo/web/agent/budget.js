@@ -74,7 +74,7 @@ export async function loadBudget() {
     if ((await sha256(zip)) !== data.selection.archive) throw new Error();
     const choices = [budgetFinding(data, false), budgetFinding(data, true)];
     const buttons = [...picker.querySelectorAll("button")];
-    function show(index) {
+    function showPackage(index) {
       const finding = choices[index];
       buttons.forEach((button, i) =>
         button.setAttribute("aria-pressed", String(index === i)),
@@ -90,14 +90,14 @@ export async function loadBudget() {
         ? "Refresh required"
         : "Source missing";
     }
-    buttons.forEach((button, i) => (button.onclick = () => show(i)));
+    buttons.forEach((button, i) => (button.onclick = () => showPackage(i)));
     byId("budget-engine").textContent =
       data.result.engine.split(" ").slice(0, 2).join(" ") +
       " · " +
       data.checked.slice(0, 10) +
       " UTC";
     byId("budget-download").href = URL.createObjectURL(zip);
-    show(0);
+    showPackage(0);
     message.hidden = true;
     byId("budget-body").hidden = false;
     picker.disabled = false;

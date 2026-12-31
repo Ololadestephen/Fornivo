@@ -28,7 +28,7 @@ test("Device history saves five fingerprints with dates, validates storage and c
   );
   const next = releaseMemory(() => store);
   assert.match(
-    next.review(selection),
+    next.prior(selection).message,
     /Device history.*different source.*cannot cover/,
   );
   assert.equal(next.prior(selection).receipt, undefined);
@@ -36,9 +36,9 @@ test("Device history saves five fingerprints with dates, validates storage and c
   forged.archive = selection.archive;
   stored = JSON.stringify([forged]);
   assert.equal(next.prior(selection).kind, "recheck");
-  assert.match(next.review(selection), /different source.*cannot cover/);
+  assert.match(next.prior(selection).message, /different source.*cannot cover/);
   stored = '[{"receipt":"fake"}]';
-  assert.equal(next.review(selection), "");
+  assert.equal(next.prior(selection).message, "");
   assert.match(next.problem, /unavailable/);
   next.clear();
   assert.equal(stored, null);

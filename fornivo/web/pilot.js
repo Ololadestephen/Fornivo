@@ -254,8 +254,8 @@ async function review(selected, sample) {
   files = selected;
   const { summary, missing } = await send("review");
   if (missing) return upload(missing);
-  const prior = memory.review(summary);
   const advice = memory.prior(summary);
+  const prior = advice.message;
   show(
     1,
     `<h1>Review ${sample ? "the sample" : "your files"}</h1>
@@ -384,7 +384,7 @@ function results(receipt, delivery, boxTicket, questionTicket) {
   const { selection: s, result: r } = receipt;
   const refresh = r.readiness === "REFRESH REQUIRED";
   const assessment = assess(receipt);
-  const prior = memory.review(s);
+  const prior = memory.prior(s).message;
   memory.remember(s, receipt);
   show(
     2,
