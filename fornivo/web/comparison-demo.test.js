@@ -1,11 +1,12 @@
 const test = require("node:test"),
   assert = require("node:assert/strict");
-const { recordedInquiry } = require("./agent/compare-plans.js");
+
 const { quoteSteps } = require("./agent/cases.js");
 const { investigate } = require("./agent/investigation.js");
 const data = require("./demo.json");
 
 test("The same technical hold permits different probes and drafts for different goals", async () => {
+  const { recordedInquiry } = await import("./agent/compare-plans.js");
   const standard = quoteSteps(
     { ...data, recorded_plan: null },
     investigate(data),
@@ -41,6 +42,7 @@ test("The same technical hold permits different probes and drafts for different 
   assert.equal(investigate(data).kind, "hold");
 });
 test("Reject stale recordings, invented findings, and unauthorized actions", async () => {
+  const { recordedInquiry } = await import("./agent/compare-plans.js");
   for (const alter of [
     (row) => row.turns.pop(),
     (row) => (row.turns[2].seen[1] = "source:same"),

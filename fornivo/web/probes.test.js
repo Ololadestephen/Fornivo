@@ -96,3 +96,14 @@ test("decimal ceilings apply to the selected numeric output, independent of AI a
   assert.throws(() => constraint(f, "25xx"));
   assert.equal(constraint(f, ""), null);
 });
+
+test("The dollar conversion is limited to the pinned ten-day example", async () => {
+  const { quoteFacts } = await import("./agent/quote-facts.js");
+  const altered = structuredClone(data);
+  altered.cases.replay.files["Report.xlsx"] = "2".repeat(64);
+  assert.throws(() => quoteFacts(altered));
+  const f = quoteFacts(data);
+  assert.equal(f.format(f.prior.refresh), "$30,000");
+  assert.equal(f.format(f.value), "$40,000");
+  assert.equal(f.format(f.open), "$20,000");
+});

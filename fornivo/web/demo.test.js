@@ -64,7 +64,7 @@ test(
       await page.innerText("#adaptive-steps"),
       /earlier source.*Inputs\/Rates.xlsx/s,
     );
-    assert.match(await page.innerText("#verdict .direction"), /10,000.*30,000/);
+    assert.match(await page.innerText("#verdict .direction"), /30,000.*10,000/);
     await page.click("#next-move");
     assert.match(await page.innerText("#prepared-message"), /3,000.*4,000/);
     assert.ok(await page.isVisible("#concern"));

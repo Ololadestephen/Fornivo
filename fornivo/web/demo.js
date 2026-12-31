@@ -1,3 +1,5 @@
+import { quoteFacts } from "./agent/quote-facts.js";
+import { constraint } from "./agent/probes.js";
 import { mountComparison } from "./agent/compare-plans.js";
 import { loadBudget } from "./agent/budget.js";
 import { setupInvestigation, loadMatch } from "./agent/investigation.js";
@@ -404,6 +406,14 @@ async function start() {
   showBoxRelease();
   showRecap();
   const resetHistory = setupHistory(data, select, showFields);
+  const limit = data.investigations?.ceiling;
+  const facts = quoteFacts(data);
+  if (limit === "30000") {
+    byId("approval-result").textContent = constraint(facts, limit).detail;
+  } else {
+    byId("approval-result").textContent =
+      "Check the agreed limit before sharing.";
+  }
   setupInvestigation(data, resetHistory, await mountComparison(data));
   mountLost(data);
   for (const key of keys) {
