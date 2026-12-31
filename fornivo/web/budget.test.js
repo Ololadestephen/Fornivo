@@ -89,8 +89,16 @@ test(
       await page.innerText("#reply"),
       /Planning\/Staffing.xlsx.*82500.*Operations!C6/,
     );
-    await ask("Write a note");
+    await ask("What should I check and tell my client?");
     await page.waitForSelector("#note-body");
+    assert.match(
+      await page.innerText("#reply"),
+      /AI-selected explanation.*Payroll!D8.*wrong figure/,
+    );
+    assert.doesNotMatch(
+      await page.inputValue("#note-body"),
+      /Confirm Payroll|wrong figure/,
+    );
     assert.match(
       await page.inputValue("#note-body"),
       /Refresh trusted links.*Operations!C6.*85000.*92500/,

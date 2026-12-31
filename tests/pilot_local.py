@@ -125,7 +125,11 @@ def main():
                 Mock(
                     side_effect=lambda state, question: {
                         "Where should I look?": ["next"],
-                        "Write a note": ["draft"],
+                        "What should I check and tell my client?": [
+                            "next",
+                            "impact",
+                            "draft",
+                        ],
                     }.get(question, ["impact", "recipient"])
                 ),
             )

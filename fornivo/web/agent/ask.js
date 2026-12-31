@@ -46,6 +46,17 @@ function adviceForWorkbook(receipt, assessment) {
     ? "Refresh trusted links in LibreOffice Calc before using these figures. If the values differ from the receipt, pause and contact me."
     : "Compare the displayed values with the receipt. If the source changes, request a new check.";
   const count = assessment.changes.length;
+  const priority = assessment.groups?.[0];
+  const basis =
+    priority && count > 1
+      ? " Start here because " +
+        (priority.linkedChange ? "the linked value changed and " : "") +
+        "this input feeds " +
+        priority.cells.length +
+        " of the " +
+        count +
+        " affected cells."
+      : "";
   const scope =
     count > 1
       ? " Review all " + count + " affected cells listed in the receipt."
@@ -60,7 +71,9 @@ function adviceForWorkbook(receipt, assessment) {
         last.linked +
         " there for " +
         cell +
-        ". If the input is wrong, correct the source separately and verify the pair again." +
+        "." +
+        basis +
+        " If the input is wrong, correct the source separately and verify the pair again." +
         scope
       : "Confirm " +
         source +
@@ -124,12 +137,16 @@ export function explain(topics, answers) {
     topics.length < 1 ||
     topics.length > 3 ||
     new Set(topics).size !== topics.length ||
-    (topics.length > 1 &&
-      (topics.includes("draft") || topics.includes("scope"))) ||
+    (topics.length > 1 && topics.includes("scope")) ||
+    (topics.includes("draft") &&
+      (topics.at(-1) !== "draft" ||
+        topics.slice(0, -1).some((t) => t !== "next" && t !== "impact"))) ||
     !topics.every((t) => typeof t === "string" && Object.hasOwn(answers, t))
   )
     return "";
-  return topics.map((t) => answers[t]).join(" ");
+  const steps =
+    topics.length > 1 ? topics.filter((t) => t !== "draft") : topics;
+  return steps.map((t) => answers[t]).join(" ");
 }
 
 async function ask(ticket, query) {
@@ -152,10 +169,10 @@ async function ask(ticket, query) {
 export function mountQuestions(panel, receipt, assessment, prior, ticket) {
   const answers = explanations(receipt, assessment, prior);
   panel.innerHTML = `<summary>Ask Fornivo</summary>
-    <div class="quick"><button data-topic="impact">What should I review?</button><button data-topic="next">What should I check next?</button><button data-topic="draft">Draft recipient note</button><button data-topic="recipient">How do I send it?</button><button data-topic="versions">What changed?</button></div>
+    <div class="quick"><button data-topic="next,impact,draft">Plan my review and draft a note</button><button data-topic="impact">What should I review?</button><button data-topic="next">What should I check next?</button><button data-topic="draft">Draft recipient note</button><button data-topic="recipient">How do I send it?</button><button data-topic="versions">What changed?</button></div>
     ${
       ticket
-        ? `<p class="fine" id="model-notice">Optional AI sends your question and result category to NEAR AI. Keep sensitive details out. The model selects relevant explanations. Your files and cell values stay out of the request.</p>
+        ? `<p class="fine" id="model-notice">Optional AI sends your question and result category to NEAR AI. Keep sensitive details out. The model chooses review steps. This browser fills in details and drafts your note. Your files and cell values stay out of the request.</p>
     <div class="question"><input id="query" type="text" aria-label="Question about this result" aria-describedby="model-notice" maxlength="160" autocomplete="off" placeholder="Why does the total change?"><button class="btn" id="ask-ai">Ask with AI</button></div>
     <p class="fine" id="questions-left">Up to two questions within 15 minutes. No verification attempt used.</p>`
         : ""
@@ -170,27 +187,26 @@ export function mountQuestions(panel, receipt, assessment, prior, ticket) {
   };
   let drafted = false;
   function present(topics, answer, label) {
-    const writing = topics?.length === 1 && topics[0] === "draft";
+    const writing = topics.at(-1) === "draft";
     draft.hidden = !writing;
     if (writing && !drafted) {
-      note.value = answer;
+      note.value = answers.draft;
       drafted = true;
     }
     reply.textContent =
       label +
       " · " +
-      (writing ? "Draft prepared in this tab. Nothing sent." : answer);
+      (writing && topics.length === 1
+        ? "Draft prepared in this tab. Nothing sent."
+        : answer);
   }
   let turn = 0;
   panel.querySelectorAll("[data-topic]").forEach(
     (button) =>
       (button.onclick = () => {
         turn++;
-        present(
-          [button.dataset.topic],
-          answers[button.dataset.topic],
-          "Local answer",
-        );
+        const topics = button.dataset.topic.split(",");
+        present(topics, explain(topics, answers), "Local answer");
       }),
   );
   if (!ticket) return;

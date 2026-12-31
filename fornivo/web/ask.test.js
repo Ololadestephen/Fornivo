@@ -38,6 +38,14 @@ test("Mocked NEAR sees only opt-in questions. Export stays locked through a fail
   );
   await page.fill("#note-body", "Edited locally");
   await page.click("[data-topic=next]");
+  await page
+    .getByRole("button", { name: "Plan my review and draft a note" })
+    .click();
+  assert.match(
+    await page.innerText("#reply"),
+    /Compare 2 rows.*packaged table/,
+  );
+  assert.equal(await page.inputValue("#note-body"), "Edited locally");
   await page.click("[data-topic=draft]");
   assert.equal(await page.inputValue("#note-body"), "Edited locally");
   await page.click("[data-topic=recipient]");
@@ -79,6 +87,10 @@ test("An AI plan can select specific advice without inventing figures, sending o
     explain(["draft"], answers),
     /Department.xlsx.*Refresh trusted links.*Operations!C6.*92500/,
   );
+  const plan = explain(["next", "impact", "draft"], answers);
+  assert.match(plan, /Payroll!D8.*wrong figure/);
+  assert.doesNotMatch(plan, /Please extract/);
+  assert.equal(explain(["privacy", "draft"], answers), "");
   assert.equal(explain(["draft", "impact"], answers), "");
   assert.equal(explain(["scope", "next"], answers), "");
 });
