@@ -10,6 +10,8 @@ import { inspectSelection, priorFromFile } from "./agent/controller.js";
 import {
   mountMemory,
   goalPicker,
+  workbookSteps,
+  linkedEvidence,
   nextSteps,
   reviewSteps,
   executeInvestigation,
@@ -385,44 +387,6 @@ function observations(s, r, checked, advice, assessment) {
     <p class="fine">ZIP SHA-256 ${esc(s.archive)}</p></details>`;
 }
 
-function linkedEvidence(s, r) {
-  const rows = s.checks.map((c, i) => {
-    const alone = r.missing.initial.cells[i];
-    const refreshed = r.bundle.full_update_calculate_all.cells[i];
-    return `<li><b>${esc(c.sheet)}!${esc(c.cell)}</b> displayed ${esc(alone.display)} without the source. With the source, Calc read ${esc(c.source_value)} from ${esc(c.source_sheet)}!${esc(c.source_cell)} and displayed ${esc(refreshed.display)} after refresh.<code>${esc(refreshed.formula)}</code></li>`;
-  });
-  return `<details class="trace"><summary>How Calc resolved each link</summary><ul>${rows.join("")}</ul></details>`;
-}
-
-function workbookSteps(s, r, assessment) {
-  const [report, source] = s.files;
-  const count = s.checks.length;
-  const initial = r.bundle.initial.cells;
-  const changes = r.bundle.full_update_calculate_all.cells.filter(
-    (cell, i) => cell.display !== initial[i].display,
-  ).length;
-  return [
-    [
-      "Found the source",
-      `${esc(report.name)} links to ${esc(source.name)} in ${count} cell${count === 1 ? "" : "s"}.`,
-    ],
-    [
-      "First Sprite · Missing source",
-      `Without ${esc(source.name)}, ${esc(s.checks[0].sheet)}!${esc(s.checks[0].cell)} still showed ${esc(r.missing.initial.cells[0].display)}. Refresh was blocked.`,
-    ],
-    [
-      "Second Sprite · ZIP replay",
-      `Calc refreshed the packaged files in a clean profile. ${changes} of ${count} displayed ${count === 1 ? "value" : "values"} changed.`,
-    ],
-    [
-      assessment.decision,
-      assessment.kind === "hold"
-        ? "Confirm the source before sharing, then include refresh instructions."
-        : "The saved and refreshed values match. Keep both originals together.",
-    ],
-  ];
-}
-
 function save(blob, name) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -463,14 +427,12 @@ function results(receipt, delivery, boxTicket, questionTicket, advice, run) {
   );
   mountQuestions($("#ask"), receipt, assessment, prior, questionTicket, run);
   if (!s.table)
-    mountInquiry(
-      $("#inquiry"),
+    mountInquiry($("#inquiry"), $("#ask"), {
       receipt,
-      advice.baseline,
+      baseline: advice.baseline,
       assessment,
-      questionTicket,
-      $("#ask"),
-    );
+      ticket: questionTicket,
+    });
   $("#receipt").onclick = () => saveReceipt(receipt);
   async function approvedZip() {
     if (!$("#approve").checked)

@@ -1,8 +1,8 @@
 import { esc } from "../shared.js";
 import { workbookFacts, constraint, inquire, recoverySteps } from "./probes.js";
 
-async function choose(ticket, frame) {
-  const response = await fetch("/api/investigate", {
+export async function requestAction(ticket, frame, send = fetch) {
+  const response = await send("/api/investigate", {
     method: "POST",
     credentials: "omit",
     redirect: "error",
@@ -18,17 +18,8 @@ async function choose(ticket, frame) {
   return response.json();
 }
 
-export function mountInquiry(
-  panel,
-  receipt,
-  baseline,
-  assessment,
-  ticket,
-  questions,
-) {
-  const $ = (selector) => panel.querySelector(selector);
-  const rows = receipt.selection.checks;
-  panel.innerHTML = `<summary>Check a client limit${ticket ? " or investigate with NEAR AI" : ""}</summary>
+function inquiryFields(rows, ticket) {
+  return `<summary>Check a client limit${ticket ? " or investigate with NEAR AI" : ""}</summary>
  <div class="goal"><label for="focus-cell">Which result matters?</label>
  <select id="focus-cell">${rows.map((c, i) => `<option value="${i}">${esc(c.sheet + "!" + c.cell)}</option>`).join("")}</select>
  <label for="ceiling">Approved maximum in workbook units (optional)</label>
@@ -44,6 +35,31 @@ export function mountInquiry(
      : ""
  }
  </div><ol id="probe-log"></ol><p role="status" id="probe-status"></p><div id="recovery-note"></div>`;
+}
+function showRecovery($, focus, maximum, result) {
+  const note = $("#recovery-note");
+  const list = document.createElement("ol");
+  for (const item of recoverySteps(focus, maximum, result.action)) {
+    const row = document.createElement("li");
+    row.textContent = item;
+    list.append(row);
+  }
+  note.before(list);
+  if (result.action === "stop") {
+    note.textContent = result.note;
+    return;
+  }
+  note.innerHTML =
+    '<label for="recovery-text">Local draft · Review before sharing. Nothing sent.</label><textarea rows="5" id="recovery-text"></textarea>';
+  $("#recovery-text").value = result.note;
+}
+export function mountInquiry(
+  panel,
+  questions,
+  { receipt, baseline, assessment, ticket },
+) {
+  const $ = (selector) => panel.querySelector(selector);
+  panel.innerHTML = inquiryFields(receipt.selection.checks, ticket);
   const select = $("#focus-cell"),
     limit = $("#ceiling"),
     goal = $("#objective"),
@@ -109,7 +125,7 @@ export function mountInquiry(
         objective,
         (frame) => {
           if (!panel.isConnected) throw Error("Stopped");
-          return choose(ticket, frame);
+          return requestAction(ticket, frame);
         },
         (step) => {
           const li = document.createElement("li");
@@ -119,21 +135,7 @@ export function mountInquiry(
         },
       );
       status.textContent = result.title;
-      const note = $("#recovery-note");
-      const list = document.createElement("ol");
-      for (const item of recoverySteps(focus, maximum, result.action)) {
-        const row = document.createElement("li");
-        row.textContent = item;
-        list.append(row);
-      }
-      note.before(list);
-      if (result.action === "stop") {
-        note.textContent = result.note;
-        return;
-      }
-      note.innerHTML =
-        '<label for="recovery-text">Local draft · Review before sharing. Nothing sent.</label><textarea rows="5" id="recovery-text"></textarea>';
-      $("#recovery-text").value = result.note;
+      showRecovery($, focus, maximum, result);
     } catch {
       status.textContent =
         "AI investigation stopped. Use the verified results and local questions. No automatic retry.";

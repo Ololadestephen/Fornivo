@@ -91,3 +91,28 @@ test(
     assert.match(await page.innerText("#reply"), /Local answer/);
   },
 );
+
+test("Investigation transport sends a same-origin consented POST and never follows redirects", async () => {
+  const { requestAction } = await import("./agent/follow-up.js");
+  const frame = {
+    goal: "What changed?",
+    limit: true,
+    history: true,
+    observations: ["versions:up"],
+  };
+  const mockInvestigationPost = async (path, options) => {
+    assert.equal(path, "/api/investigate");
+    assert.equal(options.method, "POST");
+    assert.equal(options.redirect, "error");
+    assert.equal(options.credentials, "omit");
+    assert.equal(options.headers["X-Approve"], "investigate-near");
+    assert.deepEqual(JSON.parse(options.body), frame);
+    return { ok: true, json: () => ({ action: "source" }) };
+  };
+  assert.deepEqual(await requestAction("mock", frame, mockInvestigationPost), {
+    action: "source",
+  });
+  await assert.rejects(
+    requestAction("mock", frame, async () => ({ ok: false })),
+  );
+});
