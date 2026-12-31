@@ -84,3 +84,28 @@ with tempfile.TemporaryDirectory() as tmp:
   full.result.replay.payload = "bad";
   await assert.rejects(checkPair(zip, documentOf(full)), /incomplete/);
 });
+
+test("Sample loader rejects unknown routes, mismatched paths and failed downloads without credentials", async (t) => {
+  const { loadSample, engineDate } = require("./agent/samples.js");
+  const budget = structuredClone(require("./budget.json"));
+  const zip = generate(
+    "import sys; from fornivo.budget_sample import budget; sys.stdout.buffer.write(budget().archive())",
+  );
+  const fetch = t.mock.method(globalThis, "fetch", async (path, options) => {
+    assert.deepEqual(options, { redirect: "error", credentials: "omit" });
+    if (path === "/demo/budget.zip") return new Response(zip);
+    if (path === "/budget.json") return Response.json(budget);
+    return new Response(null, { status: 404 });
+  });
+  await assert.rejects(loadSample("../private"), /Unknown example/);
+  assert.equal(fetch.mock.callCount(), 0);
+  const sample = await loadSample("budget");
+  assert.equal(await sha256(sample.zip), budget.selection.archive);
+  assert.equal(
+    engineDate(sample.data.result.engine, sample.data.checked),
+    "LibreOffice 25.2.5.2 · 2026-12-31 UTC",
+  );
+  budget.selection.files[1].name = "different.xlsx";
+  await assert.rejects(loadSample("budget"), /Unexpected filename/);
+  await assert.rejects(loadSample("matched"));
+});
