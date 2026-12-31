@@ -169,9 +169,14 @@ class Controller:
         if reading:
             require(action == "open", EXPIRED)
             return self.open_pair(key, session, approval)
+        require(action == "save", "Confirm the selected Box destination.")
+        return self.save_release(key, session, approval, body)
+
+    def save_release(
+        self, key: str, session: Session, approval: str, body: bytes
+    ) -> dict[str, object]:
         require(
-            action == "save"
-            and session.delivery is not None
+            session.delivery is not None
             and session.account is not None
             and session.destination is not None
             and approval == "save:" + session.destination + ":" + session.folder,

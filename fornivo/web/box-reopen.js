@@ -4,6 +4,26 @@ import { esc } from "./shared.js";
 function bytes(value) {
   return new Blob([Uint8Array.from(atob(value), (c) => c.charCodeAt(0))]);
 }
+function confirmVersions(panel, page, openPair) {
+  if (!page.selection) {
+    const tip = document.createElement("p");
+    tip.textContent =
+      "Choose a private release folder containing only the Fornivo ZIP, Verification.json and Recipient instructions.txt.";
+    panel.append(tip);
+    return;
+  }
+  for (const file of page.selection.files) {
+    const row = document.createElement("p");
+    row.textContent = `${file.name} · Version ${file.version} · ${file.size} bytes`;
+    panel.append(row);
+  }
+  const button = document.createElement("button");
+  button.className = "btn primary";
+  button.textContent = "Check these two files";
+  button.onclick = () => openPair(page);
+  panel.append(button);
+}
+
 export function reopenBox(dialog, receive) {
   const panel = dialog.querySelector("#folders");
   const status = dialog.querySelector('[role="status"]');
@@ -65,23 +85,7 @@ export function reopenBox(dialog, receive) {
         showFolder(await request("read-folders", { id, more }), history),
       );
     });
-    if (!page.selection) {
-      const tip = document.createElement("p");
-      tip.textContent =
-        "Choose a private release folder containing only the Fornivo ZIP, Verification.json and Recipient instructions.txt.";
-      panel.append(tip);
-      return;
-    }
-    for (const file of page.selection.files) {
-      const row = document.createElement("p");
-      row.textContent = `${file.name} · Version ${file.version} · ${file.size} bytes`;
-      panel.append(row);
-    }
-    const button = document.createElement("button");
-    button.className = "btn primary";
-    button.textContent = "Check these two files";
-    button.onclick = () => openPair(page);
-    panel.append(button);
+    confirmVersions(panel, page, openPair);
   }
   login.onclick = () => {
     popup = window.open("", "_blank", "popup,width=560,height=740");
