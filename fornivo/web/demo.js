@@ -1,3 +1,4 @@
+import { loadBudget } from "./agent/budget.js";
 import { investigate, replayQuestion } from "./agent/investigation.js";
 import { setupHistory } from "./agent/history.js";
 import { sha256 } from "./receipt.js";
@@ -474,6 +475,14 @@ function showSection(focus) {
     if (panel.hidden) link.removeAttribute("aria-current");
     else link.setAttribute("aria-current", "location");
   }
+  byId("demo-title").textContent =
+    {
+      "#budget": "Can finance trust this $85,000 budget?",
+      "#history": "Which quote is current?",
+      "#box": "How did the quote travel?",
+      "#cases-start": "What will the client see?",
+    }[current.hash] || "Would you send this $20,000 quote?";
+  if (current.hash === "#budget") loadBudget();
   if (focus) byId(current.hash.slice(1)).focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }

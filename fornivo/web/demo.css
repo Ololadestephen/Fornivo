@@ -864,3 +864,38 @@ h2 {
 #ask-recording .provenance {
   font-size: var(--caption);
 }
+
+#budget:focus {
+  outline: none;
+}
+#budget-choice {
+  border: 0;
+  margin-inline: 0;
+  min-width: 0;
+  width: 100%;
+}
+#budget-choice legend {
+  color: var(--muted);
+  padding: 0 0 var(--xs);
+  font-size: var(--small);
+}
+#budget-status,
+#budget-files {
+  margin-top: var(--md);
+}
+#budget .invoice .actions {
+  font-size: var(--small);
+  color: var(--deep);
+  gap: 0 var(--md);
+}
+#budget .invoice .total dd {
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+}
+@media (max-width: 26rem) {
+  .opening nav a:first-child {
+    flex: 1;
+  }
+  .opening nav a:nth-child(3) {
+    flex: 1.2;
+  }
+}

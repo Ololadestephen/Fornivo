@@ -39,11 +39,12 @@
           <p class="caption">
             Judge demo · Synthetic replay · No attempts used
           </p>
-          <h1>Would you send this $20,000 quote?</h1>
+          <h1 id="demo-title">Would you send this $20,000 quote?</h1>
           <nav aria-label="Demo sections">
-            <a href="#investigation">Investigation</a>
+            <a href="#investigation">Quote</a>
+            <a href="#budget">Budget</a>
             <a href="#box">Box &amp; Sprites</a>
-            <a href="#history">Compare releases</a>
+            <a href="#history">Versions</a>
             <a href="#cases-start">Quiz</a>
           </nav>
         </div>
@@ -138,6 +139,64 @@
               <a class="jump" id="show-change" href="#history"
                 >Compare both releases</a
               >
+            </div>
+          </div>
+        </section>
+        <section id="budget" tabindex="-1" aria-label="Department budget">
+          <p role="status" id="budget-status">
+            Checking the sample ZIP against its recorded hash…
+          </p>
+          <div id="budget-body" class="brief" hidden>
+            <div>
+              <p class="caption">Recorded locally in Calc · Synthetic files</p>
+              <fieldset class="switch" id="budget-choice" disabled>
+                <legend>Choose what finance receives</legend>
+                <button>Report alone</button><button>Both workbooks</button>
+              </fieldset>
+              <div role="status">
+                <h2 id="budget-action"></h2>
+                <p id="budget-note"></p>
+              </div>
+              <p class="source-link" id="budget-engine"></p>
+            </div>
+            <div class="invoice">
+              <div class="invoice-top">
+                <strong id="budget-condition"></strong
+                ><span>Operations!C6</span>
+              </div>
+              <p id="budget-files"></p>
+              <dl>
+                <div>
+                  <dt>Saved</dt>
+                  <dd>$85,000</dd>
+                </div>
+                <div>
+                  <dt>On open</dt>
+                  <dd id="budget-open"></dd>
+                </div>
+                <div class="total">
+                  <dt>After refresh</dt>
+                  <dd id="budget-after"></dd>
+                </div>
+              </dl>
+              <details>
+                <summary>Inspect the calculation</summary>
+                <p>
+                  Operations!C6 adds $10,000 to Payroll!D8 in
+                  Planning/Staffing.xlsx. Each observation used a fresh local
+                  Calc profile. This example used no Box or Fly connection.
+                </p>
+                <div class="actions">
+                  <a
+                    class="jump"
+                    id="budget-download"
+                    download="Budget-refresh-required.zip"
+                    >Get both files</a
+                  ><a class="jump" href="/budget.json" download
+                    >Get the observations</a
+                  >
+                </div>
+              </details>
             </div>
           </div>
         </section>
