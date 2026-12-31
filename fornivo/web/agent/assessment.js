@@ -30,7 +30,7 @@ export function reviewAction({ unsupported, missing, previous, current }) {
       kind: "reuse",
       action: "Check the previous receipt",
       reason:
-        "This exact ZIP was checked earlier. Its receipt covers those bytes only. Run again only if you need a fresh check.",
+        "The packaged files match a previous check. Its receipt covers only the original release.",
     };
   if (
     previous &&

@@ -132,11 +132,55 @@ test("Bring a trusted receipt to a fresh tab without sending it or spending a ch
     await page.innerText("#prior"),
     /Imported receipt.*VERIFIED ON TESTED ENGINE/,
   );
+  assert.match(await page.innerText("#prior"), /Exact ZIP match/);
   assert.match(await page.innerText(".plan"), /Checked the original ZIP/);
   assert.equal(await page.locator("#download").count(), 0);
   assert.ok(await page.isDisabled("#verify"));
   assert.deepEqual(calls, ["/api/review"]);
   assert.equal(await page.evaluate(() => localStorage.length), 0);
+});
+
+test("Repacking identical workbooks never implies that the supplied ZIP was checked", async (t) => {
+  const { browser, origin } = await launchPilot(t);
+  const page = await browser.newPage();
+  const calls = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST") calls.push(new URL(r.url()).pathname);
+  });
+  const buffer = require("node:child_process").execFileSync("python3", [
+    "-c",
+    `
+import io, sys, zipfile
+from tests.budget_record import matched_quote
+from fornivo.uploads import unpack
+buf = io.BytesIO()
+with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
+    for path, data in unpack(matched_quote().archive()).items():
+        z.writestr(path, data)
+sys.stdout.buffer.write(buf.getvalue())`,
+  ]);
+  await page.goto(origin + "/workspace");
+  await page.selectOption("#goal", "current");
+  await page.setInputFiles("#picker", {
+    name: "Again.zip",
+    mimeType: "application/zip",
+    buffer,
+  });
+  await page.waitForSelector("#compare-receipt");
+  await page.setInputFiles("#previous-file", {
+    name: "Original.json",
+    mimeType: "application/json",
+    buffer: await (await page.request.get(origin + "/matched.json")).body(),
+  });
+  await page.getByText(/Different ZIP\./).waitFor();
+  assert.match(await page.innerText("#prior"), /files match.*different bytes/);
+  assert.doesNotMatch(
+    await page.innerText("body"),
+    /exact ZIP|Historical result only|No recalculation needed/i,
+  );
+  assert.equal(await page.locator("#prior a,#prior-receipt").count(), 0);
+  assert.ok(await page.isDisabled("#verify"));
+  assert.deepEqual(calls, ["/api/review"]);
 });
 
 const {

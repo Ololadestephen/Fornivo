@@ -1,4 +1,4 @@
-import { checkArchive, readReceipt } from "../receipt.js";
+import { checkArchive, readReceipt, sha256 } from "../receipt.js";
 import { assess, sameSelection, reviewAction } from "./assessment.js";
 import { compareInputs } from "./journal.js";
 import { explanations } from "./ask.js";
@@ -45,21 +45,34 @@ export async function inspectSelection(goal, s, advice, zip) {
   if (status === "reuse") {
     if (zip) {
       const pins = advice.pin;
-      try {
-        await checkArchive(zip, {
-          archive: pins.archive,
-          report: pins.files[0].sha256,
-          source: pins.files[1]?.sha256,
-          table: s.table,
-        });
-        steps.push(
-          "Checked the original ZIP and every member against prior fingerprints.",
-        );
-      } catch {
-        steps.push(
-          "Could not confirm the supplied ZIP as the prior archive. Its container may have changed. Check the original receipt.",
-        );
+      if ((await sha256(zip)) !== pins.archive) {
+        const reason =
+          "The files match, but this ZIP has different bytes. The earlier receipt covers only the original ZIP.";
+        return {
+          goal,
+          changes,
+          pause: true,
+          advice: {
+            kind: "repacked",
+            action: "Different ZIP",
+            reason,
+            message: reason,
+          },
+          steps: [
+            "Use the original ZIP with its receipt, or approve a fresh check of the files in a new package.",
+          ],
+        };
       }
+      await checkArchive(zip, {
+        archive: pins.archive,
+        report: pins.files[0].sha256,
+        source: pins.files[1]?.sha256,
+        table: s.table,
+      });
+      steps.push(
+        "Checked the original ZIP and every member against prior fingerprints.",
+      );
+      advice = { ...advice, action: "Exact ZIP match" };
     } else
       steps.push(
         "Compared the packaged selection with the previous fingerprints.",
@@ -94,7 +107,7 @@ export async function inspectSelection(goal, s, advice, zip) {
             ? "Check both deliveries, validate the receipt and draft instructions."
             : "Check the missing source, then replay the package and investigate discrepancies.",
     );
-  return { goal, steps, pause, changes };
+  return { goal, steps, pause, changes, advice };
 }
 
 const toolNames = [

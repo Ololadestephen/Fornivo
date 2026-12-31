@@ -262,16 +262,17 @@ async function review(selected, sample, recovery) {
   await presentReview(summary, sample, recovery, memory.prior(summary));
 }
 
-async function presentReview(summary, sample, recovery, advice) {
+async function presentReview(summary, sample, recovery, previous) {
   const selected = files;
   const plan = await inspectSelection(
     goal,
     summary,
-    advice,
+    previous,
     selected.length === 1 && /\.zip$/i.test(selected[0].name)
       ? selected[0]
       : null,
   );
+  const { advice } = plan;
   const prior = advice.message;
   show(
     1,
@@ -349,6 +350,7 @@ function cells(summary, result) {
 }
 function observations(s, r, checked, advice, assessment) {
   const history = {
+    repacked: "The files matched, but the supplied ZIP differed from the previous release.",
     reuse: "The packaged selection matched prior fingerprints.",
     recheck: "The report matched an earlier check, but its source changed.",
     review: advice.message
