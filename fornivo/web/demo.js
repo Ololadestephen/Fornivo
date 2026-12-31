@@ -1,5 +1,6 @@
 import { loadBudget } from "./agent/budget.js";
 import { setupInvestigation, loadMatch } from "./agent/investigation.js";
+import { mountLost } from "./agent/cases.js";
 import { setupHistory } from "./agent/history.js";
 import { checkArchive, sha256 } from "./receipt.js";
 
@@ -403,6 +404,7 @@ async function start() {
   showRecap();
   const resetHistory = setupHistory(data, select, showFields);
   setupInvestigation(data, resetHistory);
+  mountLost(data);
   for (const key of keys) {
     if (!data.cases[key]) throw new Error();
     const button = document.createElement("button");
@@ -442,10 +444,12 @@ function showSection(focus) {
   const current =
     [...links].find((link) => link.hash === requested) ?? links[0];
   const matched = requested === "#matched";
+  const lost = requested === "#lost";
+  byId("lost").hidden = !lost;
   byId("matched").hidden = !matched;
   for (const link of links) {
     const panel = byId(link.hash.slice(1));
-    panel.hidden = link !== current || matched;
+    panel.hidden = link !== current || matched || lost;
     if (link !== current) link.removeAttribute("aria-current");
     else link.setAttribute("aria-current", "location");
   }
@@ -455,8 +459,9 @@ function showSection(focus) {
       "#history": "Which quote is current?",
       "#box": "How Box was used",
       "#cases-start": "What will the client see?",
+      "#lost": "Can you recover the missing rate?",
       "#matched": "What if the figures agree?",
-    }[matched ? requested : current.hash] ||
+    }[matched || lost ? requested : current.hash] ||
     "Would you send this $20,000 quote?";
   byId("review-sample").textContent =
     matched || current.hash === "#budget"
@@ -465,7 +470,7 @@ function showSection(focus) {
   if (matched) loadMatch(data);
   if (current.hash === "#budget") loadBudget();
   if (focus)
-    byId(matched ? "matched" : current.hash.slice(1)).focus({
+    byId(matched || lost ? requested.slice(1) : current.hash.slice(1)).focus({
       preventScroll: true,
     });
   window.scrollTo(0, 0);

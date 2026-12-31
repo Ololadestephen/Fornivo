@@ -30,6 +30,7 @@ ASSETS = {
     "agent/recovery.js": "text/javascript; charset=utf-8",
     "agent/journal.js": "text/javascript; charset=utf-8",
     "agent/workspace.js": "text/javascript; charset=utf-8",
+    "agent/cases.js": "text/javascript; charset=utf-8",
     "agent/controller.js": "text/javascript; charset=utf-8",
     "agent/memory.js": "text/javascript; charset=utf-8",
     "agent/samples.js": "text/javascript; charset=utf-8",

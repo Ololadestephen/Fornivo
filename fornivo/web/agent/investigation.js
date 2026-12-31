@@ -1,3 +1,4 @@
+import { quoteSteps, matchingNote } from "./cases.js";
 import { loadSample, engineDate } from "./samples.js";
 import { releaseAction } from "./assessment.js";
 import { explain } from "./ask.js";
@@ -143,7 +144,14 @@ export function setupInvestigation(data, resetHistory) {
     });
     window.scrollTo(0, 0);
   }
-  byId("investigate").onclick = () => showVerdict(true);
+  byId("investigate").onclick = () => {
+    const steps = quoteSteps(data, result);
+    byId("quote-note").textContent = steps.find(
+      (s) => s.tool === "draft_recipient_note",
+    ).detail;
+    byId("quote-note").parentElement.open = false;
+    showVerdict(true);
+  };
   byId("again").onclick = () => {
     resetHistory();
     showVerdict(false);
@@ -181,6 +189,7 @@ export async function loadMatch(data) {
   try {
     const { zip, doc, receipt } = await loadSample("matched");
     const outcome = matchingDecision(data, receipt);
+    byId("matching-note").textContent = matchingNote(receipt);
     byId("pair-title").textContent = outcome.decision;
     for (const key of ["saved", "open", "refresh"])
       byId("pair-" + key).textContent = dollars(receipt.cells[0][key]);

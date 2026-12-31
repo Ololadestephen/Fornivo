@@ -66,7 +66,10 @@
                 <button class="btn primary" id="investigate">
                   Investigate the quote
                 </button>
-                <a href="#matched" class="jump">Try a matching quote</a>
+              </div>
+              <div class="more-cases">
+                <a href="#lost">Find a missing file</a>
+                <a href="#matched">Try a matching quote</a>
               </div>
               <p class="source-link">
                 Replay a recorded <a href="#box">Fly Box connector</a> run. No
@@ -104,6 +107,10 @@
                 <strong>Refresh required.</strong> Confirm the new rate with the
                 supplier before sharing the revised ZIP.
               </p>
+              <details class="sample-note">
+                <summary>Review the draft for the client</summary>
+                <p id="quote-note"></p>
+              </details>
               <details id="ask-recording" hidden>
                 <summary>Ask Fornivo <span>NEAR AI replay</span></summary>
                 <p id="question-text"></p>
@@ -147,6 +154,42 @@
             </div>
           </div>
         </section>
+        <section
+          id="lost"
+          tabindex="-1"
+          aria-label="Recover a missing source"
+          hidden
+        >
+          <div class="brief">
+            <div>
+              <p class="caption">Missing source · Recorded Calc test</p>
+              <h2>The client only got the report.</h2>
+              <p>
+                It still shows $20,000. Calc could not refresh without
+                Inputs/Rates.xlsx. Fornivo can search two sample packages for
+                the missing workbook.
+              </p>
+              <div class="actions">
+                <button class="btn primary" id="recover-demo">
+                  Find the source
+                </button>
+              </div>
+              <div class="more-cases">
+                <a href="#investigation">Back to the quote</a
+                ><a href="#matched">Try a matching quote</a>
+              </div>
+            </div>
+            <div class="trace-card">
+              <h3 id="selection-title">Waiting for a source</h3>
+              <p id="search-status" role="status">
+                Fornivo will compare both ZIPs in your browser. No live Box
+                access.
+              </p>
+              <div id="options"></div>
+              <p id="selection-result" role="status" hidden></p>
+            </div>
+          </div>
+        </section>
         <section id="matched" tabindex="-1" aria-label="Matching quote" hidden>
           <p role="status" id="pair-status">
             Checking the sample ZIP and both workbooks against the receipt…
@@ -178,6 +221,11 @@
               <p class="source-link">
                 <a href="#investigation">Back to the $20,000 quote</a>
               </p>
+              <details class="sample-note">
+                <summary>Review the draft for the client</summary>
+                <p id="matching-note"></p>
+              </details>
+              <p class="source-link"><a href="#lost">Find a missing file</a></p>
             </div>
             <div class="invoice">
               <div class="invoice-top">
