@@ -89,7 +89,16 @@ class InquiryTests(unittest.TestCase):
             {"supplier", "client", "stop"},
         )
 
-    def test_separate_consent_expiry_and_question_exclusion(self):
+    def test_expired_intermediate_steps_cannot_consume_calls(self):
+        self.ask()
+        with (
+            unittest.mock.patch("fornivo.guidance.time.time", return_value=4102444801),
+            self.assertRaises(Blocked),
+        ):
+            self.ask(observations=["versions:up"])
+        self.model.assert_called_once()
+
+    def test_separate_consent_and_question_exclusion(self):
         for key in ["HTTP_X_APPROVE", "HTTP_ORIGIN", "HTTP_X_TICKET"]:
             with self.assertRaises(Blocked):
                 self.agent.process(

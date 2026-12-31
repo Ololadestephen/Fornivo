@@ -26,7 +26,7 @@ OUTCOMES = {
 }
 
 
-def choices(frame: dict) -> list[str]:
+def validate_frame(frame: dict) -> None:
     require(
         isinstance(frame, dict)
         and set(frame) == {"goal", "history", "limit", "observations"},
@@ -49,10 +49,15 @@ def choices(frame: dict) -> list[str]:
         and len(seen) <= 2,
         INVALID,
     )
+
+
+def choices(frame: dict) -> list[str]:
+    validate_frame(frame)
+    seen = frame["observations"]
     probes = ["source", "missing", "impact"]
-    if history:
+    if frame["history"]:
         probes.append("versions")
-    if limit:
+    if frame["limit"]:
         probes.append("ceiling")
     for entry in seen:
         require(isinstance(entry, str), INVALID)
@@ -70,7 +75,7 @@ def choices(frame: dict) -> list[str]:
         or any(x.startswith("impact:") for x in seen)
     ):
         actions.append("recipient")
-    if seen and (not history or "versions:unknown" in seen):
+    if seen and (not frame["history"] or "versions:unknown" in seen):
         actions.append("history")
     return [*actions, "stop"]
 
@@ -105,7 +110,7 @@ def validate_choice(value: dict, frame: dict) -> str:
     return value["action"]
 
 
-def payload(state: str, frame: dict) -> dict:
+def payload(state: str, frame: dict) -> dict[str, str | list[str]]:
     require(state in ("refresh", "matched"), INVALID)
     available = choices(frame)
     return {

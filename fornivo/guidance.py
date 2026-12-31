@@ -113,7 +113,7 @@ class Guidance:
             self.sessions[ticket] = Grant(state, min(now + 900, self.deadline))
             return ticket
 
-    def investigate(self, ticket: str, data: bytes) -> dict:
+    def investigate(self, ticket: str, data: bytes) -> dict[str, str]:
         require(len(data) <= 640, OFFLINE)
         frame = json.loads(data)
         choices(frame)
@@ -144,7 +144,9 @@ class Guidance:
                 )
         return {"action": action}
 
-    def process(self, env: dict[str, str], data: bytes) -> dict:
+    def process(
+        self, env: dict[str, str], data: bytes
+    ) -> dict[str, str | list[str] | int]:
         if env.get("PATH_INFO") == "/api/investigate":
             require(
                 env.get("HTTP_ORIGIN") == self.origin
