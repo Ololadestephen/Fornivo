@@ -32,3 +32,19 @@ test("Reject conflicting quote evidence before preparing any advice", () => {
     assert.throws(() => investigate(copy));
   }
 });
+
+test("Replay the recorded topic selection with local figures and no model prose", () => {
+  const { replayQuestion } = require("./agent/investigation.js");
+  const result = investigate(data);
+  const record = data.recorded_question;
+  const answer = replayQuestion(record, result);
+  assert.match(answer.note, /\$40,000/);
+  assert.match(answer.review, /\$30,000.*full workbooks/);
+  for (const bad of [
+    null,
+    { ...record, category: "matched" },
+    { ...record, question: "Other" },
+    { ...record, topics: ["recipient", "approve", "privacy"] },
+  ])
+    assert.equal(replayQuestion(bad, result), null);
+});

@@ -1,4 +1,4 @@
-import { investigate } from "./agent/investigation.js";
+import { investigate, replayQuestion } from "./agent/investigation.js";
 import { setupHistory } from "./agent/history.js";
 import { sha256 } from "./receipt.js";
 
@@ -376,7 +376,17 @@ function setupInvestigation() {
   byId("prior-version").textContent = result.versions;
   byId("missing-file").textContent = result.missing;
 
+  const recording = byId("ask-recording");
+  const answer = replayQuestion(data.recorded_question, result);
+  if (answer) {
+    byId("question-text").textContent = answer.question;
+    byId("client-note").textContent = answer.note;
+    byId("sharing-check").textContent = answer.review;
+    recording.hidden = false;
+  }
+
   function showVerdict(visible) {
+    recording.open = false;
     byId("brief").hidden = visible;
     byId("verdict").hidden = !visible;
     byId(visible ? "verdict-title" : "investigate").focus({

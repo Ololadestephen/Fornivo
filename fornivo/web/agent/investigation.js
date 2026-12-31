@@ -1,3 +1,4 @@
+import { explain } from "./ask.js";
 import { checkHistory } from "./history.js";
 
 // Only the synthetic quote uses thousands of dollars. Never infer currency
@@ -47,5 +48,36 @@ export function investigate(data) {
     versions: `The earlier ZIP still gives ${old} offline. Its receipt covers the previous rate. The new total is ${increase} higher.`,
     missing: `Without the rates file, ${data.cell} still showed ${open}. Calc could not refresh it.`,
     handoff: `Please extract both workbooks together and keep the Inputs folder in place. Refresh trusted links in LibreOffice Calc before relying on the total. Expect ${updated} after refresh. If you still see ${open}, pause and check with me.`,
+  };
+}
+
+// A successful synthetic NEAR request selected the topics. The workbook
+// observations and the text of the answer stay in the browser.
+export function replayQuestion(record, result) {
+  if (
+    record?.category !== "refresh" ||
+    record.question !==
+      "What should the recipient do before using the figures?" ||
+    !Array.isArray(record.topics) ||
+    record.topics.length !== 3 ||
+    record.topics[0] !== "recipient" ||
+    record.topics[1] !== "versions" ||
+    record.topics[2] !== "privacy"
+  )
+    return null;
+
+  const answers = {
+    recipient: result.handoff,
+    versions:
+      "Use the revised ZIP. The earlier one recalculates to " +
+      result.old +
+      ".",
+    privacy:
+      "Share both files only with someone allowed to see the full workbooks.",
+  };
+  return {
+    question: record.question,
+    note: explain(record.topics.slice(0, 1), answers),
+    review: explain(record.topics.slice(1), answers),
   };
 }

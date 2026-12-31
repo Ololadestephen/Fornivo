@@ -814,3 +814,40 @@ h2 {
     padding: var(--sm);
   }
 }
+#ask-recording {
+  border-block: 1px solid var(--rule);
+  margin-top: var(--lg);
+  font-size: var(--small);
+}
+#ask-recording summary {
+  justify-content: flex-start;
+  gap: var(--xs);
+  color: var(--deep);
+}
+#ask-recording summary span {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: var(--caption);
+}
+#ask-recording summary::after {
+  margin-left: auto;
+}
+#ask-recording p {
+  margin-bottom: var(--sm);
+}
+#ask-recording #question-text {
+  color: var(--ink);
+  font-weight: 600;
+}
+#ask-recording .caption {
+  margin-bottom: 0;
+}
+#ask-recording #client-note {
+  background: var(--tint);
+  color: var(--ink);
+  padding: var(--sm);
+  border-radius: var(--radius);
+}
+#ask-recording .provenance {
+  font-size: var(--caption);
+}

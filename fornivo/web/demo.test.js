@@ -52,6 +52,22 @@ test(
     assert.match(await page.innerText("#reason"), /\$20,000.*\$40,000/);
     assert.match(await page.innerText("#dependency"), /Inputs\/Rates.xlsx/);
     assert.match(await page.innerText("#prior-version"), /\$10,000/);
+    await page.click("#ask-recording summary");
+    assert.equal(
+      await page.innerText("#question-text"),
+      "What should the recipient do before using the figures?",
+    );
+    assert.match(
+      await page.innerText("#client-note"),
+      /Refresh trusted links.*\$40,000/,
+    );
+    assert.match(
+      await page.innerText("#sharing-check"),
+      /earlier one.*\$30,000/,
+    );
+    await page.click("#again");
+    await page.click("#investigate");
+    assert.ok(await page.isHidden("#client-note"));
     await page.click("#again");
     assert.ok(await page.isHidden("#verdict"));
     const summary = await (

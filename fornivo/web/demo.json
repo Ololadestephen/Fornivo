@@ -3,6 +3,15 @@
   "engine": "LibreOffice 26.2.7.3 620(Build:3)",
   "cell": "Sheet1!A1",
   "formula": "='Inputs/Rates.xlsx'#$Sheet1.A1*10",
+  "recorded_question": {
+    "question": "What should the recipient do before using the figures?",
+    "category": "refresh",
+    "topics": [
+      "recipient",
+      "versions",
+      "privacy"
+    ]
+  },
   "cases": {
     "rate3": {
       "saved": 20,

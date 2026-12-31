@@ -17,11 +17,22 @@ class DemoEvidence(unittest.TestCase):
         self.cases = self.summary["cases"]
         self.downloads = sample_archives(raw)
 
+    def test_only_public_question_and_recorded_topic_names(self):
+        self.assertEqual(
+            self.summary["recorded_question"],
+            {
+                "question": "What should the recipient do before using the figures?",
+                "category": "refresh",
+                "topics": ["recipient", "versions", "privacy"],
+            },
+        )
+
     def test_expected_cases_and_public_fields(self):
         self.assertEqual(
             set(self.summary),
             {
                 "description",
+                "recorded_question",
                 "engine",
                 "cell",
                 "formula",
