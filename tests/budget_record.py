@@ -1,5 +1,6 @@
-"""Run with python3 -m tests.budget_record. Generated sample only, no provider access."""
+"""Record synthetic Calc samples locally. Run python3 -m tests.budget_record [--matched]."""
 
+import argparse
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -7,13 +8,20 @@ from tempfile import TemporaryDirectory
 
 from fornivo.budget_sample import budget
 from fornivo.calculate import run
+from fornivo.delivery import workbook_documents
 from fornivo.pilot import describe, verify
 from fornivo.release import digest
+from fornivo.uploads import resolve
 from gate0.engine import compile_bridge
+from gate0.fixture import package
 
 
-def record():
-    job = budget()
+def matched_quote():
+    return resolve(package(3, fresh=True), packed=True)
+
+
+def record(*, matched=False):
+    job = matched_quote() if matched else budget()
     with TemporaryDirectory() as directory:
         classes = Path(directory)
         compile_bridge(classes)
@@ -58,4 +66,16 @@ def public_copy(receipt):
 
 
 if __name__ == "__main__":
-    print(json.dumps(public_copy(record()), indent=2))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--matched", action="store_true")
+    args = parser.parse_args()
+    if args.matched:
+        proof = record(matched=True)
+        print(
+            workbook_documents(
+                matched_quote().manifest, proof["result"], proof["checked"]
+            ).receipt,
+            end="",
+        )
+    else:
+        print(json.dumps(public_copy(record()), indent=2))

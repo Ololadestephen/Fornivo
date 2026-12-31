@@ -4,7 +4,7 @@ import json
 import unittest
 from pathlib import Path
 
-from fornivo.public import sample_archives
+from fornivo.public import matched_archive, sample_archives
 from fornivo.release import digest
 from fornivo.scope import Blocked
 from gate0.fixture import hashes, package
@@ -148,6 +148,25 @@ class DemoEvidence(unittest.TestCase):
         self.assertLess(
             self.cases["rate4"]["observed"], self.cases["replay"]["observed"]
         )
+
+    def test_matching_quote_is_a_separate_local_receipt_for_the_fly_control(self):
+        summary = json.dumps(self.summary).encode()
+        raw = Path("fornivo/web/matched.json").read_bytes()
+        quote = matched_archive(summary, raw)
+        self.assertNotEqual(quote, self.downloads["/demo/rate3.zip"][1])
+        self.assertIsNone(self.cases["fresh"]["zip"])
+        for key in (
+            "report_sha256",
+            "source_sha256",
+            "zip_sha256",
+            "cells",
+            "result",
+            "missing_source",
+        ):
+            with self.subTest(key=key), self.assertRaises(Blocked):
+                matched_archive(
+                    summary, json.dumps({**json.loads(raw), key: "changed"}).encode()
+                )
 
     def test_substituted_replay_cannot_be_served(self):
         self.cases["replay"]["zip"] = self.cases["rate4"]["zip"]

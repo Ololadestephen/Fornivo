@@ -41,6 +41,7 @@ ASSETS = {
     "receipt.js": "text/javascript; charset=utf-8",
     "comparison.js": "text/javascript; charset=utf-8",
     "budget.json": "application/json",
+    "matched.json": "application/json",
     "demo.json": "application/json",
     "demo.html": "text/html; charset=utf-8",
     "demo.css": "text/css",
@@ -88,6 +89,39 @@ def sample_archives(summary: bytes) -> dict[str, tuple[str, bytes]]:
     return downloads
 
 
+def matched_archive(summary: bytes, receipt: bytes) -> bytes:
+    """Rebuild the independently checked pair, never alter a visitor's files."""
+    control = json.loads(summary)["cases"]["fresh"]
+    record = json.loads(receipt)
+    job = resolve(package(3, fresh=True), packed=True)
+    m = job.manifest
+    archive = job.archive()
+    require(
+        record["result"] == "VERIFIED ON TESTED ENGINE"
+        and record["missing_source"] == "BLOCKED_MISSING_SOURCE"
+        and control["status"] == "FRESH_CONTROL"
+        and record["report_sha256"]
+        == m.report.sha256
+        == control["files"][m.report.path]
+        and record["source_sha256"]
+        == m.source.sha256
+        == control["files"][m.source.path]
+        and record["zip_sha256"] == digest(archive)
+        and record["cells"]
+        == [
+            {
+                "sheet": "Sheet1",
+                "cell": "A1",
+                "saved": "30",
+                "on_open": "30",
+                "after_refresh": "30",
+            }
+        ],
+        "Matching sample changed",
+    )
+    return archive
+
+
 def assets(tickets: Tickets, origin: str) -> dict[str, tuple[str, bytes]]:
     root = Path(__file__).with_name("web")
     static = {
@@ -108,6 +142,10 @@ def assets(tickets: Tickets, origin: str) -> dict[str, tuple[str, bytes]]:
     static["/demo"] = static["/demo/"] = static.pop("/demo.html")
     static["/releases"] = static["/releases/"] = static.pop("/releases.html")
     static.update(sample_archives(static["/demo.json"][1]))
+    static["/demo/matched.zip"] = (
+        "application/zip",
+        matched_archive(static["/demo.json"][1], static["/matched.json"][1]),
+    )
     sample = budget()
     require(
         describe(sample) == json.loads(static["/budget.json"][1])["selection"],

@@ -1,0 +1,18 @@
+{
+  "cells": [
+    {
+      "after_refresh": "30",
+      "cell": "A1",
+      "on_open": "30",
+      "saved": "30",
+      "sheet": "Sheet1"
+    }
+  ],
+  "checked": "2026-12-31T12:41:26.872632+00:00",
+  "engine": "LibreOffice 25.2.5.2 03d19516eb2e1dd5d4ccd751a0d6f35f35e08022",
+  "missing_source": "BLOCKED_MISSING_SOURCE",
+  "report_sha256": "9dcfc3beb4fa672ad3ea8451eb8242120d64b5f5c5b093f77cfdc9445be66658",
+  "result": "VERIFIED ON TESTED ENGINE",
+  "source_sha256": "f48423582fdba4cd1400ba564641bd3fa082c37c4f99ba5396139b05c9277ba1",
+  "zip_sha256": "0e348ff0803b913fb0b9374b631679e364fc367fcf4a277acbbd04f9460be33c"
+}
