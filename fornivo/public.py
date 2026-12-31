@@ -28,6 +28,7 @@ VISITOR_ATTEMPTS = 25
 DEPLOYMENT_CHECKS = 4
 ASSETS = {
     "agent/memory.js": "text/javascript; charset=utf-8",
+    "agent/samples.js": "text/javascript; charset=utf-8",
     "agent/budget.js": "text/javascript; charset=utf-8",
     "agent/investigation.js": "text/javascript; charset=utf-8",
     "agent/history.js": "text/javascript; charset=utf-8",

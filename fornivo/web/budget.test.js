@@ -49,6 +49,14 @@ test("The recorded budget loads on demand and refuses a substituted ZIP without 
       .digest("hex"),
     budget.selection.archive,
   );
+  const changed = structuredClone(budget);
+  changed.selection.files[1].sha256 = "0".repeat(64);
+  await page.route("**/budget.json", (r) => r.fulfill({ json: changed }), {
+    times: 1,
+  });
+  await page.reload();
+  await page.getByText(/Couldn’t confirm the budget evidence/).waitFor();
+  assert.ok(await page.isHidden("#budget-body"));
   await page.route("**/demo/budget.zip", (r) => r.fulfill({ body: "altered" }));
   await page.reload();
   await page.getByText(/Couldn’t confirm the budget evidence/).waitFor();

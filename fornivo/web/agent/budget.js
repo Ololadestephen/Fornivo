@@ -1,5 +1,5 @@
 import { assess, reviewAction } from "./assessment.js";
-import { sha256 } from "../receipt.js";
+import { loadSample, engineDate } from "./samples.js";
 
 const money = (value) => "$" + Number(value).toLocaleString("en-US");
 const byId = (id) => document.getElementById(id);
@@ -54,24 +54,13 @@ export function budgetFinding(record, complete) {
   };
 }
 
-async function sample(path) {
-  const response = await fetch(path, {
-    redirect: "error",
-    credentials: "omit",
-  });
-  if (!response.ok) throw new Error();
-  return response;
-}
-
 export async function loadBudget() {
   const picker = byId("budget-choice");
   if (!picker.disabled || picker.hasAttribute("aria-busy")) return;
   picker.setAttribute("aria-busy", "true");
   const message = byId("budget-status");
   try {
-    const data = await (await sample("/budget.json")).json();
-    const zip = await (await sample("/demo/budget.zip")).blob();
-    if ((await sha256(zip)) !== data.selection.archive) throw new Error();
+    const { zip, data } = await loadSample("budget");
     const choices = [budgetFinding(data, false), budgetFinding(data, true)];
     const buttons = [...picker.querySelectorAll("button")];
     function showPackage(index) {
@@ -91,11 +80,10 @@ export async function loadBudget() {
         : "Source missing";
     }
     buttons.forEach((button, i) => (button.onclick = () => showPackage(i)));
-    byId("budget-engine").textContent =
-      data.result.engine.split(" ").slice(0, 2).join(" ") +
-      " · " +
-      data.checked.slice(0, 10) +
-      " UTC";
+    byId("budget-engine").textContent = engineDate(
+      data.result.engine,
+      data.checked,
+    );
     byId("budget-download").href = URL.createObjectURL(zip);
     showPackage(0);
     message.hidden = true;

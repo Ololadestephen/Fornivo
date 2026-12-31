@@ -1,4 +1,4 @@
-import { checkPair } from "../receipt.js";
+import { loadSample, engineDate } from "./samples.js";
 import { releaseAction } from "./assessment.js";
 import { explain } from "./ask.js";
 import { checkHistory } from "./history.js";
@@ -174,35 +174,18 @@ export function matchingDecision(data, receipt) {
   return releaseAction(receipt.status, []);
 }
 
-async function getSample(path) {
-  const response = await fetch(path, {
-    redirect: "error",
-    credentials: "omit",
-  });
-  if (!response.ok) throw new Error();
-  return response.blob();
-}
-
 export async function loadMatch(data) {
   const message = byId("pair-status");
   if (message.hidden || message.hasAttribute("aria-busy")) return;
   message.setAttribute("aria-busy", "true");
   try {
-    const [zip, doc] = await Promise.all([
-      getSample("/demo/matched.zip"),
-      getSample("/matched.json"),
-    ]);
-    const receipt = await checkPair(zip, doc);
+    const { zip, doc, receipt } = await loadSample("matched");
     const outcome = matchingDecision(data, receipt);
     byId("pair-title").textContent = outcome.decision;
     for (const key of ["saved", "open", "refresh"])
       byId("pair-" + key).textContent = dollars(receipt.cells[0][key]);
     byId("pair-engine").textContent =
-      "Local receipt · " +
-      receipt.engine.split(" ").slice(0, 2).join(" ") +
-      " · " +
-      receipt.checked.slice(0, 10) +
-      " UTC";
+      "Local receipt · " + engineDate(receipt.engine, receipt.checked);
     byId("pair-zip").href = URL.createObjectURL(zip);
     byId("pair-receipt").href = URL.createObjectURL(doc);
     byId("pair-body").hidden = false;
