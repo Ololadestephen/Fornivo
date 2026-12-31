@@ -3,7 +3,8 @@ import { directBox } from "./box-direct.js";
 import { boxSave, sha256 } from "./box-save.js";
 import { $, esc, icon, main } from "./shared.js";
 
-import { assess, releaseMemory, reviewAction } from "./agent/assessment.js";
+import { releaseMemory } from "./agent/memory.js";
+import { assess, reviewAction } from "./agent/assessment.js";
 const memory = releaseMemory();
 const stage = $("#stage");
 let files = [],
@@ -123,6 +124,38 @@ async function showAvailability() {
   }
 }
 
+function mountMemory() {
+  const panel = document.createElement("div");
+  panel.className = "memory fine";
+  panel.innerHTML = `<label><input type="checkbox" id="keep"> Remember future checks on this device</label>
+  <p>Keep up to five sets of file fingerprints and dates across visits. No names, values or receipts are saved on this device by this option.</p>
+  <button id="forget" class="jump"></button><p role="status"></p>`;
+  stage.append(panel);
+  const keep = $("#keep"),
+    forget = $("#forget"),
+    notice = panel.querySelector("[role=status]");
+  function sync() {
+    keep.checked = memory.enabled;
+    forget.hidden = !memory.size && !keep.checked && !memory.problem;
+    forget.textContent =
+      keep.checked || memory.problem
+        ? "Clear history and turn off memory"
+        : "Forget prior checks in this tab";
+    notice.textContent = memory.problem;
+  }
+  keep.onchange = () => {
+    memory.setEnabled(keep.checked);
+    sync();
+  };
+  forget.onclick = () => {
+    memory.clear();
+    sync();
+    if (!memory.problem)
+      notice.textContent = "Cleared this tab and device history.";
+  };
+  sync();
+}
+
 function upload(target = "") {
   const instruction = reviewAction({ missing: target });
   if (!target) {
@@ -141,17 +174,7 @@ function upload(target = "") {
  ${target ? "" : '<p class="fine" id="availability" role="status">Checking shared attempts…</p>'}</div>
  ${target ? restart : `<div class="links"><a class="jump" id="example" href="/demo">${icon("cell")}Judge demo</a><a class="jump" href="/releases">${icon("receipt")}Check a release</a></div>`}`,
   );
-  if (memory.size) {
-    const forget = document.createElement("button");
-    forget.type = "button";
-    forget.className = "jump";
-    forget.textContent = "Forget prior checks in this tab";
-    forget.onclick = () => {
-      memory.clear();
-      forget.remove();
-    };
-    stage.append(forget);
-  }
+  if (!target) mountMemory();
   const picker = $("#picker"),
     drop = $(".drop");
   $("#choose").onclick = () => picker.click();
@@ -232,10 +255,16 @@ async function review(selected, sample) {
   const { summary, missing } = await send("review");
   if (missing) return upload(missing);
   const prior = memory.review(summary);
+  const advice = memory.prior(summary);
   show(
     1,
     `<h1>Review ${sample ? "the sample" : "your files"}</h1>
- ${prior ? `<p class="alert" id="prior">${esc(prior)}</p>` : ""}
+ ${
+   prior
+     ? `<div class="alert" id="prior"><strong>${esc(advice.action)}.</strong> ${esc(prior)}
+ ${advice.kind === "reuse" ? (advice.receipt ? button("prior-receipt", "Save previous receipt", null, "jump") : '<a href="/releases" class="jump" target="_blank" rel="noopener">Check saved ZIP and receipt</a>') : ""}</div>`
+     : ""
+ }
  ${findings(summary)}
  ${list(summary)}
  <p>${summary.table ? "Two workers check the plain table before and after packaging. Data accuracy and formulas are outside this check." : "One Sprite opens the report without its source. A second Sprite opens the packaged files in LibreOffice Calc and refreshes the links."}</p>
@@ -243,6 +272,8 @@ async function review(selected, sample) {
  ${consent("I approve these exact files for verification.")}
  <div class="actions">${button("verify", "Run verification", "shield")}${restart}</div>`,
   );
+  if ($("#prior-receipt"))
+    $("#prior-receipt").onclick = () => saveReceipt(advice.receipt);
   enable("#verify", () =>
     task(
       summary.table
@@ -340,12 +371,21 @@ function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
+function saveReceipt(receipt) {
+  save(
+    new Blob([JSON.stringify(receipt, null, 2)], {
+      type: "application/json",
+    }),
+    "Fornivo-receipt.json",
+  );
+}
+
 function results(receipt, delivery, boxTicket, questionTicket) {
   const { selection: s, result: r } = receipt;
   const refresh = r.readiness === "REFRESH REQUIRED";
   const assessment = assess(receipt);
   const prior = memory.review(s);
-  memory.remember(s);
+  memory.remember(s, receipt);
   show(
     2,
     `<h1>${refresh ? "Refresh required" : s.table ? "Table structure verified" : "Linked values match"}</h1>
@@ -353,18 +393,13 @@ function results(receipt, delivery, boxTicket, questionTicket) {
  ${assessment.changes.length > 1 ? `<details class="trace"><summary>${assessment.changes.length} cells need review</summary><ul>${assessment.changes.map((c) => `<li>${esc(c.reason)}</li>`).join("")}</ul></details>` : ""}
  ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}${observations(s, r, receipt.checked)}
  <details id="ask"></details>
+ ${memory.problem ? `<p class="fine">${esc(memory.problem)}</p>` : ""}
  ${consent("I approve export of the whole original files." + (refresh ? " I understand that recipients must refresh links." : ""))}
  <div class="actions">${button("download", "Download ZIP")}<button type="button" id="to-box" class="btn" disabled>Save to Box</button>${button("receipt", "Save receipt", "receipt", "btn")}${restart}</div>
  <p class="fine">Send the ZIP with its receipt. Recipients can <a class="sample-link" href="/releases" target="_blank" rel="noopener">check the release</a> without using an attempt.</p>`,
   );
   mountQuestions($("#ask"), receipt, assessment, prior, questionTicket);
-  $("#receipt").onclick = () =>
-    save(
-      new Blob([JSON.stringify(receipt, null, 2)], {
-        type: "application/json",
-      }),
-      "Fornivo-receipt.json",
-    );
+  $("#receipt").onclick = () => saveReceipt(receipt);
   async function approvedZip() {
     if (!$("#approve").checked)
       throw new Error("Approve the whole files first.");

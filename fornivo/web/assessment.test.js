@@ -1,4 +1,5 @@
-const { assess, releaseMemory } = require("./agent/assessment.js");
+const { releaseMemory } = require("./agent/memory.js");
+const { assess } = require("./agent/assessment.js");
 const test = require("node:test"),
   assert = require("node:assert/strict");
 const sample = (value) => ({
@@ -12,7 +13,10 @@ const sample = (value) => ({
   ],
 });
 test("Memory compares checked pairs only, catches a renamed report by bytes and can be cleared", () => {
-  const memory = releaseMemory();
+  const memory = releaseMemory(() => ({
+    getItem: () => null,
+    removeItem: () => {},
+  }));
   const a = sample(3),
     b = sample(4);
   assert.equal(memory.review(a), "");

@@ -303,3 +303,26 @@ footer summary {
   background: var(--tint);
   border-radius: var(--radius);
 }
+#stage .memory {
+  border-top: 1px solid var(--rule);
+  margin-top: var(--md);
+  padding-top: var(--xs);
+}
+#stage .memory label {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+#stage .memory p {
+  margin: 0;
+  font-size: var(--caption);
+}
+#forget[hidden] {
+  display: none;
+}
+#forget,
+#prior .jump {
+  color: var(--deep);
+  text-decoration: underline;
+  text-underline-offset: var(--hair);
+}
