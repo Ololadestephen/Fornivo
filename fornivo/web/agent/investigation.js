@@ -1,0 +1,51 @@
+import { checkHistory } from "./history.js";
+
+// Only the synthetic quote uses thousands of dollars. Never infer currency
+// or a contract price from a visitor's workbook.
+function dollars(units) {
+  return "$" + (Number(units) * 1000).toLocaleString("en-US");
+}
+
+export function investigate(data) {
+  checkHistory(data);
+  const { rate3: earlier, rate4: latest, missing, replay } = data.cases;
+  const report = "Report.xlsx";
+  const dependency = "Inputs/Rates.xlsx";
+  if (
+    data.formula !== "='Inputs/Rates.xlsx'#$Sheet1.A1*10" ||
+    data.cell !== "Sheet1!A1" ||
+    !/^[a-f0-9]{64}$/.test(latest.files[report]) ||
+    [earlier, latest].some(
+      (sample) => !/^[a-f0-9]{64}$/.test(sample.files[dependency]),
+    ) ||
+    missing.files[report] !== latest.files[report] ||
+    Object.hasOwn(missing.files, dependency) ||
+    missing.status !== "BLOCKED_MISSING_SOURCE" ||
+    missing.refreshed !== null ||
+    [earlier, latest, missing, replay].some(
+      (sample) => sample.saved !== 20 || sample.opened !== "20",
+    ) ||
+    data.connector_run.recipient !== "REFRESH REQUIRED" ||
+    data.connector_run.rate4_zip !== latest.zip
+  )
+    throw new Error("Inconsistent quote evidence");
+
+  const open = dollars(latest.opened);
+  const updated = dollars(latest.refreshed);
+  const old = dollars(replay.refreshed);
+  const gap = dollars(latest.refreshed - latest.opened);
+  const increase = dollars(latest.refreshed - earlier.refreshed);
+  return {
+    open,
+    updated,
+    old,
+    gap,
+    increase,
+    decision: "Hold the quote",
+    reason: `The client sees ${open} on open. Refreshing in LibreOffice Calc gives ${updated}, a ${gap} difference.`,
+    dependency: `${report} stayed identical. The daily rate in ${dependency} rose from ${dollars(earlier.source)} to ${dollars(latest.source)}.`,
+    versions: `The earlier ZIP still gives ${old} offline. Its receipt covers the previous rate. The new total is ${increase} higher.`,
+    missing: `Without the rates file, ${data.cell} still showed ${open}. Calc could not refresh it.`,
+    handoff: `Please extract both workbooks together and keep the Inputs folder in place. Refresh trusted links in LibreOffice Calc before relying on the total. Expect ${updated} after refresh. If you still see ${open}, pause and check with me.`,
+  };
+}
