@@ -23,6 +23,16 @@ Fornivo tests the handoff before you send it. It tells you which files to includ
 
 The original files stay byte-for-byte unchanged. If the receipt says **REFRESH REQUIRED**, extract both workbooks together, preserve their folders and refresh trusted links in Calc before relying on the figures.
 
+## Check a release you received
+
+Open [Check a release](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/releases) and select the ZIP with `Verification.json` or `Fornivo-receipt.json`. Your browser checks the SHA-256 hash of the ZIP and of each file inside it. Local copies stay in the tab.
+
+If you saved the release in Box, choose **Reopen from Box**. Sign in for read access, select the private release folder you own and confirm the ZIP and receipt versions. Fornivo checks the versions before and after downloading those two files through the controller. Keep the original three-file folder intact.
+
+Add another release to compare files, recorded cell values or table dimensions. [Try it with the two recorded samples](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/releases?sample=1) and deliberately switch receipts to see a mismatch. These checks use no verification attempts.
+
+A match establishes that the bytes agree with the receipt. Get the receipt from a trusted sender. The check cannot authenticate the sender, recalculate formulas or establish whether newer source data exists.
+
 ## See the difference
 
 In the [recorded demo](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo#history), a synthetic report multiplies a linked rate by ten. Five independent Fly Sprites ran these checks in LibreOffice Calc 26.2.7.3.
@@ -54,7 +64,7 @@ Workbook results describe the tested version of Calc. Excel may behave different
 
 - **Python** resolves [workbook links](fornivo/xlsx.py), builds a reproducible ZIP and [checks the observed results](fornivo/readback.py) against the approved files.
 - **Fly Sprites** isolate the two [verification workers](fornivo/worker_api.py). They use temporary Calc profiles with macros disabled and have no Box access.
-- **Box** serves two roles. The [recorded integration](fornivo/live_box.py) used the Fly Box connector to retrieve specific file versions. The public workspace uses a separate [OAuth controller](fornivo/box_cloud.py) for optional, one-time saves.
+- **Box** serves two roles. The [recorded integration](fornivo/live_box.py) used the Fly Box connector to retrieve specific file versions. The public workspace uses a separate [OAuth controller](fornivo/box_cloud.py) for optional, one-time saves and a separate read-only session to [reopen saved versions](fornivo/box_reopen.py).
 
 ## Run locally
 
