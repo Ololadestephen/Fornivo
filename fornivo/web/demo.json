@@ -6,11 +6,7 @@
   "recorded_question": {
     "question": "What should the recipient do before using the figures?",
     "category": "refresh",
-    "topics": [
-      "recipient",
-      "versions",
-      "privacy"
-    ]
+    "topics": ["recipient", "versions", "privacy"]
   },
   "cases": {
     "rate3": {

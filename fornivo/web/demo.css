@@ -839,8 +839,21 @@ h2 {
   color: var(--ink);
   font-weight: 600;
 }
-#ask-recording .caption {
-  margin-bottom: 0;
+#responses {
+  display: flex;
+  gap: 0 var(--md);
+  flex-wrap: wrap;
+}
+#responses button {
+  font-size: var(--caption);
+  min-height: var(--tap);
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+}
+#responses [aria-pressed="true"] {
+  color: var(--deep);
+  border-color: var(--accent);
 }
 #ask-recording #client-note {
   background: var(--tint);

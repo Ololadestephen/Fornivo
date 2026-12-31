@@ -77,7 +77,13 @@ export function replayQuestion(record, result) {
   };
   return {
     question: record.question,
-    note: explain(record.topics.slice(0, 1), answers),
-    review: explain(record.topics.slice(1), answers),
+    topics: record.topics.map((topic) => ({
+      label: {
+        recipient: "Client note",
+        versions: "Which ZIP?",
+        privacy: "Who can see it?",
+      }[topic],
+      text: explain([topic], answers),
+    })),
   };
 }

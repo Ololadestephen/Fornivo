@@ -70,13 +70,17 @@ test(
       await page.innerText("#client-note"),
       /Refresh trusted links.*\$40,000/,
     );
-    assert.match(
-      await page.innerText("#sharing-check"),
-      /earlier one.*\$30,000/,
-    );
+    await page.getByRole("button", { name: "Which ZIP?" }).click();
+    assert.match(await page.innerText("#client-note"), /earlier one.*\$30,000/);
+    await page.getByRole("button", { name: "Who can see it?" }).click();
+    assert.match(await page.innerText("#client-note"), /full workbooks/);
     await page.click("#again");
     await page.click("#investigate");
     assert.ok(await page.isHidden("#client-note"));
+    assert.equal(
+      await page.textContent("#responses [aria-pressed=true]"),
+      "Client note",
+    );
     await page.click("#show-change");
     await page.waitForSelector("#versions");
     assert.match(await page.innerText("#versions"), /Outdated/);

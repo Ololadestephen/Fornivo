@@ -366,7 +366,32 @@ async function saveArchive() {
   }
 }
 
-function setupInvestigation() {
+function setupReplay(answer) {
+  const recording = byId("ask-recording");
+  if (!answer) return;
+  byId("question-text").textContent = answer.question;
+  const buttons = answer.topics.map(({ label }, index) => {
+    const button = document.createElement("button");
+    button.textContent = label;
+    button.onclick = () => choose(index);
+    return button;
+  });
+  function choose(index) {
+    buttons.forEach((button, i) =>
+      button.setAttribute("aria-pressed", String(i === index)),
+    );
+    byId("client-note").textContent = answer.topics[index].text;
+  }
+  byId("responses").replaceChildren(...buttons);
+  recording.hidden = false;
+  choose(0);
+  return () => {
+    recording.open = false;
+    choose(0);
+  };
+}
+
+function setupInvestigation(resetHistory) {
   const result = investigate(data);
   byId("opening-price").textContent = result.open;
   byId("quote-cell").textContent = data.cell;
@@ -376,17 +401,12 @@ function setupInvestigation() {
   byId("prior-version").textContent = result.versions;
   byId("missing-file").textContent = result.missing;
 
-  const recording = byId("ask-recording");
-  const answer = replayQuestion(data.recorded_question, result);
-  if (answer) {
-    byId("question-text").textContent = answer.question;
-    byId("client-note").textContent = answer.note;
-    byId("sharing-check").textContent = answer.review;
-    recording.hidden = false;
-  }
+  const resetReplay = setupReplay(
+    replayQuestion(data.recorded_question, result),
+  );
 
   function showVerdict(visible) {
-    recording.open = false;
+    resetReplay?.();
     byId("brief").hidden = visible;
     byId("verdict").hidden = !visible;
     byId(visible ? "verdict-title" : "investigate").focus({
@@ -396,7 +416,7 @@ function setupInvestigation() {
   }
   byId("investigate").onclick = () => showVerdict(true);
   byId("again").onclick = () => {
-    byId("before").click();
+    resetHistory();
     showVerdict(false);
   };
 }
@@ -408,8 +428,8 @@ async function start() {
   showConnectorRun();
   showBoxRelease();
   showRecap();
-  setupInvestigation();
   const resetHistory = setupHistory(data, select, showFields);
+  setupInvestigation(resetHistory);
   for (const key of keys) {
     if (!data.cases[key]) throw new Error();
     const button = document.createElement("button");

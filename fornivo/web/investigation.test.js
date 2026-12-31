@@ -38,8 +38,10 @@ test("Replay the recorded topic selection with local figures and no model prose"
   const result = investigate(data);
   const record = data.recorded_question;
   const answer = replayQuestion(record, result);
-  assert.match(answer.note, /\$40,000/);
-  assert.match(answer.review, /\$30,000.*full workbooks/);
+  const [client, versions, privacy] = answer.topics;
+  assert.match(client.text, /\$40,000/);
+  assert.match(versions.text, /\$30,000/);
+  assert.match(privacy.text, /full workbooks/);
   for (const bad of [
     null,
     { ...record, category: "matched" },
