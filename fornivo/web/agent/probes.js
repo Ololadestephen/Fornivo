@@ -252,3 +252,33 @@ export async function inquire(f, limit, goal, decide, show = () => {}) {
   }
   throw Error("Investigation limit reached.");
 }
+
+// An earlier release may explain the limit. Only the user can confirm its terms.
+export function recoverySteps(f, limit, action) {
+  const bound = constraint(f, limit);
+  const steps = [];
+  if (action === "supplier")
+    steps.push("Confirm the input and effective date with the supplier.");
+  if (action === "history")
+    steps.push(
+      "Compare the earlier ZIP with its original receipt before relying on the earlier figure.",
+    );
+  if (bound?.outcome === "over") {
+    if (f.prior && decimal(f.prior.refresh) === decimal(limit)) {
+      steps.push(
+        "The earlier displayed result matches the ceiling. Reopen that ZIP with its receipt and confirm which terms still apply.",
+      );
+    }
+    steps.push(
+      "Request revised approval if the higher amount stands. Keep this version on hold.",
+    );
+  } else if (bound?.outcome === "unknown")
+    steps.push("Check the units and precision with the author before release.");
+  if (action === "recipient")
+    steps.push(
+      "Keep both workbooks together and confirm the recipient can refresh trusted links.",
+    );
+  if (!steps.length)
+    steps.push("Review the source and the recipient warning before sharing.");
+  return steps;
+}

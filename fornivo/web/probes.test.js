@@ -1,10 +1,26 @@
 const test = require("node:test"),
   assert = require("node:assert/strict");
-const { inquire, workbookFacts, constraint } = require("./agent/probes.js");
+const {
+  inquire,
+  workbookFacts,
+  constraint,
+  recoverySteps,
+} = require("./agent/probes.js");
 const { quoteFacts } = require("./agent/quote-facts.js");
 const data = require("./demo.json");
 const facts = quoteFacts(data);
 const goal = "Is the supplier asking for more?";
+test("Recovery checks the previous display but never recommends releasing the old rate", () => {
+  const plan = recoverySteps(facts, "30000", "supplier");
+  assert.equal(plan.length, 3);
+  assert.match(plan[1], /earlier displayed result matches.*confirm/);
+  assert.match(plan[2], /higher amount.*hold/);
+  for (const f of [
+    { ...facts, prior: null },
+    { ...facts, prior: { refresh: "$30,000" } },
+  ])
+    assert.equal(recoverySteps(f, "30000", "supplier").length, 2);
+});
 test("model sees categories only and a changed result can change the investigation", async () => {
   const frames = [];
   const decide = async (frame) => {
