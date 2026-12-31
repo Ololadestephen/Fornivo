@@ -62,9 +62,12 @@
                 still opens at the old price. What will they see if they refresh
                 it?
               </p>
-              <button class="btn primary" id="investigate">
-                Investigate the quote
-              </button>
+              <div class="actions">
+                <button class="btn primary" id="investigate">
+                  Investigate the quote
+                </button>
+                <a href="#matched" class="jump">Try a matching quote</a>
+              </div>
               <p class="source-link">
                 Replay a recorded <a href="#box">Fly Box connector</a> run. No
                 sign-in needed.
@@ -118,6 +121,7 @@
               </details>
               <div class="actions">
                 <a href="#box" class="btn primary">Check the Box release</a>
+                <a class="jump" href="#matched">See a matching quote</a>
                 <button id="again" class="jump">Start over</button>
               </div>
             </div>
@@ -140,6 +144,67 @@
               <a class="jump" id="show-change" href="#history"
                 >Compare both releases</a
               >
+            </div>
+          </div>
+        </section>
+        <section id="matched" tabindex="-1" aria-label="Matching quote" hidden>
+          <p role="status" id="pair-status">
+            Checking the sample ZIP and both workbooks against the receipt…
+          </p>
+          <div class="brief" id="pair-body" hidden>
+            <div>
+              <p class="caption">Separate synthetic quote · Rate 3</p>
+              <h2 id="pair-title"></h2>
+              <p>
+                This report already uses $3,000 per day for ten days. The total
+                stayed the same after refresh. Both files match the recorded Fly
+                control.
+              </p>
+              <p class="direction">
+                Use this pair only for the $3,000 rate. Confirm the agreed rate
+                before sharing both files together.
+              </p>
+              <div class="actions">
+                <a
+                  class="btn primary"
+                  id="pair-zip"
+                  download="Fornivo-sample-verified.zip"
+                  >Download sample ZIP</a
+                >
+                <a class="jump" id="pair-receipt" download="Verification.json"
+                  >Save receipt</a
+                >
+              </div>
+              <p class="source-link">
+                <a href="#investigation">Back to the $20,000 quote</a>
+              </p>
+            </div>
+            <div class="invoice">
+              <div class="invoice-top">
+                <strong>Verified on tested engine</strong><span>Sheet1!A1</span>
+              </div>
+              <dl>
+                <div>
+                  <dt>Saved</dt>
+                  <dd id="pair-saved"></dd>
+                </div>
+                <div>
+                  <dt>On open</dt>
+                  <dd id="pair-open"></dd>
+                </div>
+                <div class="total">
+                  <dt>After refresh</dt>
+                  <dd id="pair-refresh"></dd>
+                </div>
+              </dl>
+              <p id="pair-engine"></p>
+              <p class="source-link">
+                The local Calc check blocked refresh without the source. Each
+                workbook unit represents $1,000.
+              </p>
+              <p class="source-link">
+                <a href="/releases">Check the downloaded pair</a>
+              </p>
             </div>
           </div>
         </section>

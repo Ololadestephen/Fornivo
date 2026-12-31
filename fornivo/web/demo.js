@@ -1,5 +1,5 @@
 import { loadBudget } from "./agent/budget.js";
-import { setupInvestigation } from "./agent/investigation.js";
+import { setupInvestigation, loadMatch } from "./agent/investigation.js";
 import { setupHistory } from "./agent/history.js";
 import { sha256 } from "./receipt.js";
 
@@ -426,10 +426,12 @@ function showSection(focus) {
   const requested = location.hash === "#recipient" ? "#box" : location.hash;
   const current =
     [...links].find((link) => link.hash === requested) ?? links[0];
+  const matched = requested === "#matched";
+  byId("matched").hidden = !matched;
   for (const link of links) {
     const panel = byId(link.hash.slice(1));
-    panel.hidden = link !== current;
-    if (panel.hidden) link.removeAttribute("aria-current");
+    panel.hidden = link !== current || matched;
+    if (link !== current) link.removeAttribute("aria-current");
     else link.setAttribute("aria-current", "location");
   }
   byId("demo-title").textContent =
@@ -438,9 +440,15 @@ function showSection(focus) {
       "#history": "Which quote is current?",
       "#box": "How Box was used",
       "#cases-start": "What will the client see?",
-    }[current.hash] || "Would you send this $20,000 quote?";
+      "#matched": "What if the figures agree?",
+    }[matched ? requested : current.hash] ||
+    "Would you send this $20,000 quote?";
+  if (matched) loadMatch(data);
   if (current.hash === "#budget") loadBudget();
-  if (focus) byId(current.hash.slice(1)).focus({ preventScroll: true });
+  if (focus)
+    byId(matched ? "matched" : current.hash.slice(1)).focus({
+      preventScroll: true,
+    });
   window.scrollTo(0, 0);
 }
 

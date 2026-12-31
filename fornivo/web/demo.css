@@ -703,8 +703,28 @@ h2 {
 .brief p:not(.caption) {
   color: var(--muted);
 }
-.brief .actions,
-#investigate {
+#matched:focus {
+  outline: none;
+}
+#matched .invoice {
+  border-color: var(--safe);
+}
+#matched .total {
+  background: var(--safe-bg);
+}
+#matched .total dd,
+#matched .invoice-top strong {
+  color: var(--safe);
+}
+#pair-status {
+  padding-block: var(--xl);
+}
+#matched .actions,
+#verdict .actions,
+#brief .actions {
+  gap: var(--xs) var(--md);
+}
+.brief .actions {
   margin-top: var(--lg);
 }
 .source-link,

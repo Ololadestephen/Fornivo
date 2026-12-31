@@ -50,3 +50,18 @@ test("Replay the recorded topic selection with local figures and no model prose"
   ])
     assert.equal(replayQuestion(bad, result), null);
 });
+
+test("The matching release only applies to the separate control and its exact source", () => {
+  const { matchingDecision } = require("./agent/investigation.js");
+  const { readReceipt } = require("./receipt.js");
+  const receipt = readReceipt(JSON.stringify(require("./matched.json")));
+  assert.equal(matchingDecision(data, receipt).kind, "package");
+  for (const patch of [
+    { report: data.cases.rate3.files["Report.xlsx"] },
+    { source: data.cases.rate4.files["Inputs/Rates.xlsx"] },
+    { status: "REFRESH REQUIRED" },
+    { cells: [{ ...receipt.cells[0], saved: "20" }] },
+  ]) {
+    assert.throws(() => matchingDecision(data, { ...receipt, ...patch }));
+  }
+});

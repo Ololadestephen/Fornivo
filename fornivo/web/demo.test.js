@@ -374,3 +374,54 @@ test(
     assert.deepEqual(unexpected, []);
   },
 );
+
+test("A matching quote downloads a checkable local receipt without jobs or a new Box call", async (t) => {
+  const { checkPair } = require("./receipt.js");
+  const { browser, origin } = await launchPilot(t);
+  const page = await browser.newPage({ viewport: { width: 320, height: 740 } });
+  const unexpected = [];
+  await page.route("**/*", (r) => {
+    const req = r.request(),
+      url = new URL(req.url());
+    if (
+      req.method() === "GET" &&
+      url.origin === origin &&
+      !url.pathname.startsWith("/api/")
+    )
+      return r.continue();
+    unexpected.push(url.pathname);
+    return r.abort();
+  });
+  await page.goto(origin + "/demo");
+  await page.click('#brief a[href="#matched"]');
+  await page.waitForSelector("#pair-title");
+  assert.equal(await page.innerText("#pair-title"), "Prepare the release");
+  assert.deepEqual(
+    await page.locator("#matched dd").allTextContents(),
+    Array(3).fill("$30,000"),
+  );
+  assert.match(
+    await page.innerText("#pair-engine"),
+    /Local receipt.*LibreOffice/,
+  );
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    320,
+  );
+  const zip = new Blob([await downloadBytes(page, "#pair-zip")]);
+  const doc = new Blob([await downloadBytes(page, "#pair-receipt")]);
+  assert.equal((await checkPair(zip, doc)).status, "VERIFIED ON TESTED ENGINE");
+  await page.click('#matched a[href="#investigation"]');
+  await page.click("#investigate");
+  await page.click('#verdict a[href="#matched"]');
+  await page.goBack();
+  assert.equal(await page.innerText("#verdict-title"), "Hold the quote");
+  await page.route("**/demo/matched.zip", (r) =>
+    r.fulfill({ body: "changed" }),
+  );
+  await page.goto(origin + "/demo#matched");
+  await page.reload();
+  await page.getByText(/Couldn’t confirm this pair/).waitFor();
+  assert.ok(await page.isHidden("#pair-body"));
+  assert.deepEqual(unexpected, []);
+});
