@@ -1,3 +1,4 @@
+import { mountInquiry } from "./agent/follow-up.js";
 import { mountRecovery } from "./agent/recovery.js";
 import { mountQuestions } from "./agent/ask.js";
 import { directBox } from "./box-direct.js";
@@ -291,7 +292,7 @@ async function presentReview(summary, sample, recovery, previous) {
  <p class="fine" id="fingerprint-status">${prior ? "Fingerprint comparison complete." : "No matching prior check was available in this browser."}</p>
  <p>${summary.table ? "Two workers check the plain table before and after packaging. Data accuracy and formulas are outside this check." : "One Sprite opens the report without its source. A second Sprite opens the packaged files in LibreOffice Calc and refreshes the links."}</p>
  <p class="fine">Running this check uses one shared attempt.</p>
- <label class="fine"><input id="use-ai" type="checkbox">Let NEAR AI prioritize follow-up checks. Sends only the goal and result category, using one of two questions. Optional.</label>
+ ${summary.table ? '<label class="fine"><input id="use-ai" type="checkbox">Let NEAR AI prioritize follow-up checks. Sends only the goal and result category, using one of two questions. Optional.</label>' : '<p class="fine">After verification, you can check an approved amount locally or ask NEAR AI to investigate a goal.</p>'}
  ${consent("I approve these exact files for verification.")}
  <div class="actions">${button("verify", plan.pause ? "Run a fresh check" : "Investigate for me", "shield")}${restart}</div>`,
   );
@@ -323,7 +324,7 @@ async function presentReview(summary, sample, recovery, previous) {
             plan,
             selection: summary,
             advice,
-            requested: $("#use-ai").checked,
+            requested: !!$("#use-ai")?.checked,
             phase: $("#phase"),
             verify: () => send("verify", "verify"),
           });
@@ -452,6 +453,7 @@ function results(receipt, delivery, boxTicket, questionTicket, advice, run) {
  ${assessment.changes.length > 1 ? `<details class="trace"><summary>${assessment.changes.length} cells need review</summary><ul>${assessment.changes.map((c) => `<li>${esc(c.reason)}</li>`).join("")}</ul></details>` : ""}
  ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}
  ${reviewSteps(run)}
+ ${s.table ? "" : '<details id="inquiry"></details>'}
  ${observations(s, r, receipt.checked, advice, assessment)}
  <details id="ask"></details>
  ${memory.problem ? `<p class="fine">${esc(memory.problem)}</p>` : ""}
@@ -460,6 +462,15 @@ function results(receipt, delivery, boxTicket, questionTicket, advice, run) {
  <p class="fine">Send the ZIP with its receipt. Recipients can <a class="sample-link" href="/releases" target="_blank" rel="noopener">check the release</a> without using an attempt.</p>`,
   );
   mountQuestions($("#ask"), receipt, assessment, prior, questionTicket, run);
+  if (!s.table)
+    mountInquiry(
+      $("#inquiry"),
+      receipt,
+      advice.baseline,
+      assessment,
+      questionTicket,
+      $("#ask"),
+    );
   $("#receipt").onclick = () => saveReceipt(receipt);
   async function approvedZip() {
     if (!$("#approve").checked)

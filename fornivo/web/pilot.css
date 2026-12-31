@@ -269,11 +269,13 @@ footer summary {
     flex-wrap: wrap;
   }
 }
+#inquiry,
 #ask {
   font-size: var(--small);
   border-block: 1px solid var(--rule);
   margin-block: var(--md);
 }
+#inquiry summary,
 #ask summary,
 .quick button {
   color: var(--deep);
@@ -330,6 +332,8 @@ footer summary {
 #stage #draft label {
   margin: var(--xs) 0;
 }
+#inquiry input,
+#inquiry textarea,
 #note-body {
   display: block;
   width: 100%;
@@ -340,6 +344,20 @@ footer summary {
   color: var(--ink);
   border: 1px solid var(--edge);
   border-radius: var(--radius);
+}
+#stage #inquiry label {
+  margin-top: var(--sm);
+}
+#inquiry li {
+  margin-bottom: var(--sm);
+  overflow-wrap: anywhere;
+}
+#inquiry .alert:empty,
+#probe-log:empty {
+  display: none;
+}
+#probe-status {
+  font-weight: 600;
 }
 #select-note {
   color: var(--deep);

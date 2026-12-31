@@ -79,6 +79,8 @@ def main():
             compile_bridge(root)
             bridge = digest((root / "CalcProbe.class").read_bytes())
 
+        samples = sample_archives(Path("fornivo/web/demo.json").read_bytes())
+
         def mock_transport(role, name, data):
             if name.endswith(".xlsx"):
                 assert bridge and name in (REPORT, BUDGET)
@@ -91,10 +93,10 @@ def main():
                     expected = (
                         package(4)[REPORT]
                         if role == "missing"
-                        else service.assets["/example.zip"][1]
+                        else samples["/example.zip"][1]
                     )
                 if name == REPORT and role != "missing":
-                    assert data in (expected, service.assets["/demo/rate3.zip"][1])
+                    assert data in (expected, samples["/demo/rate3.zip"][1])
                 else:
                     assert data == expected
                 return run(root, name, data, role == "missing")
@@ -126,16 +128,20 @@ def main():
                 web.origin,
                 tickets.deadline,
                 Mock(
-                    side_effect=lambda state, question: {
-                        "@plan/safe": ["compare_versions", "check_delivery"],
-                        "@plan/handoff": ["check_delivery", "draft_recipient_note"],
-                        "Where should I look?": ["next"],
-                        "What should I check and tell my client?": [
-                            "next",
-                            "impact",
-                            "draft",
-                        ],
-                    }.get(question, ["impact", "recipient"])
+                    side_effect=lambda state, question: (
+                        ["ceiling", "client"][len(question["observations"])]
+                        if isinstance(question, dict)
+                        else {
+                            "@plan/safe": ["compare_versions", "check_delivery"],
+                            "@plan/handoff": ["check_delivery", "draft_recipient_note"],
+                            "Where should I look?": ["next"],
+                            "What should I check and tell my client?": [
+                                "next",
+                                "impact",
+                                "draft",
+                            ],
+                        }.get(question, ["impact", "recipient"])
+                    )
                 ),
             )
         service = application(web)
