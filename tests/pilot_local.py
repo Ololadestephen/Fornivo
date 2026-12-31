@@ -124,6 +124,8 @@ def main():
                 tickets.deadline,
                 Mock(
                     side_effect=lambda state, question: {
+                        "@plan/safe": ["compare_versions", "check_delivery"],
+                        "@plan/handoff": ["check_delivery", "draft_recipient_note"],
                         "Where should I look?": ["next"],
                         "What should I check and tell my client?": [
                             "next",

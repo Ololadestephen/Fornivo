@@ -25,6 +25,16 @@ class GuidanceTests(unittest.TestCase):
             "HTTP_X_APPROVE": "ask-near",
         }
 
+    def test_optional_tool_plan_shares_question_quota(self):
+        self.model.return_value = ["trace_discrepancy"]
+        result = self.agent.process(self.env, b"@plan/safe")
+        self.assertEqual(result, {"tools": ["trace_discrepancy"], "remaining": 1})
+        self.model.assert_called_once_with("refresh", "@plan/safe")
+        self.model.return_value = ["impact"]
+        self.assertEqual(self.agent.process(self.env, b"Why?")["remaining"], 0)
+        with self.assertRaises(Blocked):
+            self.agent.process(self.env, b"@plan/safe")
+
     def test_bad_requests_do_not_reach_the_model(self):
         for overrides in [
             {"HTTP_ORIGIN": "null"},

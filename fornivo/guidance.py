@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from threading import Lock
 
-from fornivo.near import OFFLINE, Meter, plan, validate_plan
+from fornivo.near import GOALS, OFFLINE, Meter, plan, validate_plan, validate_tools
 from fornivo.release import canonical
 from fornivo.scope import Blocked, require
 
@@ -36,7 +36,8 @@ class Planner:
         except (OSError, ValueError):
             self.sock.close()
             return []
-        return validate_plan(result, state) if result else []
+        validate = validate_tools if question in GOALS else validate_plan
+        return validate(result, state) if result else []
 
 
 def listen(sock: socket.socket, deadline: int) -> None:
@@ -51,7 +52,7 @@ def listen(sock: socket.socket, deadline: int) -> None:
             try:
                 state, question = json.loads(line)
                 topics = plan(key, meter, deadline, state, question)
-                result = {"topics": topics}
+                result = {"tools" if question in GOALS else "topics": topics}
             except (
                 Blocked,
                 OSError,
@@ -109,6 +110,10 @@ class Guidance:
             if left > 1:
                 self.sessions[ticket] = (state, expires, left - 1)
         topics = self.planner(state, question)
+        if question in GOALS:
+            if topics:
+                validate_tools({"tools": topics}, state)
+            return {"tools": topics, "remaining": left - 1}
         return {"topics": topics, "remaining": left - 1}
 
 

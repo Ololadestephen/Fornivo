@@ -10,7 +10,15 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from fornivo.near import MODEL, Meter, check_prices, plan, request_body, validate_plan
+from fornivo.near import (
+    MODEL,
+    Meter,
+    check_prices,
+    plan,
+    request_body,
+    validate_plan,
+    validate_tools,
+)
 from fornivo.scope import Blocked
 
 
@@ -20,6 +28,31 @@ class Planning(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.meter = Meter(Path(temp.name) / "meter.db")
         self.meter.initialize()
+
+    def test_investigation_plans_are_minimized_and_cannot_request_privileged_actions(
+        self,
+    ):
+        messages = json.loads(request_body("refresh", "@plan/explain"))["messages"]
+        self.assertEqual(
+            json.loads(messages[-1]["content"]),
+            {"goal": "explain", "result": "refresh"},
+        )
+        for tools in [
+            ["run_verification"],
+            ["save_to_box"],
+            ["draft_recipient_note", "inspect_control"],
+            ["check_delivery", "check_delivery"],
+            ["inspect_control"],
+            [{}],
+            ["PASS"],
+            [],
+        ]:
+            with self.subTest(tools=tools), self.assertRaises(Blocked):
+                validate_tools({"tools": tools}, "table")
+        with self.assertRaises(Blocked):
+            validate_tools({"tools": ["compare_versions"], "status": "PASS"}, "matched")
+        tools = ["trace_discrepancy", "inspect_control", "draft_recipient_note"]
+        self.assertEqual(validate_tools({"tools": tools}, "refresh"), tools)
 
     def test_untrusted_output_never_becomes_prose_or_approval(self):
         for value in (
