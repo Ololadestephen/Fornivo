@@ -1,5 +1,15 @@
 import { difference } from "../comparison.js";
 
+export function sameSelection(a, b) {
+  return (
+    Boolean(b?.archive) &&
+    a.archive === b.archive &&
+    !!a.table === !!b.table &&
+    a.files.length === b.files.length &&
+    a.files.every((f, i) => f.sha256 === b.files[i].sha256)
+  );
+}
+
 // Advice never confers authorization. The service still enforces checks and consent.
 export function reviewAction({ unsupported, missing, previous, current }) {
   if (unsupported)
@@ -15,7 +25,7 @@ export function reviewAction({ unsupported, missing, previous, current }) {
       action: "Add the linked source",
       reason: "Select the exact workbook named in the report.",
     };
-  if (previous && current?.archive && previous.archive === current.archive)
+  if (previous && sameSelection(previous, current))
     return {
       kind: "reuse",
       action: "Check the previous receipt",

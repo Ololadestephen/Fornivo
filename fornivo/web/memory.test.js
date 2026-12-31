@@ -32,6 +32,11 @@ test("Device history saves five fingerprints with dates, validates storage and c
     /Device history.*different source.*cannot cover/,
   );
   assert.equal(next.prior(selection).receipt, undefined);
+  const forged = JSON.parse(stored)[0];
+  forged.archive = selection.archive;
+  stored = JSON.stringify([forged]);
+  assert.equal(next.prior(selection).kind, "recheck");
+  assert.match(next.review(selection), /different source.*cannot cover/);
   stored = '[{"receipt":"fake"}]';
   assert.equal(next.review(selection), "");
   assert.match(next.problem, /unavailable/);

@@ -1,4 +1,4 @@
-import { historyAdvice, reviewAction } from "./assessment.js";
+import { historyAdvice, reviewAction, sameSelection } from "./assessment.js";
 
 const KEY = "fornivo.checks.v1";
 const LIMIT = 5;
@@ -36,16 +36,9 @@ function stored(storage) {
     throw new Error();
   return list.map((row) => fingerprint(row, row.date));
 }
-function same(a, b) {
-  return (
-    a.archive === b.archive &&
-    !!a.table === !!b.table &&
-    a.files.every((f, i) => f.sha256 === b.files[i]?.sha256)
-  );
-}
 function find(items, s) {
   return (
-    items.find((p) => same(p, s)) ??
+    items.find((p) => sameSelection(p, s)) ??
     items.find(
       (p) =>
         !s.table &&
@@ -76,10 +69,12 @@ export function releaseMemory(storage = () => window.localStorage) {
   }
   function lookup(s) {
     const here = find(recent, s);
-    if (here && same(here, s)) return here;
+    if (here && sameSelection(here, s)) return here;
     const device = find(read() ?? [], s);
     return device &&
-      (same(device, s) || !here || here.files[0].sha256 !== s.files[0].sha256)
+      (sameSelection(device, s) ||
+        !here ||
+        here.files[0].sha256 !== s.files[0].sha256)
       ? device
       : here;
   }
@@ -116,7 +111,7 @@ export function releaseMemory(storage = () => window.localStorage) {
       const date = "Device history · " + p.date + ". ";
       return (
         date +
-        (same(p, s)
+        (sameSelection(p, s)
           ? "The fingerprints match a previous check. Use your saved ZIP and receipt to check that release, or verify again for a fresh result."
           : historyAdvice(p, s))
       );
@@ -125,11 +120,11 @@ export function releaseMemory(storage = () => window.localStorage) {
       const p = lookup(s);
       return {
         ...reviewAction({ previous: p, current: s }),
-        receipt: p && same(p, s) ? p.receipt : undefined,
+        receipt: p && sameSelection(p, s) ? p.receipt : undefined,
       };
     },
     remember(s, receipt) {
-      const index = recent.findIndex((p) => same(p, s));
+      const index = recent.findIndex((p) => sameSelection(p, s));
       if (index >= 0) recent.splice(index, 1);
       recent.unshift({
         archive: s.archive,
@@ -151,7 +146,10 @@ export function releaseMemory(storage = () => window.localStorage) {
         storage().setItem(
           KEY,
           JSON.stringify(
-            [row, ...list.filter((p) => !same(p, row))].slice(0, LIMIT),
+            [row, ...list.filter((p) => !sameSelection(p, row))].slice(
+              0,
+              LIMIT,
+            ),
           ),
         );
       } catch {
