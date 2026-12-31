@@ -132,7 +132,7 @@ function showConnectorRun() {
   )
     throw new Error();
   byId("retrieve").textContent =
-    `${run.version_pinned_downloads} downloads pinned to Box versions. Controller access only.`;
+    `${run.version_pinned_downloads} downloads pinned to specific Box versions.`;
   byId("isolation").textContent =
     `${run.workers} independent Sprites, ${run.calc_profiles} Calc profiles, no Box grants or internet.`;
   byId("readback").textContent =
@@ -395,7 +395,10 @@ function setupInvestigation() {
     window.scrollTo(0, 0);
   }
   byId("investigate").onclick = () => showVerdict(true);
-  byId("again").onclick = () => showVerdict(false);
+  byId("again").onclick = () => {
+    byId("before").click();
+    showVerdict(false);
+  };
 }
 
 async function start() {

@@ -67,9 +67,8 @@
             before you <em>send</em>.
           </h1>
           <p>
-            See what your linked spreadsheet shows when it opens and what
-            changes after a refresh. Download the ZIP or save it to Box and
-            reopen it later.
+            Fornivo finds the workbook behind a quote, checks what changes on
+            refresh and flags figures to review before you share the ZIP.
           </p>
           <div class="actions">
             <a class="btn primary" href="/workspace">Verify your files</a>
@@ -103,14 +102,17 @@
           <div>
             <h2 id="case">Why did 20 become 40?</h2>
             <p>
-              The report multiplies a rate by 10. The rate changed from 2 to 4,
-              but the report still opened with its saved value of 20. Refreshing
-              the link brought in the new rate.
+              A client sees a $20,000 quote for ten days of work. The daily rate
+              doubled in a separate workbook. Refreshing the link in Calc
+              reveals $40,000. Each unit here represents $1,000.
             </p>
             <p class="note">
-              Recorded sample from LibreOffice Calc 26.2.7.3. Switching views
-              here uses no verification attempts.
+              In this recorded test, the
+              <a href="/demo#box">Fly Box connector</a>
+              retrieved specific workbook versions. Five isolated Sprites ran
+              the checks in LibreOffice Calc 26.2.7.3 without Box access.
             </p>
+            <a class="jump" href="/demo">Investigate the quote</a>
           </div>
           <figure>
             <figcaption>
@@ -243,9 +245,9 @@
           <li>
             <h3>Review the check</h3>
             <p>
-              Confirm the file names before the run. For linked workbooks,
-              compare the saved value, the first display and the refreshed
-              result. For tables, check the row and column counts.
+              Approve the files. Fornivo compares saved, opening and refreshed
+              values and points out affected cells. For tables, review the row
+              and column counts.
             </p>
           </li>
           <li>
@@ -262,6 +264,16 @@
         <div class="shell split">
           <h2 id="faq">Before you upload</h2>
           <div>
+            <details>
+              <summary>What does the AI see?</summary>
+              <p>
+                Ask Fornivo answers preset questions in your browser. If you
+                choose Ask with AI after a check, NEAR AI receives your question
+                and a result category. Keep sensitive details out. It selects
+                topics, and your browser explains them using the recorded
+                values. The calculation and export decisions stay separate.
+              </p>
+            </details>
             <details>
               <summary>Which files can I check?</summary>
               <p>

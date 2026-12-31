@@ -28,6 +28,14 @@ test(
       return route.continue();
     });
     await page.goto(origin);
+    assert.equal(
+      await page.getAttribute('#example a[href="/demo#box"]', "href"),
+      "/demo#box",
+    );
+    assert.match(
+      await page.innerText("#example"),
+      /Fly Box connector.*Five isolated Sprites/s,
+    );
     await page.click('nav a[href="#save"]');
     await page.click('#save a[href="/demo#box"]');
     await page.waitForSelector("#compare");
@@ -42,7 +50,8 @@ test(
           (element) => element.getBoundingClientRect().bottom < innerHeight,
         ),
     );
-    await page.goto(origin + "/demo");
+    await page.goto(origin);
+    await page.click('#example a[href="/demo"]');
     await page.waitForSelector("#investigate");
     assert.ok(await page.isHidden("#quiz"));
     assert.equal(await page.innerText("#opening-price"), "$20,000");
@@ -68,6 +77,10 @@ test(
     await page.click("#again");
     await page.click("#investigate");
     assert.ok(await page.isHidden("#client-note"));
+    await page.click("#show-change");
+    await page.waitForSelector("#versions");
+    assert.match(await page.innerText("#versions"), /Outdated/);
+    await page.click('nav a[href="#investigation"]');
     await page.click("#again");
     assert.ok(await page.isHidden("#verdict"));
     const summary = await (

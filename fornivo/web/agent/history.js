@@ -96,7 +96,9 @@ export function checkHistory(data) {
 export function setupHistory(data, select, showFields) {
   checkHistory(data);
   byId("before").onclick = () => showHistory(data, false, showFields);
-  byId("after").onclick = () => showHistory(data, true, showFields);
+  const showChange = () => showHistory(data, true, showFields);
+  byId("after").onclick = showChange;
+  byId("show-change").onclick = showChange;
   byId("inspect-replay").onclick = () => select("replay", false);
   showHistory(data, false, showFields);
   return () => showHistory(data, false, showFields);

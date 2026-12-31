@@ -90,6 +90,16 @@ h1 em::after {
 .sample {
   background: var(--tint);
 }
+.sample .jump,
+.sample .note a {
+  color: var(--deep);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: var(--hair);
+}
+.sample .jump {
+  margin-top: var(--sm);
+}
 .sample .note {
   margin-top: var(--lg);
 }

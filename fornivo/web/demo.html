@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#fafbff" />
     <meta
       name="description"
-      content="Predict the refreshed quote, compare two releases and check the sample ZIP against a real Box download."
+      content="Investigate a $20,000 quote, compare the rates and check the sample ZIP against a real Box download."
     />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <link
@@ -132,7 +132,9 @@
                   <p id="prior-version"></p>
                 </li>
               </ol>
-              <a class="jump" href="#history">Compare both releases</a>
+              <a class="jump" id="show-change" href="#history"
+                >Compare both releases</a
+              >
             </div>
           </div>
         </section>
@@ -280,7 +282,9 @@
         <section id="box" tabindex="-1" aria-labelledby="box-title">
           <div class="connector-run">
             <h2>Fly Box connector</h2>
-            <p class="caption">Recorded connector run</p>
+            <p class="caption">
+              Recorded run · Only the controller had Box access
+            </p>
             <ol>
               <li><strong>Retrieve</strong><span id="retrieve"></span></li>
               <li><strong>Verify</strong><span id="isolation"></span></li>
