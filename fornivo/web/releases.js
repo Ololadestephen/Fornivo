@@ -1,5 +1,5 @@
 import { $ } from "./shared.js";
-import { checkPair } from "./receipt.js";
+import { checkPair, sha256 } from "./receipt.js";
 import { comparisonView, releaseView } from "./release-view.js";
 import { reopenBox } from "./box-reopen.js";
 
@@ -58,7 +58,7 @@ async function add(zip, receipt, label, pins) {
   const result = await checkPair(zip, receipt);
   if (releases.length && !!releases[0].table !== !!result.table)
     throw new Error("Choose two workbook releases or two table releases.");
-  releases.push({ ...result, label, pins });
+  releases.push({ ...result, label, pins, receiptHash: await sha256(receipt) });
   pending = {};
   $("#pending").textContent = "";
   $("#notice").textContent =
@@ -100,9 +100,9 @@ $("#cloud").onclick = () =>
   reopenBox($("dialog"), ({ zip, receipt, folder, pins, revoked }) =>
     busy(async () => {
       await add(zip, receipt, "Box / " + folder, pins);
-      if (!revoked)
-        $("#notice").textContent +=
-          " Box did not confirm disconnection. Review your connected apps.";
+      $("#notice").textContent += revoked
+        ? " Box access revoked."
+        : " Box did not confirm disconnection. Review your connected apps.";
     }),
   );
 

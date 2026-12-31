@@ -62,7 +62,7 @@ test("Mocked Box sign-in requires explicit version approval and never uses a ver
   });
   await page.context().route("https://account.box.com/**", async (route) => {
     const params = new URL(route.request().url()).searchParams;
-    assert.equal(params.get("scope"), "root_readonly");
+    assert.equal(params.get("scope"), "root_readwrite");
     await route.fulfill({
       status: 302,
       headers: {
@@ -74,6 +74,8 @@ test("Mocked Box sign-in requires explicit version approval and never uses a ver
   });
   await page.goto(origin + "/releases");
   await page.click("#cloud");
+  assert.match(await page.innerText("dialog"), /read and write access/);
+  assert.match(await page.innerText("dialog"), /only reads/);
   await page.click("#connect");
   await page.getByText("My reports", { exact: true }).click();
   await page.getByText(/Version 21/).waitFor();
@@ -85,6 +87,12 @@ test("Mocked Box sign-in requires explicit version approval and never uses a ver
   await page.getByText("Check these two files").click();
   await page.waitForSelector(".release");
   assert.match(await page.innerText(".release"), /REFRESH REQUIRED/);
+  assert.match(await page.innerText("#notice"), /Box access revoked/);
+  await page.click(".release summary");
+  assert.match(
+    await page.locator(".release details").textContent(),
+    /JSON receipt[a-f0-9]{64}/,
+  );
   assert.equal(posts.length, 4);
   assert.equal(posts.at(-1), "/api/box/read-open");
   await page.evaluate(async () => {

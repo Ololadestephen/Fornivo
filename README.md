@@ -27,7 +27,7 @@ The original files stay byte-for-byte unchanged. If the receipt says **REFRESH R
 
 Open [Check a release](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/releases) and select the ZIP with `Verification.json` or `Fornivo-receipt.json`. Your browser checks the SHA-256 hash of the ZIP and of each file inside it. Local copies stay in the tab.
 
-If you saved the release in Box, choose **Reopen from Box**. Sign in for read access, select the private release folder you own and confirm the ZIP and receipt versions. Fornivo checks the versions before and after downloading those two files through the controller. Keep the original three-file folder intact.
+If you saved the release in Box, choose **Reopen from Box**. [Box requires read and write permission for downloads](https://developer.box.com/guides/api-calls/permissions-and-errors/scopes). Fornivo uses a separate client that only reads during reopening. Sign in using the same browser, select a private release folder you own and confirm the ZIP and receipt versions. Fornivo checks the versions before and after downloading those two files through the controller. Keep the original three-file folder intact.
 
 Add another release to compare files, recorded cell values or table dimensions. [Try it with the two recorded samples](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/releases?sample=1) and deliberately switch receipts to see a mismatch. These checks use no verification attempts.
 
@@ -64,7 +64,7 @@ Workbook results describe the tested version of Calc. Excel may behave different
 
 - **Python** resolves [workbook links](fornivo/xlsx.py), builds a reproducible ZIP and [checks the observed results](fornivo/readback.py) against the approved files.
 - **Fly Sprites** isolate the two [verification workers](fornivo/worker_api.py). They use temporary Calc profiles with macros disabled and have no Box access.
-- **Box** serves two roles. The [recorded integration](fornivo/live_box.py) used the Fly Box connector to retrieve specific file versions. The public workspace uses a separate [OAuth controller](fornivo/box_cloud.py) for optional, one-time saves and a separate read-only session to [reopen saved versions](fornivo/box_reopen.py).
+- **Box** serves two roles. The [recorded integration](fornivo/live_box.py) used the Fly Box connector to retrieve specific file versions. The public workspace uses a separate [OAuth controller](fornivo/box_cloud.py) for optional, one-time saves and a separate download session to [reopen saved versions](fornivo/box_reopen.py).
 
 ## Run locally
 

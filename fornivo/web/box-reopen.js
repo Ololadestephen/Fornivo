@@ -90,15 +90,18 @@ export function reopenBox(dialog, receive) {
       return;
     }
     popup.opener = null;
-    work("Finish signing in with Box. Then return here.", async () => {
-      const auth = await client("start")("read-begin", {}, "browse");
-      request = client(auth.ticket);
-      if (abort.signal.aborted) return disconnect();
-      if (new URL(auth.url).searchParams.get("scope") !== "root_readonly")
-        throw new Error("Read-only sign-in unavailable.");
-      const response = await authorize(popup, auth, abort.signal);
-      popup.close();
-      showFolder(await request("read-connect", response), []);
-    });
+    work(
+      "Finish signing in with Box in this browser. Then return here.",
+      async () => {
+        const auth = await client("start")("read-begin", {}, "browse-download");
+        request = client(auth.ticket);
+        if (abort.signal.aborted) return disconnect();
+        if (new URL(auth.url).searchParams.get("scope") !== "root_readwrite")
+          throw new Error("Unexpected Box permission. Reload and try again.");
+        const response = await authorize(popup, auth, abort.signal);
+        popup.close();
+        showFolder(await request("read-connect", response), []);
+      },
+    );
   };
 }

@@ -26,7 +26,7 @@ export function releaseView(r, index) {
  <p><strong class="${refresh ? "warning" : ""}">${esc(r.status)}</strong> ${refresh ? "Extract both workbooks together. Refresh trusted links before using the figures." : ""}</p>
  ${details(r)}
  <details><summary>Files and SHA-256 hashes</summary>
- ${[...r.files, { name: "Complete ZIP", pin: r.archive }].map((f) => `<p>${esc(f.name)}<code>${esc(f.pin)}</code></p>`).join("")}
+ ${[...r.files, { name: "Complete ZIP", pin: r.archive }, { name: "JSON receipt", pin: r.receiptHash }].map((f) => `<p>${esc(f.name)}<code>${esc(f.pin)}</code></p>`).join("")}
  ${r.pins?.map((p) => `<p>Box · ${esc(p.name)} · File ${esc(p.id)} · Version ${esc(p.version)}</p>`).join("") ?? ""}</details>
  <button class="jump" data-remove="${index}">Remove release ${index ? "B" : "A"}</button></section>`;
 }
