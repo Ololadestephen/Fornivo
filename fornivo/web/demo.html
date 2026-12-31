@@ -133,19 +133,31 @@
               </div>
             </div>
             <div class="trace-card">
-              <h3>How Fornivo reached this decision</h3>
+              <h3>Why the investigation changed</h3>
+              <div id="planner-replay" hidden>
+                <strong>NEAR AI · Recorded plan</strong>
+                <p>Compare versions, check delivery and draft a note.</p>
+                <p class="provenance">
+                  Only the goal and result category went to the model.
+                </p>
+              </div>
               <ol>
                 <li>
-                  <strong>Traced three daily rates</strong>
+                  <strong>Compared both versions</strong>
+                  <p id="prior-version"></p>
+                </li>
+                <li>
+                  <strong
+                    >The rate changed, so Fornivo traced its source</strong
+                  >
                   <p id="dependency"></p>
                 </li>
                 <li>
-                  <strong>Tested the missing file</strong>
+                  <strong
+                    >The totals differed, so it checked the missing file
+                    test</strong
+                  >
                   <p id="missing-file"></p>
-                </li>
-                <li>
-                  <strong>Replayed the earlier ZIP</strong>
-                  <p id="prior-version"></p>
                 </li>
               </ol>
               <a class="jump" id="show-change" href="#history"

@@ -88,8 +88,23 @@ export function mountLost(data) {
 // establishes consistency of the recording, not a new run on Fly.
 export function quoteSteps(data, result) {
   const { rate3, rate4, missing } = data.cases;
+  const plan = data.recorded_plan;
+  const recorded =
+    plan?.goal === "safe" &&
+    plan.category === "refresh" &&
+    result.kind === "hold" &&
+    Array.isArray(plan.tools) &&
+    plan.tools.length === 3 &&
+    plan.tools[0] === "compare_versions" &&
+    plan.tools[1] === "check_delivery" &&
+    plan.tools[2] === "draft_recipient_note";
   return runTools(
-    { goal: "safe", hold: result.kind === "hold", history: true },
+    {
+      goal: "safe",
+      hold: result.kind === "hold",
+      history: true,
+      proposed: recorded ? plan.tools : undefined,
+    },
     {
       compare_versions() {
         checkHistory(data);

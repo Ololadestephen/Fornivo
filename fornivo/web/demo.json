@@ -3,6 +3,11 @@
   "engine": "LibreOffice 26.2.7.3 620(Build:3)",
   "cell": "Sheet1!A1",
   "formula": "='Inputs/Rates.xlsx'#$Sheet1.A1*10",
+  "recorded_plan": {
+    "goal": "safe",
+    "category": "refresh",
+    "tools": ["compare_versions", "check_delivery", "draft_recipient_note"]
+  },
   "recorded_question": {
     "question": "What should the recipient do before using the figures?",
     "category": "refresh",

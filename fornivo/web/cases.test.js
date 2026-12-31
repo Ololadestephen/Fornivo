@@ -84,6 +84,26 @@ test("A recorded change triggers the control and a draft only for the pinned rel
       "draft_recipient_note",
     ],
   );
+  assert.deepEqual(
+    steps.filter((s) => s.selected).map((s) => s.tool),
+    data.recorded_plan.tools,
+  );
+  assert.deepEqual(
+    steps.filter((s) => !s.selected).map((s) => s.trigger),
+    ["drift", "risk"],
+  );
+  for (const plan of [
+    undefined,
+    { ...data.recorded_plan, category: "table" },
+    { ...data.recorded_plan, tools: ["approve"] },
+  ]) {
+    const local = quoteSteps({ ...data, recorded_plan: plan }, i);
+    assert.ok(local.every((s) => !s.selected));
+    assert.deepEqual(
+      local.map((s) => s.tool),
+      steps.map((s) => s.tool),
+    );
+  }
   assert.match(steps.at(-1).detail, /\$40,000/);
   const altered = structuredClone(data);
   altered.cases.missing.files["Report.xlsx"] = "0".repeat(64);

@@ -146,6 +146,7 @@ export function setupInvestigation(data, resetHistory) {
   }
   byId("investigate").onclick = () => {
     const steps = quoteSteps(data, result);
+    byId("planner-replay").hidden = !steps.some((s) => s.selected);
     byId("quote-note").textContent = steps.find(
       (s) => s.tool === "draft_recipient_note",
     ).detail;

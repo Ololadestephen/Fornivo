@@ -791,6 +791,17 @@ h2 {
   color: var(--deep);
   letter-spacing: -0.04em;
 }
+#planner-replay {
+  margin-top: var(--md);
+  border-left: 3px solid var(--accent);
+  padding-left: var(--md);
+}
+#planner-replay strong {
+  color: var(--deep);
+}
+#planner-replay p {
+  margin: var(--xs) 0 0;
+}
 .trace-card ol {
   padding-left: var(--lg);
 }

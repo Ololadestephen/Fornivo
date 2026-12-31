@@ -27,12 +27,23 @@ class DemoEvidence(unittest.TestCase):
             },
         )
 
+    def test_recorded_planner_contains_only_public_inputs_and_priorities(self):
+        self.assertEqual(
+            self.summary["recorded_plan"],
+            {
+                "goal": "safe",
+                "category": "refresh",
+                "tools": ["compare_versions", "check_delivery", "draft_recipient_note"],
+            },
+        )
+
     def test_expected_cases_and_public_fields(self):
         self.assertEqual(
             set(self.summary),
             {
                 "description",
                 "recorded_question",
+                "recorded_plan",
                 "engine",
                 "cell",
                 "formula",

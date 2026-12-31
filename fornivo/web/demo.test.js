@@ -59,6 +59,11 @@ test(
     await page.keyboard.press("Enter");
     assert.equal(await page.innerText("#verdict-title"), "Hold the quote");
     assert.match(await page.innerText("#reason"), /\$20,000.*\$40,000/);
+    assert.ok(await page.isVisible("#planner-replay"));
+    assert.match(
+      await page.innerText("#planner-replay"),
+      /Recorded plan.*Compare versions.*goal and result category/s,
+    );
     assert.match(await page.innerText("#dependency"), /Inputs\/Rates.xlsx/);
     assert.match(await page.innerText("#prior-version"), /\$10,000/);
     await page.click("#ask-recording summary");
