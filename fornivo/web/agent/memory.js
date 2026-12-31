@@ -1,5 +1,7 @@
 import { historyAdvice, reviewAction, sameSelection } from "./assessment.js";
 
+import { journal, summarize } from "./journal.js";
+
 const KEY = "fornivo.checks.v1";
 const LIMIT = 5;
 const hash = (value) =>
@@ -77,11 +79,30 @@ export function releaseMemory(storage = () => window.localStorage) {
     get problem() {
       return problem;
     },
+    get detailed() {
+      try {
+        return this.enabled && journal(storage()).enabled;
+      } catch {
+        return false;
+      }
+    },
+    setDetailed(enabled) {
+      try {
+        journal(storage()).set(enabled && this.enabled);
+        problem = "";
+      } catch {
+        problem =
+          "Couldn’t update saved observations. Check this site’s storage settings.";
+      }
+    },
     setEnabled(enabled) {
       try {
         if (enabled) {
           if (read() === null) storage().setItem(KEY, "[]");
-        } else storage().removeItem(KEY);
+        } else {
+          storage().removeItem(KEY);
+          journal(storage()).set(false);
+        }
         problem = "";
       } catch {
         problem = enabled
@@ -114,7 +135,24 @@ export function releaseMemory(storage = () => window.localStorage) {
             "The fingerprints match a previous check. Use your saved ZIP and receipt to check that release, or verify again for a fresh result.";
         message = "Device history · " + p.date + ". " + message;
       }
-      return { ...advice, message, receipt: exact ? p.receipt : undefined };
+      let baseline;
+      if (p && (exact || advice.kind === "recheck")) {
+        try {
+          baseline = p.receipt
+            ? summarize(p.receipt)
+            : journal(storage()).lookup(p);
+        } catch {
+          problem =
+            "Saved observations are unavailable. Use the original receipt.";
+        }
+      }
+      return {
+        ...advice,
+        message,
+        baseline,
+        pin: p,
+        receipt: exact ? p?.receipt : undefined,
+      };
     },
     remember(s, receipt) {
       const index = recent.findIndex((p) => sameSelection(p, s));
@@ -136,15 +174,12 @@ export function releaseMemory(storage = () => window.localStorage) {
       if (list === null) return;
       try {
         const row = fingerprint(s, receipt.checked);
-        storage().setItem(
-          KEY,
-          JSON.stringify(
-            [row, ...list.filter((p) => !sameSelection(p, row))].slice(
-              0,
-              LIMIT,
-            ),
-          ),
+        const pins = [row, ...list.filter((p) => !sameSelection(p, row))].slice(
+          0,
+          LIMIT,
         );
+        storage().setItem(KEY, JSON.stringify(pins));
+        if (this.detailed) journal(storage()).save(receipt, pins);
       } catch {
         problem =
           "Couldn’t save this check on this device. Save your receipt separately.";

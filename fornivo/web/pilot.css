@@ -344,6 +344,9 @@ footer summary {
 #select-note {
   color: var(--deep);
 }
+#stage #extra-history[hidden] {
+  display: none;
+}
 .recovery {
   margin: var(--md) 0;
 }

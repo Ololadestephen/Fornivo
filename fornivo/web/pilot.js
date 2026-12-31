@@ -129,7 +129,8 @@ function mountMemory() {
   const panel = document.createElement("div");
   panel.className = "memory fine";
   panel.innerHTML = `<label><input type="checkbox" id="keep"> Remember future checks on this device</label>
-  <p>Keep up to five sets of file fingerprints and dates across visits. No names, values or receipts are saved on this device by this option.</p>
+  <p>Keep up to five sets of file fingerprints and dates across visits. Fingerprints alone contain no names or values.</p>
+  <label id="extra-history" hidden><input type="checkbox" id="observations"> Also save future cell references, linked values and results on this device for comparison</label>
   <button id="forget" class="jump"></button><p role="status"></p>`;
   stage.append(panel);
   const keep = $("#keep"),
@@ -137,6 +138,8 @@ function mountMemory() {
     notice = panel.querySelector("[role=status]");
   function sync() {
     keep.checked = memory.enabled;
+    $("#extra-history").hidden = !keep.checked;
+    $("#observations").checked = memory.detailed;
     forget.hidden = !memory.size && !keep.checked && !memory.problem;
     forget.textContent =
       keep.checked || memory.problem
@@ -144,6 +147,10 @@ function mountMemory() {
         : "Forget prior checks in this tab";
     notice.textContent = memory.problem;
   }
+  $("#observations").onchange = () => {
+    memory.setDetailed($("#observations").checked);
+    sync();
+  };
   keep.onchange = () => {
     memory.setEnabled(keep.checked);
     sync();
