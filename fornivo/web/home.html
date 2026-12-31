@@ -9,7 +9,7 @@
     <meta property="og:url" content="{{origin}}/" />
     <meta
       property="og:title"
-      content="Fornivo | Catch stale numbers before you send."
+      content="Fornivo | Catch stale totals before you send."
     />
     <meta
       property="og:description"
@@ -20,7 +20,7 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Fornivo shows the refreshed value of 40 in a spreadsheet."
+      content="Fornivo compares a quote that opens at $20,000 and refreshes to $40,000."
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#fafbff" />
@@ -63,12 +63,13 @@
       <section class="shell hero" aria-labelledby="title">
         <div>
           <h1 id="title">
-            Catch stale numbers<br />
+            Catch stale totals<br />
             before you <em>send</em>.
           </h1>
           <p>
-            Fornivo finds the workbook behind a quote, checks what changes on
-            refresh and flags figures to review before you share the ZIP.
+            Your spreadsheet says $20,000. Your client refreshes it and sees
+            $40,000. Fornivo finds the linked file, tests both totals in Calc
+            and shows you what changed.
           </p>
           <div class="actions">
             <a class="btn primary" href="/workspace">Verify your files</a>
@@ -84,28 +85,63 @@
               >Judge demo</a
             >
           </div>
-          <p class="note">
-            Check linked XLSX, CSV and TSV files without an account.
-          </p>
+          <p class="note">Linked XLSX, CSV and TSV · No account required</p>
         </div>
-        <img
-          class="drawing"
-          src="/inspection.svg"
-          width="600"
-          height="510"
-          alt="A magnifying glass over a spreadsheet cell showing 40."
-          fetchpriority="high"
-        />
+        <div class="paper-stack">
+          <figure aria-label="Interactive example of a linked quote">
+            <figcaption>
+              <span
+                ><svg
+                  aria-hidden="true"
+                  width="21"
+                  height="21"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M5 2h9l5 5v15H5ZM14 2v5h5M9 12h6m-6 4h6" /></svg
+                >Report.xlsx</span
+              >
+              <span>Recorded example</span>
+            </figcaption>
+            <fieldset>
+              <legend>Compare the recorded quote totals</legend>
+              <label><input type="radio" name="view" checked />On open</label>
+              <label><input type="radio" name="view" />After refresh</label>
+            </fieldset>
+            <div class="sheet-row">
+              <span>Project length</span><b>10 days</b>
+            </div>
+            <div class="sheet-row">
+              <span class="first">Saved daily rate</span
+              ><b class="first">$2,000</b
+              ><span class="last">Rate from Rates.xlsx</span
+              ><b class="last">$4,000</b>
+            </div>
+            <div class="cell" aria-live="polite">
+              <div class="first">
+                <span>Quote total</span><strong>$20,000</strong>
+              </div>
+              <div class="last">
+                <span>Quote total</span><strong>$40,000</strong>
+              </div>
+            </div>
+            <div class="verdict">
+              <span class="first"
+                >Try “After refresh” to check the linked rate.</span
+              ><span class="last"
+                >Up $20,000. Confirm the rate before sending.</span
+              >
+            </div>
+          </figure>
+        </div>
       </section>
       <section class="sample" id="example" aria-labelledby="case">
         <div class="shell split">
           <div>
-            <h2 id="case">Why did 20 become 40?</h2>
+            <h2 id="case">One quote, three rates.</h2>
             <p>
-              A ten-day quote still shows $20,000 at the original $2,000 daily
-              rate. The linked workbook showed $3,000 at the first check and
-              $4,000 at the next. Refreshing in Calc reveals $40,000. Each unit
-              represents $1,000.
+              The report kept the original $2,000 rate. The supplier’s workbook
+              held $3,000 at the first check and $4,000 at the next. Reopen the
+              first ZIP offline and it still gives $30,000.
             </p>
             <p class="note">
               In this recorded test, the
@@ -114,40 +150,16 @@
               the checks in LibreOffice Calc 26.2.7.3 without Box access.
             </p>
             <a class="jump" href="/demo">Investigate the quote</a>
+            <a class="jump" href="/demo#matched">See a matching quote</a>
           </div>
-          <figure>
-            <figcaption>
-              <span
-                ><svg
-                  aria-hidden="true"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                >
-                  <path d="M5 2h9l5 5v15H5ZM14 2v5h5M9 12h6m-6 4h6" /></svg
-                >Report.xlsx</span
-              >
-              <span>Sheet1 / A1</span>
-            </figcaption>
-            <fieldset>
-              <legend>View the recorded cell value</legend>
-              <label><input type="radio" name="view" checked />On open</label>
-              <label><input type="radio" name="view" />After refresh</label>
-            </fieldset>
-            <div class="cell">
-              <div class="first">
-                <span>Saved rate</span>
-                <p>2 × 10</p>
-                <strong>20</strong>
-              </div>
-              <div class="last">
-                <span>Rate from Rates.xlsx</span>
-                <p>4 × 10</p>
-                <strong>40</strong>
-              </div>
-            </div>
-            <p class="verdict">Refresh required for recipients</p>
-          </figure>
+          <img
+            class="drawing"
+            src="/inspection.svg"
+            width="600"
+            height="510"
+            alt="A magnifying glass over a spreadsheet cell showing 40."
+            loading="lazy"
+          />
         </div>
       </section>
       <section
@@ -246,9 +258,10 @@
           <li>
             <h3>Review the check</h3>
             <p>
-              Approve the files. Fornivo compares saved, opening and refreshed
-              values and points out affected cells. For tables, review the row
-              and column counts.
+              Approve the files. Fornivo compares what was saved, what opens and
+              what changes. See which input affects the most cells and draft a
+              note for the recipient. For tables, check the row and column
+              counts.
             </p>
           </li>
           <li>
@@ -271,8 +284,9 @@
                 Ask Fornivo answers preset questions in your browser. If you
                 choose Ask with AI after a check, NEAR AI receives your question
                 and a result category. Keep sensitive details out. It selects
-                topics, and your browser explains them using the recorded
-                values. The calculation and export decisions stay separate.
+                review steps. Your browser uses the results to explain the risk
+                and draft an editable note. The calculation and export decisions
+                stay separate.
               </p>
             </details>
             <details>

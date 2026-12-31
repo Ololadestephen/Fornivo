@@ -13,7 +13,8 @@ header nav {
 .split {
   display: grid;
   align-items: center;
-  grid-template-columns: 54% 46%;
+  grid-template-columns: 51% 45%;
+  justify-content: space-between;
 }
 .hero {
   padding-block: clamp(var(--xl), 4vw, var(--room))
@@ -53,7 +54,7 @@ h1 em::after {
   bottom: 0.04em;
   box-shadow: 0 0 0 2px var(--paper);
 }
-.hero p {
+.hero > div:first-child p:not(.note) {
   color: var(--muted);
   margin-top: var(--lg);
   max-width: 45ch;
@@ -74,7 +75,8 @@ h1 em::after {
   margin-top: var(--md);
 }
 .drawing {
-  width: 100%;
+  width: min(100%, 24rem);
+  justify-self: center;
   height: auto;
 }
 .split {
@@ -103,7 +105,34 @@ h1 em::after {
 .sample .note {
   margin-top: var(--lg);
 }
+.sample .jump + .jump {
+  margin-left: var(--lg);
+}
+.paper-stack {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(0.65rem, 1.5vw, 1.4rem);
+  background-image: radial-gradient(
+    circle,
+    var(--rule) 1px,
+    transparent 1.25px
+  );
+  background-size: 14px 14px;
+}
+.paper-stack::before {
+  content: "";
+  position: absolute;
+  inset: 6% 5% 4%;
+  border: 1px solid #b8afed;
+  background: var(--cell);
+  border-radius: var(--panel);
+  transform: rotate(4deg);
+  z-index: -1;
+}
 figure {
+  box-shadow:
+    0 14px 38px #28136110,
+    0 2px 4px #28136108;
   background: var(--white);
   border: 1px solid var(--rule);
   border-radius: var(--panel);
@@ -176,42 +205,67 @@ fieldset label:has(:focus-visible) {
 fieldset label:active {
   transform: translateY(1px);
 }
-.cell {
-  margin: var(--lg) 0 var(--md);
-}
+.sheet-row,
 .cell > div {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xs);
+}
+.sheet-row {
+  padding: var(--sm) 0;
+  border-bottom: 1px solid var(--tint);
+  color: var(--muted);
+}
+.sheet-row b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cell {
+  margin: var(--sm) 0 var(--md);
+  background: var(--tint);
+  border: 2px solid var(--accent);
+  position: relative;
+  padding: var(--md);
+}
+.cell::after {
+  content: "";
+  position: absolute;
+  width: 0.55rem;
+  height: 0.55rem;
+  right: -0.38rem;
+  bottom: -0.38rem;
+  background: var(--accent);
+  border: 2px solid white;
 }
 .cell span {
+  font-weight: 600;
+}
+.cell strong {
+  color: var(--deep);
+  font: 600 clamp(2.25rem, 4.1vw, 3.75rem)/1 var(--body);
+  letter-spacing: -0.045em;
+}
+figure:has(label:last-child input:checked) .first,
+figure:not(:has(label:last-child input:checked)) .last {
+  display: none;
+}
+.verdict {
   font-size: var(--small);
   color: var(--muted);
 }
-.cell strong {
-  grid-column: 2;
-  grid-row: 1/3;
-  line-height: 1;
-  font-size: var(--figure);
-  letter-spacing: -0.045em;
+.verdict .last {
+  color: var(--deep);
+  font-weight: 600;
 }
-.cell p {
-  font-family: var(--display);
-  font-size: var(--sub);
-  margin: 0;
-  color: var(--ink);
-}
-.cell .last,
-figure:has(label:last-child input:checked) .first {
-  display: none;
-}
-figure:has(label:last-child input:checked) .last {
-  display: grid;
-}
-.verdict {
-  padding-top: var(--md);
-  border-top: 1px solid var(--rule);
-  font-size: var(--small);
+@media (min-width: 51.01rem) and (max-width: 64rem) {
+  .paper-stack figure {
+    padding: var(--md);
+  }
+  .hero h1 {
+    font-size: 5.25vw;
+  }
 }
 .delivery {
   grid-template-columns: 44% 48%;
@@ -278,9 +332,9 @@ footer.top {
     --section: 4rem;
   }
   .hero {
-    grid-template-columns: 56% 44%;
+    grid-template-columns: 51% 46%;
   }
-  .hero p {
+  .hero > div:first-child p {
     max-width: 36ch;
   }
   .hero .actions {
@@ -305,11 +359,15 @@ footer.top {
     padding-block: var(--gap);
     gap: var(--lg);
   }
-  .hero p {
+  .hero > div:first-child p {
     max-width: 44ch;
   }
+  .paper-stack {
+    width: min(100%, 33rem);
+    justify-self: center;
+  }
   .drawing {
-    width: min(90%, 24rem);
+    width: min(80%, 18rem);
     justify-self: center;
   }
   .package {
@@ -336,7 +394,7 @@ footer.top {
   .verdict {
     font-size: var(--caption);
   }
-  .hero p {
+  .hero > div:first-child p {
     margin-top: var(--md);
   }
   .hero .note {
@@ -372,7 +430,24 @@ footer.top {
   figcaption {
     flex-wrap: wrap;
   }
+  .cell {
+    padding: var(--xs);
+  }
   .cell strong {
-    font-size: var(--title);
+    font-size: 1.85rem;
+  }
+  .paper-stack figure {
+    padding: var(--sm);
+  }
+  .hero .sheet-row,
+  .hero .cell,
+  .hero figcaption {
+    font-size: var(--caption);
+  }
+  .sample .jump + .jump {
+    margin-left: 0;
+    display: flex;
+    justify-content: start;
+    margin-top: 0;
   }
 }

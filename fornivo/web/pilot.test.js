@@ -40,9 +40,15 @@ test(
       "/releases",
     );
     await page.locator("fieldset label").last().click();
-    assert.equal(await page.locator(".cell strong:visible").innerText(), "40");
+    assert.equal(
+      await page.locator(".cell strong:visible").innerText(),
+      "$40,000",
+    );
     await page.keyboard.press("ArrowLeft");
-    assert.equal(await page.locator(".cell strong:visible").innerText(), "20");
+    assert.equal(
+      await page.locator(".cell strong:visible").innerText(),
+      "$20,000",
+    );
     assert.deepEqual(dispatched, []);
     await home.getByText("Verify your files").click();
     assert.equal(page.url(), origin + "/workspace");
