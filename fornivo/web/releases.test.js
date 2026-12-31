@@ -30,6 +30,26 @@ test("Recipient demo uses two real archives, flags a switched receipt and recove
   await page.waitForSelector(".comparison");
   await page.click("#clear");
   assert.equal(await page.locator(".release").count(), 0);
+  const safe = await page.evaluate(async () => {
+    const { releaseView } = await import("/release-view.js");
+    const container = document.createElement("div");
+    const hostile = '<img src="x" onerror="alert(1)">';
+    container.innerHTML = releaseView(
+      {
+        label: hostile,
+        files: [{ name: hostile, pin: "a" }],
+        status: "REFRESH REQUIRED",
+        cells: [{ name: hostile, open: hostile, refresh: "10", saved: "9" }],
+        engine: hostile,
+        pins: [{ name: hostile, id: "1", version: "12" }],
+      },
+      0,
+    );
+    return (
+      !container.querySelector("img") && container.textContent.includes(hostile)
+    );
+  });
+  assert.ok(safe);
   assert.deepEqual(errors, []);
 });
 test("Mocked Box sign-in requires explicit version approval and never uses a verification attempt", async (t) => {
@@ -67,6 +87,20 @@ test("Mocked Box sign-in requires explicit version approval and never uses a ver
   assert.match(await page.innerText(".release"), /REFRESH REQUIRED/);
   assert.equal(posts.length, 4);
   assert.equal(posts.at(-1), "/api/box/read-open");
+  await page.evaluate(async () => {
+    const { reopenBox } = await import("/box-reopen.js");
+    reopenBox(document.querySelector("dialog"), () => {
+      throw new Error("Unexpected read");
+    });
+  });
+  await page.click("#connect");
+  await page.getByText("My reports", { exact: true }).waitFor();
+  const cancelled = page.waitForResponse((r) =>
+    r.url().endsWith("/read-cancel"),
+  );
+  await page.keyboard.press("Escape");
+  assert.equal((await cancelled).status(), 200);
+  assert.equal(posts.filter((p) => p.endsWith("read-open")).length, 1);
   assert.equal(
     (await (await page.request.get(origin + "/api/availability")).json())
       .remaining,

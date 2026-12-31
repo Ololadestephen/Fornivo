@@ -1,3 +1,5 @@
+import { sha256 } from "./receipt.js";
+
 const scenarios = {
   rate3: {
     label: "Rate 3",
@@ -344,11 +346,7 @@ async function checkedArchive(path, expected, signal) {
   const response = await fetch(path, { signal, redirect: "error" });
   if (!response.ok) throw new Error();
   const blob = await response.blob();
-  const bytes = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
-  const hash = Array.from(new Uint8Array(bytes), (v) =>
-    v.toString(16).padStart(2, "0"),
-  ).join("");
-  if (hash !== expected) throw new Error();
+  if ((await sha256(blob)) !== expected) throw new Error();
   return blob;
 }
 
@@ -442,7 +440,7 @@ async function start() {
   byId("loading").hidden = true;
   byId("demo").hidden = false;
   const anchor = location.hash;
-  if (["#box", "#history", "#cases-start"].includes(anchor)) {
+  if (["#box", "#history", "#cases-start", "#recipient"].includes(anchor)) {
     await document.fonts.ready;
     if (location.hash === anchor) byId(anchor.slice(1)).scrollIntoView();
   }

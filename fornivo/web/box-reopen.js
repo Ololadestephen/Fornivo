@@ -1,4 +1,4 @@
-import { client, authorize } from "./box-direct.js";
+import { client, authorize, folderOptions } from "./box-direct.js";
 import { esc } from "./shared.js";
 
 function bytes(value) {
@@ -41,67 +41,47 @@ export function reopenBox(dialog, receive) {
       panel.inert = false;
     }
   }
-  function show(page, parents) {
+  function openPair(page) {
+    work("Checking both versions…", async () => {
+      const { files, approval } = page.selection;
+      const result = await request("read-open", {}, approval);
+      request = null;
+      if (abort.signal.aborted) return;
+      dialog.close();
+      receive({
+        zip: bytes(result.archive),
+        receipt: bytes(result.receipt),
+        folder: page.name,
+        pins: files,
+        revoked: result.revoked,
+      });
+    });
+  }
+  function showFolder(page, parents) {
     if (abort.signal.aborted) return;
     panel.innerHTML = `<p>Signed in as ${esc(page.account)}</p><strong>${esc(page.name)}</strong>`;
-    function button(text, action, primary = false) {
-      const b = document.createElement("button");
-      b.textContent = text;
-      b.className = primary ? "btn primary" : "jump";
-      b.onclick = action;
-      panel.append(b);
-    }
-    function browse(id, history, more = false) {
+    folderOptions(panel, page, parents, (id, history, more = false) => {
       work("Opening folder…", async () =>
-        show(await request("read-folders", { id, more }), history),
+        showFolder(await request("read-folders", { id, more }), history),
       );
-    }
-    if (parents.length)
-      button("Back to parent folder", () =>
-        browse(parents.at(-1), parents.slice(0, -1)),
-      );
-    for (const item of page.folders)
-      button(item.name, () => browse(item.id, [...parents, page.id]));
-    if (page.more) button("More folders", () => browse(page.id, parents, true));
-    if (page.selection) {
-      const { files, approval } = page.selection;
-      for (const file of files) {
-        const row = document.createElement("p");
-        row.textContent =
-          file.name +
-          " · Version " +
-          file.version +
-          " · " +
-          file.size +
-          " bytes";
-        panel.append(row);
-      }
-      button(
-        "Check these two files",
-        () =>
-          work("Checking both versions…", async () => {
-            const result = await request("read-open", {}, approval);
-            request = null;
-            if (abort.signal.aborted) return;
-            const zip = bytes(result.archive),
-              receipt = bytes(result.receipt);
-            dialog.close();
-            receive({
-              zip,
-              receipt,
-              folder: page.name,
-              pins: files,
-              revoked: result.revoked,
-            });
-          }),
-        true,
-      );
-    } else {
+    });
+    if (!page.selection) {
       const tip = document.createElement("p");
       tip.textContent =
         "Choose a private release folder containing only the Fornivo ZIP, Verification.json and Recipient instructions.txt.";
       panel.append(tip);
+      return;
     }
+    for (const file of page.selection.files) {
+      const row = document.createElement("p");
+      row.textContent = `${file.name} · Version ${file.version} · ${file.size} bytes`;
+      panel.append(row);
+    }
+    const button = document.createElement("button");
+    button.className = "btn primary";
+    button.textContent = "Check these two files";
+    button.onclick = () => openPair(page);
+    panel.append(button);
   }
   login.onclick = () => {
     popup = window.open("", "_blank", "popup,width=560,height=740");
@@ -111,14 +91,14 @@ export function reopenBox(dialog, receive) {
     }
     popup.opener = null;
     work("Finish signing in with Box. Then return here.", async () => {
-      const auth = await client("")("read-begin", {}, "browse");
+      const auth = await client("start")("read-begin", {}, "browse");
       request = client(auth.ticket);
       if (abort.signal.aborted) return disconnect();
       if (new URL(auth.url).searchParams.get("scope") !== "root_readonly")
         throw new Error("Read-only sign-in unavailable.");
       const response = await authorize(popup, auth, abort.signal);
       popup.close();
-      show(await request("read-connect", response), []);
+      showFolder(await request("read-connect", response), []);
     });
   };
 }

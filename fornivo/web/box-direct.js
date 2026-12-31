@@ -50,13 +50,7 @@ export function authorize(popup, auth, signal) {
   });
 }
 
-function picker(panel, page, history, browse, confirmSave) {
-  panel.innerHTML =
-    '<p>Signed in as <strong></strong></p><p class="destination"></p><div class="folders"></div><div class="actions"><button class="btn primary" data-confirm>Save 3 files here</button></div>';
-  panel.querySelector("strong").textContent = page.account;
-  panel.querySelector(".destination").textContent =
-    "New private folder in " + page.name + " / " + page.release;
-  const list = panel.querySelector(".folders");
+export function folderOptions(list, page, history, browse) {
   function option(label, action) {
     const button = document.createElement("button");
     button.type = "button";
@@ -72,6 +66,16 @@ function picker(panel, page, history, browse, confirmSave) {
   for (const folder of page.folders)
     option(folder.name, () => browse(folder.id, [...history, page.id]));
   if (page.more) option("More folders", () => browse(page.id, history, true));
+}
+
+function picker(panel, page, history, browse, confirmSave) {
+  panel.innerHTML =
+    '<p>Signed in as <strong></strong></p><p class="destination"></p><div class="folders"></div><div class="actions"><button class="btn primary" data-confirm>Save 3 files here</button></div>';
+  panel.querySelector("strong").textContent = page.account;
+  panel.querySelector(".destination").textContent =
+    "New private folder in " + page.name + " / " + page.release;
+  const list = panel.querySelector(".folders");
+  folderOptions(list, page, history, browse);
   panel.querySelector("[data-confirm]").onclick = () => confirmSave(page);
 }
 
