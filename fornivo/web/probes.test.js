@@ -21,6 +21,20 @@ test("Recovery checks the previous display but never recommends releasing the ol
   ])
     assert.equal(recoverySteps(f, "30000", "supplier").length, 2);
 });
+test("Without history even a changed cache proves no supplier increase", async () => {
+  const f = { ...facts, prior: null, cached: "2000" };
+  for (const action of ["recipient", "supplier", "stop", "history"])
+    assert.match(
+      recoverySteps(f, "30000", action)[0],
+      /cannot prove.*trusted receipt/,
+    );
+  const decisions = ["source", "supplier"];
+  const result = await inquire(f, "30000", goal, async () => ({
+    action: decisions.shift(),
+  }));
+  assert.match(result.note, /opening cache.*earlier approved rate/);
+  assert.doesNotMatch(result.note, /change took effect/);
+});
 test("model sees categories only and a changed result can change the investigation", async () => {
   const frames = [];
   const decide = async (frame) => {

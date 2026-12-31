@@ -163,7 +163,9 @@ function recovery(action, f, bound) {
           probes.source(f)[2] +
           " The refreshed result is " +
           f.format(f.refreshed) +
-          ". Can you confirm when the change took effect?",
+          (f.prior
+            ? ". Can you confirm when the change took effect?"
+            : ". Could you provide the earlier approved rate and its date?"),
       };
     case "client":
       return {
@@ -257,9 +259,13 @@ export async function inquire(f, limit, goal, decide, show = () => {}) {
 export function recoverySteps(f, limit, action) {
   const bound = constraint(f, limit);
   const steps = [];
-  if (action === "supplier")
+  if (!f.prior)
+    steps.push(
+      "No earlier source to compare. A cached value cannot prove a change in the source. Ask for the earlier ZIP and trusted receipt.",
+    );
+  else if (action === "supplier")
     steps.push("Confirm the input and effective date with the supplier.");
-  if (action === "history")
+  if (action === "history" && f.prior)
     steps.push(
       "Compare the earlier ZIP with its original receipt before relying on the earlier figure.",
     );
