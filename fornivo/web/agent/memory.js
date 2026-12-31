@@ -93,6 +93,14 @@ export function releaseMemory(storage = () => window.localStorage) {
       recent.length = 0;
       this.setEnabled(false);
     },
+    sources(reportHash) {
+      return new Set(
+        recent
+          .concat(read() ?? [])
+          .filter((p) => !p.table && p.files[0].sha256 === reportHash)
+          .map((p) => p.files[1].sha256),
+      );
+    },
     prior(s) {
       // Prefer exact bytes over a changed source or a filename match.
       // For ties keep the richer receipt from this tab.

@@ -344,3 +344,28 @@ footer summary {
 #select-note {
   color: var(--deep);
 }
+.recovery {
+  margin: var(--md) 0;
+}
+.candidate {
+  display: grid;
+  text-align: left;
+  gap: 6px;
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  width: 100%;
+  padding: var(--md);
+  margin-top: var(--sm);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.candidate strong {
+  color: var(--ink);
+}
+.candidate small {
+  color: var(--muted);
+}
+.candidate:hover {
+  border-color: var(--accent);
+}

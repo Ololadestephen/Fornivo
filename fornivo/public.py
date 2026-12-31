@@ -27,6 +27,7 @@ VISITOR_ATTEMPTS = 25
 # The four launch checks are already in the persistent counter.
 DEPLOYMENT_CHECKS = 4
 ASSETS = {
+    "agent/recovery.js": "text/javascript; charset=utf-8",
     "agent/memory.js": "text/javascript; charset=utf-8",
     "agent/samples.js": "text/javascript; charset=utf-8",
     "agent/budget.js": "text/javascript; charset=utf-8",

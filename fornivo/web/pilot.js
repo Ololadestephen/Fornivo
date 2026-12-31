@@ -1,3 +1,4 @@
+import { mountRecovery } from "./agent/recovery.js";
 import { mountQuestions } from "./agent/ask.js";
 import { directBox } from "./box-direct.js";
 import { boxSave, sha256 } from "./box-save.js";
@@ -172,9 +173,22 @@ function upload(target = "") {
  <p>${target ? "Or drop the source file here" : "Or drop a linked XLSX pair, a ZIP of the pair, or one CSV or TSV"}</p>
  <p class="fine">Up to 2 MiB per file or 4 MiB per ZIP. Use non-sensitive files only.</p>
  ${target ? "" : '<p class="fine" id="availability" role="status">Checking shared attempts…</p>'}</div>
- ${target ? restart : `<div class="links"><a class="jump" id="example" href="/demo">${icon("cell")}Judge demo</a><a class="jump" href="/releases">${icon("receipt")}Check a release</a></div>`}`,
+ ${target ? '<div class="recovery" id="recovery"></div>' + restart : `<div class="links"><a class="jump" id="example" href="/demo">${icon("cell")}Judge demo</a><a class="jump" href="/releases">${icon("receipt")}Check a release</a></div>`}`,
   );
   if (!target) mountMemory();
+  else {
+    const report = files[0];
+    mountRecovery(
+      $("#recovery"),
+      target,
+      async () => memory.sources(await sha256(report)),
+      (file, hash, count) =>
+        task("Reviewing the selected source…", () =>
+          review([report, file], false, { hash, count }),
+        ),
+      task,
+    );
+  }
   const picker = $("#picker"),
     drop = $(".drop");
   $("#choose").onclick = () => picker.click();
@@ -240,7 +254,7 @@ function findings(summary) {
   <details class="findings"><summary>${count} linked cell${count === 1 ? "" : "s"} found</summary><ul>${links}</ul></details>`;
 }
 
-async function review(selected, sample) {
+async function review(selected, sample, recovery) {
   if (
     selected.length > 2 ||
     selected.some(
@@ -251,8 +265,18 @@ async function review(selected, sample) {
     )
   )
     throw new Error("Choose a supported file within the size limits.");
+  const previous = files;
   files = selected;
-  const { summary, missing } = await send("review");
+  let response;
+  try {
+    response = await send("review");
+    if (recovery && response.summary?.files[1]?.sha256 !== recovery.hash)
+      throw new Error("The selected source changed. Search again.");
+  } catch (e) {
+    files = previous;
+    throw e;
+  }
+  const { summary, missing } = response;
   if (missing) return upload(missing);
   const advice = memory.prior(summary);
   const prior = advice.message;
@@ -265,6 +289,7 @@ async function review(selected, sample) {
  ${advice.kind === "reuse" ? (advice.receipt ? button("prior-receipt", "Save previous receipt", null, "jump") : '<a href="/releases" class="jump" target="_blank" rel="noopener">Check saved ZIP and receipt</a>') : ""}</div>`
      : ""
  }
+ ${recovery ? `<p class="fine">Searched locally. Found ${recovery.count} matching file name${recovery.count === 1 ? "" : "s"}. Confirmed the selected source fingerprint.</p>` : ""}
  ${findings(summary)}
  ${list(summary)}
  <p class="fine" id="fingerprint-status">${prior ? "Fingerprint comparison complete." : "No matching prior check was available in this browser."}</p>
