@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 
 from fornivo.box_bridge import ROUTES, Channel
+from fornivo.guidance import Guidance, Planner
 from fornivo.http_service import Service, serve
 from fornivo.pilot import Pilot, Tickets
 from fornivo.release import canonical, digest
@@ -143,8 +144,10 @@ class Web:
         pilot: Pilot,
         pause: Path | None = None,
         controller: Channel | None = None,
+        guidance: Guidance | None = None,
     ):
         self.controller = controller
+        self.guidance = guidance
         self.origin, self.pilot, self.pause = origin, pilot, pause
 
     def process(self, env: dict[str, str], data: bytes) -> dict[str, object] | bytes:
@@ -164,6 +167,8 @@ class Web:
             env.get("HTTP_X_APPROVE", ""),
         )
 
+        if self.guidance and env["PATH_INFO"] == "/api/verify":
+            result["question_ticket"] = self.guidance.issue(result["receipt"])
         if self.controller and env["PATH_INFO"] == "/api/verify":
             result["box_ticket"] = self.pilot.tickets.issue(
                 digest(canonical(result["delivery"])), "box"
@@ -235,13 +240,17 @@ def application(web: Web):
     pages = assets(web.pilot.tickets, web.origin)
     missing = pages.pop("/missing.html")
     main = WorkspaceService(web, pages, missing=missing)
-    if not web.controller:
+    routes = {}
+    if web.controller:
+        cloud = Service(BoxRoutes(web))
+        routes.update(dict.fromkeys(ROUTES, cloud))
+    if web.guidance:
+        routes.update(dict.fromkeys(web.guidance.routes, Service(web.guidance)))
+    if not routes:
         return main
-    cloud = Service(BoxRoutes(web))
 
     def dispatch(env, start):
-        service = cloud if env["PATH_INFO"] in ROUTES else main
-        return service(env, start)
+        return routes.get(env["PATH_INFO"], main)(env, start)
 
     return dispatch
 
@@ -251,9 +260,20 @@ if __name__ == "__main__":
     controller = Channel(socket.socket(fileno=int(channel[0]))) if channel else None
     tickets = pilot_tickets(Path("usage.sqlite"), int(deadline))
     pilot = Pilot(tickets, Workers(missing, replay), bridge)
+    guidance = (
+        Guidance(origin, int(deadline), Planner(socket.socket(fileno=int(channel[1]))))
+        if len(channel) > 1
+        else None
+    )
     serve(
         application(
-            Web(origin, pilot, Path("/opt/fornivo/.verification-paused"), controller)
+            Web(
+                origin,
+                pilot,
+                Path("/opt/fornivo/.verification-paused"),
+                controller,
+                guidance,
+            )
         ),
         8080,
     )

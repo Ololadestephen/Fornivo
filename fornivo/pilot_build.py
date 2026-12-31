@@ -10,6 +10,8 @@ from fornivo.release import canonical, digest
 from fornivo.scope import require
 
 WEB_ONLY = (
+    "guidance",
+    "near",
     "box_bridge",
     "box_cloud",
     "box_endpoints",

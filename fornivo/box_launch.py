@@ -7,8 +7,10 @@ inherits one end of a socket, never the controller's configuration file.
 import os
 import socket
 import sys
+from pathlib import Path
 
 CONTROLLER_ID = "49921"
+GUIDE_ID = "49922"
 PRIV = "/usr/bin/setpriv"
 
 
@@ -48,7 +50,21 @@ def launch(args: list[str]) -> None:
         )
     private.close()
     web.set_inheritable(True)
-    os.execv(PRIV, command("nobody", "public", [*args, str(web.fileno())]))
+    channels = [str(web.fileno())]
+    if Path("/etc/fornivo-near/inference.key").is_file():
+        guide, child = socket.socketpair()
+        if os.fork() == 0:
+            web.close()
+            guide.close()
+            child.set_inheritable(True)
+            os.chdir("/")
+            os.execv(
+                PRIV, command(GUIDE_ID, "guidance", [str(child.fileno()), args[-1]])
+            )
+        child.close()
+        guide.set_inheritable(True)
+        channels.append(str(guide.fileno()))
+    os.execv(PRIV, command("nobody", "public", [*args, *channels]))
 
 
 if __name__ == "__main__":

@@ -34,6 +34,8 @@ class PilotBuildTests(unittest.TestCase):
         self.assertNotIn("fornivo/worker_api.py", web)
         self.assertNotIn("fornivo/public.py", worker)
         for module in (
+            "guidance",
+            "near",
             "box_cloud",
             "box_bridge",
             "box_session",
