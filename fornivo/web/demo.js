@@ -128,16 +128,28 @@ function showConnectorRun() {
     run.worker_internet !== false ||
     run.rate4_zip !== data.cases.rate4.zip ||
     hashes["Fornivo-refresh-required.zip"] !== run.rate4_zip ||
-    !save.originals_unchanged ||
-    !save.private_folder
+    save.originals_unchanged !== true ||
+    save.private_folder !== true ||
+    Object.keys(hashes).length !== 3
   )
     throw new Error();
   byId("retrieve").textContent =
-    `${run.version_pinned_downloads} downloads pinned to specific Box versions.`;
+    `${run.version_pinned_downloads} downloads by version.`;
   byId("isolation").textContent =
     `${run.workers} independent Sprites, ${run.calc_profiles} Calc profiles, no Box grants or internet.`;
   byId("readback").textContent =
-    `All ${Object.keys(hashes).length} saved files matched on download.`;
+    `All ${Object.keys(hashes).length} saved files matched.`;
+  showFields(byId("connector-pins"), [
+    ["Report.xlsx · SHA-256", data.cases.rate4.files["Report.xlsx"]],
+    [
+      "Inputs/Rates.xlsx · SHA-256",
+      data.cases.rate4.files["Inputs/Rates.xlsx"],
+    ],
+    [
+      "ZIP after Box readback · SHA-256",
+      hashes["Fornivo-refresh-required.zip"],
+    ],
+  ]);
   showFields(byId("proof"), [
     ["Check date", run.recorded.slice(0, 10) + " UTC"],
     ["Version-pinned Box downloads", run.version_pinned_downloads],
@@ -479,7 +491,7 @@ function showSection(focus) {
     {
       "#budget": "Can finance trust this $85,000 budget?",
       "#history": "Which quote is current?",
-      "#box": "How did the quote travel?",
+      "#box": "How Box was used",
       "#cases-start": "What will the client see?",
     }[current.hash] || "Would you send this $20,000 quote?";
   if (current.hash === "#budget") loadBudget();

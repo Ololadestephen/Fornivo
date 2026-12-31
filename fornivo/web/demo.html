@@ -344,16 +344,64 @@
         <section id="box" tabindex="-1" aria-labelledby="box-title">
           <div class="connector-run">
             <h2>Fly Box connector</h2>
-            <p class="caption">
-              Recorded run · Only the controller had Box access
-            </p>
-            <ol>
-              <li><strong>Retrieve</strong><span id="retrieve"></span></li>
-              <li><strong>Verify</strong><span id="isolation"></span></li>
+            <p class="caption">Only the controller had Box access</p>
+            <ol class="connector-path">
+              <li>
+                <strong>Pin both workbooks</strong><span id="retrieve"></span>
+              </li>
+              <li>
+                <strong>Recalculate offline</strong><span id="isolation"></span>
+              </li>
               <li>
                 <strong>Save and read back</strong><span id="readback"></span>
               </li>
             </ol>
+            <details id="connector-proof">
+              <summary>Inspect hashes and code</summary>
+              <p>
+                In this recorded run, the private controller used the
+                <a
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href="https://github.com/Ololadestephen/Fornivo/blob/2e65a85be1c1aee746012a6448b22d6c4f3aef3e/gate0/box_probe.py"
+                  >Fly gateway</a
+                >
+                to retrieve two approved files. Without the source version, the
+                same report could give either total.
+              </p>
+              <dl id="connector-pins"></dl>
+              <p>
+                The offline workers received only the approved inputs for their
+                checks. In a later save, the controller checked the original
+                versions again, created a private folder and compared all three
+                downloads. The ZIP hash above also matches the separate visitor
+                sign-in test.
+              </p>
+              <div class="actions">
+                <a
+                  class="jump"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href="https://github.com/Ololadestephen/Fornivo/blob/2e65a85be1c1aee746012a6448b22d6c4f3aef3e/fornivo/live_box.py"
+                  >Version checks</a
+                >
+                <a
+                  class="jump"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href="https://github.com/Ololadestephen/Fornivo/blob/2e65a85be1c1aee746012a6448b22d6c4f3aef3e/fornivo/readback.py"
+                  >Calc evidence</a
+                >
+                <a
+                  class="jump"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href="https://github.com/Ololadestephen/Fornivo/blob/2e65a85be1c1aee746012a6448b22d6c4f3aef3e/fornivo/box_save.py"
+                  >Save and readback</a
+                >
+                <a class="jump" href="/demo.json" download>Recorded results</a>
+              </div>
+            </details>
           </div>
           <div>
             <p class="caption" id="reopen-date"></p>

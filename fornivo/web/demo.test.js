@@ -141,6 +141,26 @@ test(
       /5 independent Sprites.*9 Calc profiles.*no Box grants/,
     );
     assert.match(await page.innerText("#readback"), /3 saved files/);
+    await page.click("#connector-proof summary");
+    assert.deepEqual(
+      await page.locator("#connector-pins dd").allTextContents(),
+      [
+        summary.cases.rate4.files["Report.xlsx"],
+        summary.cases.rate4.files["Inputs/Rates.xlsx"],
+        summary.cases.rate4.zip,
+      ],
+    );
+    const code = page.locator("#connector-proof a[target=_blank]");
+    assert.equal(await code.count(), 4);
+    for (const link of await code.all()) {
+      const url = new URL(await link.getAttribute("href"));
+      assert.equal(url.origin, "https://github.com");
+      assert.match(
+        url.pathname,
+        /^\/Ololadestephen\/Fornivo\/blob\/[a-f0-9]{40}\/(gate0|fornivo)\/\w+.py$/,
+      );
+    }
+    await page.click("#connector-proof summary");
     await page.click('nav a[href="#history"]');
     await page.click(".release-table summary");
     const hashes = await page.locator("#version-hashes dd").allTextContents();
