@@ -1,0 +1,72 @@
+{
+  "origin": "Synthetic department budget, local LibreOffice Calc",
+  "checked": "2026-12-31T12:21:53.146296+00:00",
+  "selection": {
+    "archive": "1819b149837451c8e3d4c19519af81432462fb30b7051dcaa20a8b284b2ed453",
+    "checks": [
+      {
+        "cell": "C6",
+        "formula": "[1]Payroll!D8+10000",
+        "saved": "85000",
+        "sheet": "Operations",
+        "source_cell": "D8",
+        "source_sheet": "Payroll",
+        "source_value": "82500"
+      }
+    ],
+    "files": [
+      {
+        "name": "Department.xlsx",
+        "sha256": "141b5d0ccda1b0ae2a52d3051a451bc0e9a6bd12cd8edf82cf5d1ed675d1db24",
+        "size": 3376
+      },
+      {
+        "name": "Planning/Staffing.xlsx",
+        "sha256": "f6dd94d108f4c3b49524f1f791366988724ff0885145622cbd41e72c1a8d0395",
+        "size": 2006
+      }
+    ]
+  },
+  "result": {
+    "engine": "LibreOffice 25.2.5.2 03d19516eb2e1dd5d4ccd751a0d6f35f35e08022",
+    "readiness": "REFRESH REQUIRED",
+    "missing": {
+      "status": "BLOCKED_MISSING_SOURCE",
+      "initial": {
+        "cells": [
+          {
+            "display": "85000",
+            "error": 0,
+            "formula": "='Planning/Staffing.xlsx'#$Payroll.D8+10000",
+            "linked": 75000.0,
+            "value": 85000.0
+          }
+        ]
+      }
+    },
+    "bundle": {
+      "initial": {
+        "cells": [
+          {
+            "display": "85000",
+            "error": 0,
+            "formula": "='Planning/Staffing.xlsx'#$Payroll.D8+10000",
+            "linked": 75000.0,
+            "value": 85000.0
+          }
+        ]
+      },
+      "full_update_calculate_all": {
+        "cells": [
+          {
+            "display": "92500",
+            "error": 0,
+            "formula": "='Planning/Staffing.xlsx'#$Payroll.D8+10000",
+            "linked": 82500.0,
+            "value": 92500.0
+          }
+        ]
+      }
+    }
+  }
+}

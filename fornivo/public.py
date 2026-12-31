@@ -12,9 +12,10 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 
 from fornivo.box_bridge import ROUTES, Channel
+from fornivo.budget_sample import budget
 from fornivo.guidance import Guidance, Planner
 from fornivo.http_service import Service, serve
-from fornivo.pilot import Pilot, Tickets
+from fornivo.pilot import Pilot, Tickets, describe
 from fornivo.release import canonical, digest
 from fornivo.scope import Blocked, require
 from fornivo.uploads import resolve
@@ -37,6 +38,7 @@ ASSETS = {
     "release-view.js": "text/javascript; charset=utf-8",
     "receipt.js": "text/javascript; charset=utf-8",
     "comparison.js": "text/javascript; charset=utf-8",
+    "budget.json": "application/json",
     "demo.json": "application/json",
     "demo.html": "text/html; charset=utf-8",
     "demo.css": "text/css",
@@ -104,6 +106,12 @@ def assets(tickets: Tickets, origin: str) -> dict[str, tuple[str, bytes]]:
     static["/demo"] = static["/demo/"] = static.pop("/demo.html")
     static["/releases"] = static["/releases/"] = static.pop("/releases.html")
     static.update(sample_archives(static["/demo.json"][1]))
+    sample = budget()
+    require(
+        describe(sample) == json.loads(static["/budget.json"][1])["selection"],
+        "Budget sample changed",
+    )
+    static["/demo/budget.zip"] = ("application/zip", sample.archive())
     return static
 
 
