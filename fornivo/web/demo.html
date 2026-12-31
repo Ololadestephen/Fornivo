@@ -410,7 +410,9 @@
         <section id="box" tabindex="-1" aria-labelledby="box-title">
           <div class="connector-run">
             <h2>Fly Box connector</h2>
-            <p class="caption">Only the controller had Box access</p>
+            <p class="caption">
+              <span id="connector-date"></span> · Controller only
+            </p>
             <ol class="connector-path">
               <li>
                 <strong>Pin both workbooks</strong><span id="retrieve"></span>
@@ -423,7 +425,7 @@
               </li>
             </ol>
             <details id="connector-proof">
-              <summary>Inspect hashes and code</summary>
+              <summary>Compare hashes and code</summary>
               <p>
                 In this recorded run, the private controller used the
                 <a
@@ -432,17 +434,15 @@
                   href="https://github.com/Ololadestephen/Fornivo/blob/2e65a85be1c1aee746012a6448b22d6c4f3aef3e/gate0/box_probe.py"
                   >Fly gateway</a
                 >
-                to retrieve two approved files. Without the source version, the
-                same report could give either total.
+                to retrieve two approved versions. Only that controller could
+                reach Box. The workers received files without credentials.
+              </p>
+              <p>
+                Before saving, the controller rechecked both source versions.
+                Compare the original ZIP with the copy it downloaded from Box
+                and the later visitor download.
               </p>
               <dl id="connector-pins"></dl>
-              <p>
-                The offline workers received only the approved inputs for their
-                checks. In a later save, the controller checked the original
-                versions again, created a private folder and compared all three
-                downloads. The ZIP hash above also matches the separate visitor
-                sign-in test.
-              </p>
               <div class="actions">
                 <a
                   class="jump"
@@ -473,8 +473,10 @@
             <p class="caption" id="reopen-date"></p>
             <h2 id="box-title">Saved to Box. Reopened intact.</h2>
             <p>
-              We reopened the ZIP and receipt a day after saving them to Box.
-              Both file versions and SHA-256 hashes matched the original save.
+              Visitors sign in to their own Box account through OAuth. This
+              keeps the private Fly connector separate. In our live test, we
+              reopened the ZIP and receipt the next day. Both versions and
+              hashes matched.
             </p>
             <p>
               <strong>Refresh required.</strong> The report opened at 20
@@ -483,7 +485,8 @@
             </p>
             <button class="btn primary" id="compare">Check sample ZIP</button>
             <p role="status" id="match">
-              Compare the ZIP in your browser without signing in.
+              Check the ZIP and both workbooks against the recorded hashes in
+              this browser. No sign-in needed.
             </p>
           </div>
           <div class="folder">
@@ -534,7 +537,9 @@
               >Download recorded evidence</a
             >
           </details>
-          <a class="jump" href="/workspace?sample=1">Review the sample</a>
+          <a class="jump" id="review-sample" href="/workspace?sample=1"
+            >Review the sample</a
+          >
         </div>
       </div>
     </main>

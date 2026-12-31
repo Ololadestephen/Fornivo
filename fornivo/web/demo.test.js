@@ -135,7 +135,15 @@ test(
     assert.match(await page.innerText("#change-note"), /\$10,000/);
     await page.click("#review-new");
     await page.waitForSelector(".connector-run");
-    assert.match(await page.innerText("#retrieve"), /10 downloads/);
+    assert.match(await page.innerText("#connector-date"), /30 Dec 2026/);
+    assert.match(
+      await page.innerText("#retrieve"),
+      /10 version-pinned downloads/,
+    );
+    assert.match(
+      await page.innerText("#box"),
+      /Visitors sign in.*OAuth.*private Fly connector/s,
+    );
     assert.match(
       await page.innerText("#isolation"),
       /5 independent Sprites.*9 Calc profiles.*no Box grants/,
@@ -148,6 +156,8 @@ test(
         summary.cases.rate4.files["Report.xlsx"],
         summary.cases.rate4.files["Inputs/Rates.xlsx"],
         summary.cases.rate4.zip,
+        summary.box_save.readback_sha256["Fornivo-refresh-required.zip"],
+        summary.oauth_reopen.download_sha256["Fornivo-refresh-required.zip"],
       ],
     );
     const code = page.locator("#connector-proof a[target=_blank]");
@@ -200,6 +210,7 @@ test(
       .getByText(/SHA-256 match with the ZIP reopened from Box/)
       .waitFor();
     assert.equal(await page.getAttribute("#match", "data-result"), "matched");
+    assert.match(await page.innerText("#match"), /Both workbooks match/);
     assert.match(
       await page.locator("#match").innerText(),
       /Refresh required.*20.*40/,
@@ -424,4 +435,16 @@ test("A matching quote downloads a checkable local receipt without jobs or a new
   await page.getByText(/Couldn’t confirm this pair/).waitFor();
   assert.ok(await page.isHidden("#pair-body"));
   assert.deepEqual(unexpected, []);
+});
+
+test("Connector replay refuses a different workbook pin even when the ZIP matches", async (t) => {
+  const { browser, origin } = await launchPilot(t);
+  const page = await browser.newPage();
+  const summary = structuredClone(require("./demo.json"));
+  summary.cases.rate4.files["Inputs/Rates.xlsx"] = "0".repeat(64);
+  await page.route("**/demo.json", (r) => r.fulfill({ json: summary }));
+  await page.goto(origin + "/demo#box");
+  await page.click("#compare");
+  await page.waitForSelector('#match[data-result="unconfirmed"]');
+  assert.match(await page.innerText("#match"), /Couldn’t confirm/);
 });

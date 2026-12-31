@@ -212,15 +212,13 @@ async function members(zip, receipt) {
   return files;
 }
 export async function checkPair(zip, document) {
-  requireMatch(
-    zip &&
-      document &&
-      zip.size >= 22 &&
-      zip.size <= 2 * MAX_FILE + 65536 &&
-      document.size > 0 &&
-      document.size <= 512 * 1024,
-  );
-  const receipt = readReceipt(await document.text());
+  requireMatch(document && document.size > 0 && document.size <= 512 * 1024);
+  return checkArchive(zip, readReceipt(await document.text()));
+}
+
+// A recorded set of pins can also be checked without inventing a receipt.
+export async function checkArchive(zip, receipt) {
+  requireMatch(zip && zip.size >= 22 && zip.size <= 2 * MAX_FILE + 65536);
   requireMatch(
     (await sha256(zip)) === receipt.archive,
     "ZIP mismatch. This receipt does not cover these bytes. Ask the sender for the original pair.",

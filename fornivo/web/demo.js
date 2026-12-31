@@ -1,7 +1,7 @@
 import { loadBudget } from "./agent/budget.js";
 import { setupInvestigation, loadMatch } from "./agent/investigation.js";
 import { setupHistory } from "./agent/history.js";
-import { sha256 } from "./receipt.js";
+import { checkArchive, sha256 } from "./receipt.js";
 
 const scenarios = {
   rate3: {
@@ -115,12 +115,21 @@ function updateProgress() {
       (seen.has(option.value) ? " (explored)" : "");
   }
 }
+function date(value) {
+  return new Date(value).toLocaleDateString("en-GB", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
+}
 function showConnectorRun() {
   const run = data.connector_run;
   const save = data.box_save;
   const hashes = save.readback_sha256;
   if (
     run.provider !== "Box" ||
+    run.currentness_at_check !== "CURRENT" ||
+    run.recorded.slice(0, 10) !== "2026-12-30" ||
+    save.recorded.slice(0, 10) !== "2026-12-30" ||
     run.workers !== 5 ||
     run.calc_profiles !== 9 ||
     run.version_pinned_downloads !== 10 ||
@@ -133,8 +142,9 @@ function showConnectorRun() {
     Object.keys(hashes).length !== 3
   )
     throw new Error();
+  byId("connector-date").textContent = date(run.recorded);
   byId("retrieve").textContent =
-    `${run.version_pinned_downloads} downloads by version.`;
+    `${run.version_pinned_downloads} version-pinned downloads.`;
   byId("isolation").textContent =
     `${run.workers} independent Sprites, ${run.calc_profiles} Calc profiles, no Box grants or internet.`;
   byId("readback").textContent =
@@ -145,9 +155,11 @@ function showConnectorRun() {
       "Inputs/Rates.xlsx · SHA-256",
       data.cases.rate4.files["Inputs/Rates.xlsx"],
     ],
+    ["Original rate 4 ZIP · SHA-256", run.rate4_zip],
+    ["Connector download · SHA-256", hashes["Fornivo-refresh-required.zip"]],
     [
-      "ZIP after Box readback · SHA-256",
-      hashes["Fornivo-refresh-required.zip"],
+      "Visitor OAuth download · SHA-256",
+      data.oauth_reopen.download_sha256["Fornivo-refresh-required.zip"],
     ],
   ]);
   showFields(byId("proof"), [
@@ -288,13 +300,7 @@ function showBoxRelease() {
     throw new Error();
 
   const reopen = validateReopen(payloads);
-  const date = (value) =>
-    new Date(value).toLocaleDateString("en-GB", {
-      dateStyle: "medium",
-      timeZone: "UTC",
-    });
-  byId("reopen-date").textContent =
-    `Separate Box sign-in test · ${date(reopen.recorded)}`;
+  byId("reopen-date").textContent = `Visitor OAuth · ${date(reopen.recorded)}`;
   byId("save-date").textContent = `Saved ${date(save.recorded)} · Rate 4`;
   for (const [name, description] of Object.entries(releaseFiles)) {
     const item = document.createElement("details");
@@ -335,13 +341,22 @@ async function compareSample() {
   message.removeAttribute("data-result");
   message.textContent = "Checking the sample in your browser…";
   try {
-    await checkedArchive(
-      scenarios.rate4.archive,
-      data.oauth_reopen.download_sha256["Fornivo-refresh-required.zip"],
-    );
-    const { opened, refreshed } = data.cases.rate4;
+    const response = await fetch(scenarios.rate4.archive, {
+      redirect: "error",
+      credentials: "omit",
+    });
+    if (!response.ok) throw new Error();
+    const { opened, refreshed, files } = data.cases.rate4;
+    const pair = await checkArchive(await response.blob(), {
+      archive:
+        data.oauth_reopen.download_sha256["Fornivo-refresh-required.zip"],
+      report: files["Report.xlsx"],
+      source: files["Inputs/Rates.xlsx"],
+    });
+    if (pair.files.some((file) => files[file.name] !== file.pin))
+      throw new Error();
     message.dataset.result = "matched";
-    message.textContent = `SHA-256 match with the ZIP reopened from Box. Refresh required. Calc opened at ${opened} and refreshed to ${refreshed}.`;
+    message.textContent = `SHA-256 match with the ZIP reopened from Box. Both workbooks match the connector’s original files. Refresh required. Calc opened at ${opened} and refreshed to ${refreshed}.`;
   } catch {
     message.dataset.result = "unconfirmed";
     message.textContent =
@@ -443,6 +458,10 @@ function showSection(focus) {
       "#matched": "What if the figures agree?",
     }[matched ? requested : current.hash] ||
     "Would you send this $20,000 quote?";
+  byId("review-sample").textContent =
+    matched || current.hash === "#budget"
+      ? "Review the rate 4 quote"
+      : "Review the sample";
   if (matched) loadMatch(data);
   if (current.hash === "#budget") loadBudget();
   if (focus)

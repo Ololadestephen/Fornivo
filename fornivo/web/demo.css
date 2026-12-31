@@ -656,7 +656,7 @@ h2 {
   grid-template-columns: repeat(3, 1fr);
   gap: var(--lg);
 }
-.connector-run span {
+.connector-run li span {
   display: block;
   color: var(--muted);
 }
@@ -680,7 +680,7 @@ h2 {
     padding: var(--md);
     line-height: 1.4;
   }
-  .connector-run span {
+  .connector-run li span {
     display: inline;
     margin-left: var(--hair);
   }
