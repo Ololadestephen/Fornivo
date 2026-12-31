@@ -3,46 +3,46 @@ import { sha256 } from "./receipt.js";
 const scenarios = {
   rate3: {
     label: "Rate 3",
-    title: "The source has changed",
+    title: "The supplier changed the rate",
     context:
-      "Report.xlsx multiplies a linked rate by 10. It was saved when the rate was 2. The copy of Rates.xlsx in the ZIP now holds 3.",
+      "The quote covers 10 days. The daily rate rose from 2 to 3 in Rates.xlsx. All figures are in thousands of dollars.",
     decision: "Refresh required",
-    note: "Calc opened the report at 20 and read the new rate only after refreshing. Recipients must extract both files together and refresh the link.",
+    note: "Extract both workbooks together and refresh the link before sending the quote.",
     archive: "/demo/rate3.zip",
   },
   rate4: {
     label: "Rate 4",
     title: "A new version arrives",
     context:
-      "The source in Box changed again. The new ZIP contains rate 4 and the exact same report. Does the result from the earlier ZIP still apply?",
+      "The rate in Box rose again, from 3 to 4. The new ZIP contains the same 10-day quote.",
     decision: "Refresh required",
-    note: "The report still opened at 20. Refreshing loaded rate 4 and produced 40. The earlier check only covers the earlier source version.",
+    note: "The earlier receipt only covers rate 3. Include the new source and ask the client to refresh.",
     archive: "/example.zip",
   },
   missing: {
     label: "Missing source",
     title: "Only the report arrives",
     context:
-      "The recipient opens Report.xlsx without Inputs/Rates.xlsx. The saved number is still visible. Can Fornivo confirm a refreshed result?",
+      "The client received Report.xlsx without its source, Inputs/Rates.xlsx.",
     decision: "Blocked by a missing file",
-    note: "The saved 20 is still visible without the source. Fornivo blocked verification because there was no rate to check. No refreshed value or ZIP was approved.",
+    note: "Include Inputs/Rates.xlsx so the client can refresh the quote.",
   },
   replay: {
     label: "Replay the old ZIP",
     title: "Which version travels?",
     context:
-      "Box now holds rate 4. A separate offline worker opened the ZIP preserved when the rate was 3. Which rate does the report actually use?",
+      "Box now holds rate 4. An offline Sprite opened the original 10-day quote packaged with rate 3.",
     decision: "The old ZIP still needs a refresh",
-    note: "Calc used the packaged rate of 3. This archive matches the first ZIP byte for byte. It still reproduces 30, even though the newer source gives 40.",
+    note: "Calc used the rate inside the earlier ZIP. Its receipt still applies to that version.",
     archive: "/demo/rate3.zip",
   },
   fresh: {
     label: "Fresh report",
     title: "What if the saved value is current?",
     context:
-      "This control uses a separate synthetic report saved with rate 3 and a matching rate of 3 in the linked source.",
+      "This 10-day quote was saved with rate 3. The linked source still holds 3.",
     decision: "The values match in Calc",
-    note: "The saved, opening and refreshed values all matched. This control shows that a refresh warning depends on the observed values. It covers only these inputs on the tested engine.",
+    note: "The saved total agrees with the linked rate in this release.",
   },
 };
 const keys = Object.keys(scenarios);
@@ -85,7 +85,7 @@ function showRecap() {
   );
   if (!sameReport || rate3.zip !== replay.zip) throw new Error();
   byId("comparison").textContent =
-    `The original report stayed byte-for-byte identical. It opened at ${rate4.opened} with either source. Only after refreshing did Calc show ${rate3.refreshed} or ${rate4.refreshed}. Extract both files together and refresh trusted links before sharing the figures.`;
+    `Both quotes opened at ${rate4.opened}. Refreshing the same report with different rate files produced ${rate3.refreshed} and ${rate4.refreshed}.`;
   showFields(byId("findings"), [
     ["Rate 3", rate3.refreshed],
     ["Rate 4", rate4.refreshed],
@@ -104,7 +104,7 @@ function showHistory(after) {
   byId("source-at-check").textContent =
     `Rates.xlsx in Box · Rate ${selected.source} at check time`;
   byId("change-note").textContent = after
-    ? `The same report now refreshes to $${rate4.refreshed},000 instead of $${rate3.refreshed},000. The earlier ZIP is outdated for rate ${rate4.source}. It still reproduced ${replay.refreshed} offline because it kept rate ${replay.source}. Its receipt covers that version only.`
+    ? `The earlier ZIP still produced ${replay.refreshed} offline. Its receipt covers rate ${replay.source} only. Rate ${rate4.source} needs its own check.`
     : `The first ZIP contains the rate ${rate3.source} source. It was current then, but recipients still had to refresh to see ${rate3.refreshed}.`;
   byId("inspect-replay").hidden = !after;
 
@@ -207,17 +207,12 @@ function showConnectorRun() {
     !save.private_folder
   )
     throw new Error();
-  byId("run-date").textContent =
-    `Recorded checks · ${run.recorded.slice(0, 10)} UTC`;
-  byId("isolated").textContent =
-    `${run.workers} independent Sprites used ${run.calc_profiles} Calc profiles with no Box or internet access.`;
-  byId("readback").textContent =
-    `A later connector run saved the release to Box. All ${Object.keys(hashes).length} files matched byte for byte on download.`;
   showFields(byId("proof"), [
     ["Check date", run.recorded.slice(0, 10) + " UTC"],
     ["Version-pinned Box downloads", run.version_pinned_downloads],
     ["Independent Sprites", run.workers],
     ["Calc profiles", run.calc_profiles],
+    ["Engine", data.engine],
     ["Rate 4 ZIP SHA-256", run.rate4_zip],
     [
       "Box readback",
@@ -263,10 +258,10 @@ function quoteExample({ opened, refreshed }) {
       maximumFractionDigits: 0,
     });
   if (refreshed === null)
-    return `Example quote · ${dollars(opened)} is visible, but the supplier’s rate is missing. Hold the quote.`;
+    return `${dollars(opened)} is visible, but the supplier’s rate is missing. Hold the quote.`;
   if (refreshed === opened)
-    return `Example quote · ${dollars(opened)} both before and after refresh. Confirm the rate with your supplier.`;
-  return `Example quote · ${dollars(opened)} on open, ${dollars(refreshed)} after refresh. A difference of ${dollars(Math.abs(Number(refreshed) - Number(opened)))}.`;
+    return `${dollars(opened)} both before and after refresh. Confirm the rate with your supplier.`;
+  return `${dollars(opened)} on open, ${dollars(refreshed)} after refresh.`;
 }
 
 function reveal(prediction) {
@@ -303,7 +298,22 @@ const releaseFiles = {
     "Refresh required. Saving to Box leaves the report’s saved value intact.",
 };
 
-function showDirectSave() {
+function validateReopen(saved) {
+  const record = data.oauth_reopen;
+  const hashes = record.download_sha256;
+  const names = ["Fornivo-refresh-required.zip", "Verification.json"];
+  if (
+    record.versions_matched !== true ||
+    record.token_revoked !== true ||
+    record.new_calculation !== false ||
+    Object.keys(hashes).length !== names.length ||
+    names.some((name) => hashes[name] !== saved[name])
+  )
+    throw new Error();
+  return record;
+}
+
+function showBoxRelease() {
   const save = data.oauth_save;
   const payloads = save.payload_sha256;
   const readback = data.box_save.readback_sha256;
@@ -320,12 +330,14 @@ function showDirectSave() {
   )
     throw new Error();
 
-  byId("save-date").textContent =
-    new Intl.DateTimeFormat("en-GB", {
-      dateStyle: "long",
-      timeStyle: "medium",
+  const reopen = validateReopen(payloads);
+  const date = (value) =>
+    new Date(value).toLocaleDateString("en-GB", {
+      dateStyle: "medium",
       timeZone: "UTC",
-    }).format(new Date(save.recorded)) + " UTC";
+    });
+  byId("reopen-date").textContent = `Live Box test · ${date(reopen.recorded)}`;
+  byId("save-date").textContent = `Saved ${date(save.recorded)} · Rate 4`;
   for (const [name, description] of Object.entries(releaseFiles)) {
     const item = document.createElement("details");
     const label = document.createElement("summary");
@@ -333,12 +345,20 @@ function showDirectSave() {
     const hash = document.createElement("code");
     label.textContent = name;
     note.textContent = description;
-    hash.textContent = "Upload SHA-256 " + payloads[name];
+    const matched = Object.hasOwn(reopen.download_sha256, name);
+    if (matched) {
+      const badge = document.createElement("span");
+      badge.textContent = "Matched";
+      label.append(badge);
+    }
+    hash.textContent =
+      (matched ? "Saved and reopened SHA-256 " : "Upload SHA-256 ") +
+      payloads[name];
     item.append(label, note, hash);
     byId("saved-files").append(item);
   }
   byId("save-checks").textContent =
-    "Box confirmed all three versions, sizes and SHA-1 checksums. Both originals stayed unchanged. Box access was revoked.";
+    "Box access revoked. Only the ZIP and receipt were downloaded.";
   byId("compare").onclick = compareSample;
 }
 
@@ -359,12 +379,11 @@ async function compareSample() {
   try {
     await checkedArchive(
       scenarios.rate4.archive,
-      data.oauth_save.payload_sha256["Fornivo-refresh-required.zip"],
+      data.oauth_reopen.download_sha256["Fornivo-refresh-required.zip"],
     );
     const { opened, refreshed } = data.cases.rate4;
     message.dataset.result = "matched";
-    message.textContent = `The sample matches the ZIP sent to Box (SHA-256). Refresh required. Calc opened the report at ${opened} and showed ${refreshed} after refresh.`;
-    byId("saved-files").firstElementChild.open = true;
+    message.textContent = `SHA-256 match with the ZIP reopened from Box. Refresh required. Calc opened at ${opened} and refreshed to ${refreshed}.`;
   } catch {
     message.dataset.result = "unconfirmed";
     message.textContent =
@@ -407,7 +426,7 @@ async function start() {
   if (!response.ok) throw new Error();
   data = await response.json();
   showConnectorRun();
-  showDirectSave();
+  showBoxRelease();
   showRecap();
   setupHistory();
   for (const key of keys) {
@@ -439,11 +458,23 @@ async function start() {
   select(keys[0], false);
   byId("loading").hidden = true;
   byId("demo").hidden = false;
-  const anchor = location.hash;
-  if (["#box", "#history", "#cases-start", "#recipient"].includes(anchor)) {
-    await document.fonts.ready;
-    if (location.hash === anchor) byId(anchor.slice(1)).scrollIntoView();
+  window.addEventListener("hashchange", () => showSection(true));
+  showSection(false);
+}
+
+function showSection(focus) {
+  const links = document.querySelectorAll(".opening nav a");
+  const requested = location.hash === "#recipient" ? "#box" : location.hash;
+  const current =
+    [...links].find((link) => link.hash === requested) ?? links[0];
+  for (const link of links) {
+    const panel = byId(link.hash.slice(1));
+    panel.hidden = link !== current;
+    if (panel.hidden) link.removeAttribute("aria-current");
+    else link.setAttribute("aria-current", "location");
   }
+  if (focus) byId(current.hash.slice(1)).focus({ preventScroll: true });
+  window.scrollTo(0, 0);
 }
 
 start().catch(() => {

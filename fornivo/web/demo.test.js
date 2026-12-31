@@ -32,7 +32,9 @@ test(
     await page.click('#save a[href="/demo#box"]');
     await page.waitForSelector("#compare");
     assert.equal(page.url(), origin + "/demo#box");
-    await page.getByRole("heading", { name: "Save to Box" }).waitFor();
+    await page
+      .getByRole("heading", { name: "Saved to Box. Reopened intact." })
+      .waitFor();
     assert.ok(
       await page
         .locator("#box-title")
@@ -45,15 +47,12 @@ test(
     const summary = await (
       await page.request.get(origin + "/demo.json")
     ).json();
-    assert.match(
-      await page.locator(".connector").innerText(),
-      /5 independent Sprites used 9 Calc profiles/,
-    );
-    assert.match(
-      await page.locator(".connector").innerText(),
-      /3 files matched byte for byte/,
-    );
+    assert.ok(await page.isHidden("#box"));
+    assert.ok(await page.isHidden("#history"));
+    assert.ok(await page.isHidden("#proof"));
     await page.click("#method summary");
+    assert.match(await page.innerText("#proof"), /Independent Sprites\s+5/);
+    assert.match(await page.innerText("#proof"), /Calc profiles\s+9/);
     assert.ok(
       (await page.locator("#proof").innerText()).includes(
         summary.cases.rate4.zip,
@@ -94,7 +93,13 @@ test(
     assert.equal(await page.locator("#pick").inputValue(), "replay");
     assert.equal(await page.innerText("#refreshed"), "?");
     await page.click("#cases button[value=rate3]");
-    await page.click(".box-link");
+    await page.click('nav a[href="#box"]');
+    await page.waitForSelector("#compare");
+    assert.ok(await page.isHidden("#quiz"));
+    assert.match(await page.innerText("#reopen-date"), /31 Dec 2026/);
+    assert.match(await page.innerText("#save-checks"), /access revoked/);
+    assert.equal(await page.locator("#saved-files summary span").count(), 2);
+    assert.equal(await page.getAttribute("#recipient a", "href"), "/releases");
     assert.equal(page.url(), origin + "/demo#box");
     assert.equal(await page.locator("#saved-files details").count(), 3);
     for (const [name, hash] of Object.entries(
@@ -106,19 +111,24 @@ test(
       await item.locator("summary").click();
       assert.equal(
         await item.locator("code").innerText(),
-        "Upload SHA-256 " + hash,
+        (summary.oauth_reopen.download_sha256[name]
+          ? "Saved and reopened SHA-256 "
+          : "Upload SHA-256 ") + hash,
       );
       await item.locator("summary").click();
     }
     await page.focus("#compare");
     await page.keyboard.press("Enter");
-    await page.getByText(/The sample matches the ZIP sent to Box/).waitFor();
+    await page
+      .getByText(/SHA-256 match with the ZIP reopened from Box/)
+      .waitFor();
     assert.equal(await page.getAttribute("#match", "data-result"), "matched");
     assert.match(
       await page.locator("#match").innerText(),
       /Refresh required.*20.*40/,
     );
-    assert.equal(await page.locator("#saved-files code:visible").count(), 1);
+    assert.equal(await page.locator("#saved-files code:visible").count(), 0);
+    await page.click('nav a[href="#cases-start"]');
     assert.equal(await page.locator("#counter").innerText(), "0 of 5 explored");
     for (const [key, answer, actual] of [
       ["rate3", "30", "30"],
@@ -179,7 +189,7 @@ test(
     ]);
     assert.equal(
       await page.locator("#recap .primary").getAttribute("href"),
-      "/workspace",
+      "#box",
     );
     await page.click("#reset");
     assert.ok(await page.locator("#recap").isHidden());
@@ -194,12 +204,14 @@ test(
     await page.route("**/example.zip", (r) =>
       r.fulfill({ body: "wrong archive" }),
     );
+    await page.click('nav a[href="#box"]');
     await page.click("#compare");
     await page.getByText(/Couldn’t confirm a match/).waitFor();
     assert.equal(
       await page.getAttribute("#match", "data-result"),
       "unconfirmed",
     );
+    await page.goBack();
     await page.click("#archive");
     await page.getByText(/Download stopped/).waitFor();
     assert.equal(downloaded, false);
@@ -212,7 +224,7 @@ test(
       390,
     );
     await page.setViewportSize({ width: 320, height: 740 });
-    await page.reload();
+    await page.goto(origin + "/demo#box");
     await page.locator("#compare").waitFor();
     await page.evaluate(() => document.fonts.ready);
     assert.equal(page.url(), origin + "/demo#box");
@@ -247,6 +259,32 @@ test(
     await page.reload();
     await page.getByText(/Couldn’t load the recorded checks/).waitFor();
     assert.ok(await page.isHidden("#history"));
+    for (const patch of [
+      { versions_matched: false },
+      { new_calculation: true },
+      { token_revoked: false },
+      {
+        download_sha256: {
+          ...summary.oauth_reopen.download_sha256,
+          "Verification.json": "0".repeat(64),
+        },
+      },
+    ]) {
+      await page.route(
+        "**/demo.json",
+        (route) =>
+          route.fulfill({
+            json: {
+              ...summary,
+              oauth_reopen: { ...summary.oauth_reopen, ...patch },
+            },
+          }),
+        { times: 1 },
+      );
+      await page.reload();
+      await page.getByText(/Couldn’t load the recorded checks/).waitFor();
+      assert.ok(await page.isHidden("#box"));
+    }
     await page.route("**/demo.json", (route) => {
       summary.oauth_save.payload_sha256["Verification.json"] = "0".repeat(64);
       return route.fulfill({ json: summary });
