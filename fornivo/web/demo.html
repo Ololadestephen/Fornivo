@@ -148,27 +148,43 @@
                   Without AI
                 </button>
                 <button id="near-mode" aria-pressed="true">With NEAR AI</button>
+                <button id="evidence-mode" aria-pressed="false">
+                  Same question
+                </button>
               </div>
               <p id="comparison-status" class="provenance" role="status"></p>
               <div id="planner-replay" hidden>
-                <label for="concern">Change the goal</label>
-                <select id="concern">
-                  <option>Question the supplier’s rate</option>
-                  <option>Protect the recipient</option>
-                </select>
+                <div id="goal-control">
+                  <label for="concern">Change the goal</label>
+                  <select id="concern">
+                    <option>Question the supplier’s rate</option>
+                    <option>Protect the recipient</option>
+                  </select>
+                </div>
+                <div id="evidence-control" hidden>
+                  <label for="evidence-case">Change the evidence</label>
+                  <select id="evidence-case">
+                    <option value="increase">Rate increased</option>
+                    <option value="unchanged">Same ZIP replayed</option>
+                    <option value="unknown">No earlier evidence</option>
+                  </select>
+                </div>
                 <p id="goal-text"></p>
                 <div aria-live="polite">
                   <ol id="adaptive-steps"></ol>
+                  <p id="evidence-result" hidden></p>
                   <details class="sample-note">
                     <summary id="next-move"></summary>
                     <p id="prepared-message"></p>
-                    <p class="provenance">Drafted locally. Nothing sent.</p>
+                    <p id="draft-origin" class="provenance">
+                      Drafted locally. Nothing sent.
+                    </p>
                   </details>
                 </div>
                 <p class="provenance">
-                  NEAR chose each next step from the goal and categorical
-                  findings. Fornivo checks the amounts and writes the draft.
-                  This replay makes no AI calls.
+                  NEAR chose from permitted actions after each finding. Fornivo
+                  checks the amounts and drafts locally. This replay makes no AI
+                  calls.
                 </p>
               </div>
               <div id="standard-trace">

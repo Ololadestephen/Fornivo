@@ -55,6 +55,16 @@ export async function evidenceInquiry(data, scenario) {
   );
 }
 
+function evidenceSummary(key, result) {
+  if (key === "increase" && result.action === "supplier")
+    return "The higher rate explains the increase. The quote exceeds the $30,000 ceiling by $10,000.";
+  if (key === "unchanged" && result.action === "stop")
+    return "The same ZIP reproduced $30,000 offline. Only a pause was allowed. The newer quote stays on hold.";
+  if (key === "unknown" && result.action === "recipient")
+    return "NEAR addressed delivery. The rate increase remains unproven. Fornivo asks for the earlier ZIP and trusted receipt.";
+  throw Error("Unexpected decision");
+}
+
 export async function mountComparison(data) {
   const byId = (id) => document.getElementById(id);
   const local = byId("standard-trace"),
@@ -66,8 +76,15 @@ export async function mountComparison(data) {
     title.focus({ preventScroll: true });
     title.scrollIntoView({ block: "start" });
   };
+  const evidence = byId("evidence-case");
+  const scenarios = new Map();
   let recordings;
   try {
+    for (const option of evidence.options) {
+      const key = option.value;
+      const result = await evidenceInquiry(data, key);
+      scenarios.set(key, { ...result, summary: evidenceSummary(key, result) });
+    }
     const cases = data.investigations.cases;
     if (cases.length !== 2) throw Error();
     recordings = await Promise.all(
@@ -85,20 +102,36 @@ export async function mountComparison(data) {
       "Recording unavailable. Showing the local checks.";
     return () => {};
   }
-  const buttons = [byId("standard-mode"), byId("near-mode")];
-  function draw(ai) {
+  const buttons = [
+    byId("standard-mode"),
+    byId("near-mode"),
+    byId("evidence-mode"),
+  ];
+  function draw(mode) {
+    const ai = mode !== 0;
+    const sameGoal = mode === 2;
     buttons.forEach((b, i) =>
-      b.setAttribute("aria-pressed", String(i === Number(ai))),
+      b.setAttribute("aria-pressed", String(i === mode)),
     );
     local.hidden = ai;
     replay.hidden = !ai;
     byId("comparison-status").textContent = ai
-      ? "Recorded NEAR AI choices · Same quote and limit"
+      ? sameGoal
+        ? "Recorded NEAR AI choices · One supplier question"
+        : "Recorded NEAR AI choices · Same quote and limit"
       : "Local checks · No model calls";
     if (!ai) return;
     const index = select.selectedIndex;
-    const result = recordings[index];
-    byId("goal-text").textContent = data.investigations.cases[index].goal;
+    byId("goal-control").hidden = sameGoal;
+    byId("evidence-control").hidden = !sameGoal;
+    const result = sameGoal ? scenarios.get(evidence.value) : recordings[index];
+    const explanation = byId("evidence-result");
+    explanation.hidden = !sameGoal;
+    if (sameGoal) explanation.textContent = result.summary;
+    byId("draft-origin").hidden = result.action === "stop";
+    byId("goal-text").textContent = sameGoal
+      ? data.investigations.evidence.goal
+      : data.investigations.cases[index].goal;
     byId("adaptive-steps").replaceChildren(
       ...result.steps.map((step) => {
         const li = document.createElement("li");
@@ -114,10 +147,12 @@ export async function mountComparison(data) {
     byId("prepared-message").textContent = result.note;
     byId("prepared-message").parentElement.open = false;
   }
-  buttons.forEach((b, i) => (b.onclick = () => draw(i === 1)));
-  select.onchange = () => draw(true);
+  buttons.forEach((b, i) => (b.onclick = () => draw(i)));
+  select.onchange = () => draw(1);
+  evidence.onchange = () => draw(2);
   return () => {
     select.selectedIndex = 0;
-    draw(true);
+    evidence.selectedIndex = 0;
+    draw(1);
   };
 }

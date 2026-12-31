@@ -73,6 +73,22 @@ test(
     assert.match(await page.innerText("#adaptive-steps"), /blocked.*output/s);
     await page.click("#next-move");
     assert.match(await page.innerText("#prepared-message"), /Extract both/);
+    await page.click("#evidence-mode");
+    const question = await page.innerText("#goal-text");
+    for (const [key, msg, action] of [
+      ["increase", "$10,000", "supplier"],
+      ["unchanged", "Only a pause", "Paused"],
+      ["unknown", "unproven", "recipient"],
+    ]) {
+      await page.selectOption("#evidence-case", key);
+      assert.equal(await page.innerText("#goal-text"), question);
+      assert.ok((await page.innerText("#evidence-result")).includes(msg));
+      assert.ok((await page.innerText("#next-move")).includes(action));
+      assert.equal(await page.innerText("#verdict-title"), "Hold the quote");
+      await page.click("#next-move");
+      assert.equal(await page.isVisible("#draft-origin"), key !== "unchanged");
+      assert.ok(await page.isHidden("#concern"));
+    }
     await page.click("#standard-mode");
     assert.ok(await page.isHidden("#planner-replay"));
     assert.ok(await page.isVisible("#standard-trace"));
