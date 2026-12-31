@@ -1,5 +1,5 @@
 // Values are formatted by Calc. Only compute deltas on plain decimals.
-function difference(a, b) {
+export function difference(a, b) {
   const decimal = /^[+-]?(?:0|[1-9]\d*)(?:\.\d+)?$/;
   if (
     ![a, b].every((v) => decimal.test(v) && v.replace(/\D/g, "").length <= 15)

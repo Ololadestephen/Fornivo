@@ -1,0 +1,51 @@
+const { assess, releaseMemory } = require("./assessment.js");
+const test = require("node:test"),
+  assert = require("node:assert/strict");
+const sample = (value) => ({
+  archive: "zip" + value,
+  files: [
+    { name: "Budget.xlsx", sha256: "a" },
+    { name: "cost.xlsx", sha256: String(value) },
+  ],
+  checks: [
+    { sheet: "Totals", cell: "B2", saved: "20", source_value: String(value) },
+  ],
+});
+test("Memory compares checked pairs only, catches a renamed report by bytes and can be cleared", () => {
+  const memory = releaseMemory();
+  const a = sample(3),
+    b = sample(4);
+  assert.equal(memory.review(a), "");
+  assert.equal(memory.review(b), "");
+  memory.remember(a);
+  assert.match(memory.review(a), /exact ZIP/);
+  b.files[0].name = "Renamed.xlsx";
+  assert.match(memory.review(b), /different source.*Totals!B2.*cannot cover/);
+  memory.clear();
+  assert.equal(memory.review(a), "");
+  for (let i = 1; i <= 8; i++) memory.remember(sample(i));
+  assert.equal(memory.size, 5);
+  assert.doesNotMatch(memory.review(a), /exact ZIP/);
+  assert.match(memory.review(sample(7)), /exact ZIP/);
+});
+test("Assessment distinguishes displayed changes from hidden link drift and tables", () => {
+  const selection = sample(4),
+    cell = { value: 20, linked: 2, display: "20" };
+  const after = { value: 40, linked: 4, display: "40" };
+  const result = {
+    readiness: "REFRESH REQUIRED",
+    bundle: {
+      initial: { cells: [cell] },
+      full_update_calculate_all: { cells: [after] },
+    },
+  };
+  const assessment = () => assess({ selection, result });
+  assert.match(assessment().reason, /Totals!B2.*20.*40.*\+20 \(\+100%\)/);
+  after.display = "20";
+  assert.match(assessment().reason, /same display/);
+  Object.assign(after, cell);
+  assert.equal(assessment().action, "Review before sending");
+  result.readiness = "VERIFIED ON TESTED ENGINE";
+  assert.equal(assessment().changes.length, 0);
+  assert.match(assess({ selection: { table: true } }).reason, /table matches/);
+});

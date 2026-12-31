@@ -125,6 +125,8 @@ test(
       );
       const timeline = page.locator(".activity");
       assert.ok(await timeline.isVisible());
+      assert.ok(await timeline.locator("ol").isHidden());
+      await timeline.locator("summary").click();
       assert.equal(await timeline.locator("li").count(), excel ? 4 : 2);
       assert.match(
         await timeline.innerText(),
@@ -194,6 +196,14 @@ test(
       );
       await recipient.close();
       await page.click("#restart");
+      if (!excel) {
+        await pick("a,b\n1,2");
+        await page.waitForSelector("#prior");
+        assert.match(await page.innerText("#prior"), /exact ZIP/);
+        assert.ok(await page.isDisabled("#verify"));
+        await page.click("#restart");
+        await page.getByText("Forget prior checks in this tab").click();
+      }
     }
     assert.deepEqual(errors, []);
   },

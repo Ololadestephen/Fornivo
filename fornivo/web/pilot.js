@@ -2,6 +2,8 @@ import { directBox } from "./box-direct.js";
 import { boxSave, sha256 } from "./box-save.js";
 import { $, esc, icon, main } from "./shared.js";
 
+import { assess, releaseMemory } from "./assessment.js";
+const memory = releaseMemory();
 const stage = $("#stage");
 let files = [],
   ticket = "",
@@ -130,6 +132,17 @@ function upload(target = "") {
  ${target ? "" : '<p class="fine" id="availability" role="status">Checking shared attempts…</p>'}</div>
  ${target ? restart : `<div class="links"><a class="jump" id="example" href="/demo">${icon("cell")}Judge demo</a><a class="jump" href="/releases">${icon("receipt")}Check a release</a></div>`}`,
   );
+  if (memory.size) {
+    const forget = document.createElement("button");
+    forget.type = "button";
+    forget.className = "jump";
+    forget.textContent = "Forget prior checks in this tab";
+    forget.onclick = () => {
+      memory.clear();
+      forget.remove();
+    };
+    stage.append(forget);
+  }
   const picker = $("#picker"),
     drop = $(".drop");
   $("#choose").onclick = () => picker.click();
@@ -209,9 +222,11 @@ async function review(selected, sample) {
   files = selected;
   const { summary, missing } = await send("review");
   if (missing) return upload(missing);
+  const prior = memory.review(summary);
   show(
     1,
     `<h1>Review ${sample ? "the sample" : "your files"}</h1>
+ ${prior ? `<p class="alert" id="prior">${esc(prior)}</p>` : ""}
  ${findings(summary)}
  ${list(summary)}
  <p>${summary.table ? "Two workers check the plain table before and after packaging. Data accuracy and formulas are outside this check." : "One Sprite opens the report without its source. A second Sprite opens the packaged files in LibreOffice Calc and refreshes the links."}</p>
@@ -249,21 +264,6 @@ function cells(summary, result) {
     final = result.bundle.full_update_calculate_all.cells;
   return `<div class="scroll"><table><thead><tr><th>Cell</th><th>Saved</th><th>On open</th><th>After refresh</th></tr></thead><tbody>${summary.checks.map((c, i) => `<tr><td>${esc(c.sheet)}!${esc(c.cell)}</td><td>${esc(c.saved)}</td><td>${esc(initial[i].display)}</td><td>${esc(final[i].display)}</td></tr>`).join("")}</tbody></table></div><p class="fine">${esc(result.engine)}. Results cover these uploaded versions only.</p>`;
 }
-function advice(s, r, refresh) {
-  if (s.table)
-    return "The original and packaged table matched. Check the meaning of the data separately before sharing.";
-  if (!refresh)
-    return "The linked values matched in Calc. Share the complete ZIP and keep both files together after extraction.";
-  const initial = r.bundle.initial.cells,
-    final = r.bundle.full_update_calculate_all.cells;
-  const i = initial.findIndex((cell, n) => cell.display !== final[n].display);
-  const reason =
-    i < 0
-      ? "The saved value or linked data differed during verification."
-      : `${esc(s.checks[i].sheet)}!${esc(s.checks[i].cell)} opened at ${esc(initial[i].display)} and showed ${esc(final[i].display)} after refresh.`;
-  return `${reason} The original report is unchanged. Ask recipients to extract both files together and refresh trusted links in Calc before using the figures.`;
-}
-
 function observations(s, r, checked) {
   const steps = s.table
     ? [
@@ -277,9 +277,9 @@ function observations(s, r, checked) {
         ],
       ]
     : workbookSteps(s, r);
-  return `<section class="activity" aria-labelledby="activity-title"><h2 id="activity-title">What Fornivo checked</h2>
+  return `<details class="activity"><summary>What Fornivo checked</summary>
     <p class="fine">Completed ${esc(new Date(checked).toUTCString())} · Uploaded snapshot only</p>
-    <ol>${steps.map(([title, text]) => `<li><strong>${title}</strong> ${text}</li>`).join("")}</ol></section>
+    <ol>${steps.map(([title, text]) => `<li><strong>${title}</strong> ${text}</li>`).join("")}</ol></details>
     ${s.table ? "" : linkedEvidence(s, r)}
     <details class="findings"><summary>File details and ZIP hash</summary>${list(s)}
     <p class="fine">ZIP SHA-256 ${esc(s.archive)}</p></details>`;
@@ -334,10 +334,13 @@ function save(blob, name) {
 function results(receipt, delivery, boxTicket) {
   const { selection: s, result: r } = receipt;
   const refresh = r.readiness === "REFRESH REQUIRED";
+  const assessment = assess(receipt);
+  memory.remember(s);
   show(
     2,
     `<h1>${refresh ? "Refresh required" : s.table ? "Table structure verified" : "Linked values match"}</h1>
- <p class="${refresh ? "alert" : "success"}">${advice(s, r, refresh)}</p>
+ <p class="${refresh ? "alert" : "success"}"><strong>${esc(assessment.action)}.</strong> ${esc(assessment.reason)}</p>
+ ${assessment.changes.length > 1 ? `<details class="trace"><summary>${assessment.changes.length} cells need review</summary><ul>${assessment.changes.map((c) => `<li>${esc(c.reason)}</li>`).join("")}</ul></details>` : ""}
  ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}${observations(s, r, receipt.checked)}
  ${consent("I approve export of the whole original files." + (refresh ? " I understand that recipients must refresh links." : ""))}
  <div class="actions">${button("download", "Download ZIP")}<button type="button" id="to-box" class="btn" disabled>Save to Box</button>${button("receipt", "Save receipt", "receipt", "btn")}${restart}</div>
