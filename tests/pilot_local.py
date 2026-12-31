@@ -1,5 +1,7 @@
 """Loopback browser fixture. Mock the Fly network, calculate generated inputs only."""
 
+import base64
+import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -11,11 +13,59 @@ from fornivo.box_cloud import App
 from fornivo.box_session import Controller
 from fornivo.calculate import run
 from fornivo.pilot import Pilot
-from fornivo.public import Web, application, pilot_tickets
+from fornivo.public import Web, application, pilot_tickets, sample_archives
 from fornivo.release import digest
 from fornivo.worker_api import Worker
 from gate0.engine import compile_bridge
 from gate0.fixture import REPORT, package
+
+
+def mock_selection(account, key):
+    if key == "2":
+        return {
+            "files": [
+                {
+                    "id": "10",
+                    "name": "Fornivo-refresh-required.zip",
+                    "size": 4200,
+                    "version": "21",
+                },
+                {"id": "11", "name": "Verification.json", "size": 421, "version": "22"},
+            ],
+            "approval": "open:mock",
+        }
+    return None
+
+
+def mock_reopen(account, folder, selection):
+    assert folder == "2" and selection == mock_selection(account, folder)
+    summary = Path("fornivo/web/demo.json").read_bytes()
+    demo = json.loads(summary)
+    r = demo["cases"]["rate4"]
+    doc = {
+        "engine": demo["engine"],
+        "checked": r["observed"],
+        "result": "REFRESH REQUIRED",
+        "missing_source": demo["cases"]["missing"]["status"],
+        "zip_sha256": r["zip"],
+        "report_sha256": r["files"]["Report.xlsx"],
+        "source_sha256": r["files"]["Inputs/Rates.xlsx"],
+        "cells": [
+            {
+                "sheet": "Sheet1",
+                "cell": "A1",
+                "saved": "20",
+                "on_open": "20",
+                "after_refresh": "40",
+            }
+        ],
+    }
+    return {
+        "archive": base64.b64encode(
+            sample_archives(summary)["/example.zip"][1]
+        ).decode(),
+        "receipt": base64.b64encode(json.dumps(doc).encode()).decode(),
+    }
 
 
 def main():
@@ -53,6 +103,8 @@ def main():
                 "files": {"zip": {}, "guide": {}, "receipt": {}},
             }
             patch("fornivo.box_session.Account", return_value=account).start()
+            patch("fornivo.box_session.selection", side_effect=mock_selection).start()
+            patch("fornivo.box_session.reopen", side_effect=mock_reopen).start()
             patch.object(App, "exchange_code", return_value="mock").start()
             patch.object(App, "revoke").start()
             web.controller = Controller(app)

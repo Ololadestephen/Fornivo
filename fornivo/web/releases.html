@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Check a release | Fornivo</title>
+    <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="stylesheet" href="/releases.css" />
+    <script type="module" src="/releases.js"></script>
+  </head>
+  <body>
+    <header class="shell top">
+      <a class="brand" href="/"
+        ><img src="/mark.svg" width="32" height="32" alt="" />Fornivo</a
+      ><a class="btn" href="/workspace">Open workspace</a>
+    </header>
+    <main class="shell">
+      <div class="heading">
+        <p class="label">Recipient check</p>
+        <h1>Does the ZIP match its receipt?</h1>
+        <p>
+          Check the ZIP and each file inside it. Add a second release to see
+          which files and recorded results changed.
+        </p>
+      </div>
+      <section id="picker" aria-labelledby="choose-title">
+        <div>
+          <h2 id="choose-title">Start with a release</h2>
+          <p>
+            Select the original ZIP and either Verification.json or
+            Fornivo-receipt.json. Local files stay in this tab.
+          </p>
+          <p id="pending" role="status"></p>
+        </div>
+        <div class="buttons">
+          <input id="pair" type="file" accept=".zip,.json" hidden multiple />
+          <button id="local" class="btn primary">Choose ZIP and receipt</button>
+          <button id="cloud" class="btn">Reopen from Box</button>
+        </div>
+      </section>
+      <div class="actions">
+        <a class="jump" id="sample" href="/releases?sample=1"
+          >Compare two sample releases</a
+        >
+        <button class="jump" id="swap" hidden>Swap A and B</button>
+        <button class="jump" id="clear" hidden>Start over</button>
+      </div>
+      <div id="practice" hidden>
+        <p>
+          <strong>Judge demo</strong> · These receipts are rebuilt from recorded
+          synthetic checks. Each unit represents $1,000.
+        </p>
+        <button id="mix" class="jump">Try the wrong receipt</button>
+      </div>
+      <p id="notice" role="status"></p>
+      <p id="problem" role="alert"></p>
+      <div id="results"></div>
+      <aside>
+        <h2>What a match means</h2>
+        <p>
+          The bytes agree with the supplied receipt. Use a receipt from a
+          trusted sender. This check cannot authenticate the sender, recalculate
+          formulas or tell you whether the source has changed since
+          verification.
+        </p>
+        <p>
+          Checking and comparing use no verification attempts. For a fresh
+          result, <a href="/workspace">verify the current files</a>.
+        </p>
+      </aside>
+    </main>
+    <dialog aria-labelledby="box-title">
+      <h2 id="box-title">Reopen from Box</h2>
+      <p>
+        Box asks for read access to your files. Fornivo lists private folders
+        you own. Only the ZIP and receipt you confirm travel through the
+        controller to this tab.
+      </p>
+      <div id="folders"></div>
+      <p role="status"></p>
+      <div class="actions">
+        <button id="connect" class="btn primary">Sign in to Box</button
+        ><button id="cancel" class="jump">Cancel</button>
+      </div>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,216 @@
+[hidden] {
+  display: none !important;
+}
+main.shell {
+  max-width: 64rem;
+  margin-block: var(--gap) var(--room);
+  overflow-wrap: anywhere;
+}
+.heading {
+  margin-bottom: var(--xl);
+}
+.label {
+  color: var(--deep);
+  font-size: var(--small);
+  font-weight: 600;
+}
+h1 {
+  margin-block: var(--sm);
+}
+h2 {
+  font: 600 var(--lead)/1.2 var(--body);
+  letter-spacing: normal;
+}
+p {
+  color: var(--muted);
+}
+h2 + p,
+p + p {
+  margin-top: var(--xs);
+}
+#picker,
+.release,
+.comparison,
+dialog {
+  border: 1px solid var(--rule);
+  border-radius: var(--panel);
+  background: white;
+  padding: clamp(var(--md), 3vw, var(--xl));
+}
+#picker,
+.actions,
+#practice,
+.file,
+.result-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md);
+}
+#picker {
+  gap: var(--xl);
+}
+#picker .buttons {
+  display: grid;
+  flex: none;
+  gap: var(--sm);
+}
+.actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-block: var(--xs);
+  font-size: var(--small);
+}
+#clear {
+  margin-left: auto;
+}
+.jump,
+aside a,
+summary {
+  color: var(--deep);
+}
+aside a {
+  text-decoration: underline;
+}
+#practice {
+  background: var(--tint);
+  padding: var(--sm) var(--lg);
+  border-radius: var(--radius);
+  margin-bottom: var(--md);
+}
+#practice button {
+  flex: none;
+}
+#problem:not(:empty),
+#notice:not(:empty) {
+  margin-block: var(--md);
+  font-weight: 600;
+}
+#problem {
+  color: var(--error);
+}
+#pending {
+  color: var(--deep);
+}
+#results {
+  display: grid;
+  gap: var(--md);
+}
+.comparison h2 {
+  font: 500 2rem/1.2 var(--display);
+}
+.file {
+  padding-block: var(--xs);
+  font-size: var(--small);
+  border-bottom: 1px solid var(--tint);
+}
+.file strong {
+  flex: none;
+}
+.file strong.changed {
+  color: var(--deep);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: var(--md);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--small);
+}
+th,
+td {
+  text-align: left;
+  padding: var(--sm);
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+  max-width: 17rem;
+}
+th {
+  font-weight: 600;
+  background: var(--tint);
+}
+td:last-child {
+  font-weight: 600;
+  color: var(--deep);
+}
+.scroll {
+  overflow: auto;
+}
+.match {
+  background: var(--safe-bg);
+  color: var(--safe);
+  font-weight: 600;
+  padding: var(--hair) var(--xs);
+  border-radius: var(--hair);
+  font-size: var(--small);
+}
+.warning {
+  color: #824300;
+}
+.release p,
+aside p,
+dialog p,
+#practice {
+  font-size: var(--small);
+}
+.release details {
+  margin-top: var(--sm);
+}
+code {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+aside {
+  margin-top: var(--xl);
+  padding-top: var(--lg);
+  border-top: 1px solid var(--rule);
+}
+aside p {
+  max-width: 78ch;
+}
+dialog {
+  color: var(--ink);
+  width: min(32rem, 94vw);
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: #18192d7a;
+}
+#folders {
+  margin-top: var(--md);
+}
+#folders .jump {
+  display: block;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#folders .btn {
+  margin-top: var(--md);
+}
+@media (max-width: 42rem) {
+  main.shell {
+    margin-top: var(--lg);
+  }
+  #picker,
+  #practice,
+  .result-title {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--sm);
+  }
+  .match {
+    align-self: flex-start;
+  }
+  th,
+  td {
+    padding: var(--xs) var(--hair);
+  }
+  table {
+    font-size: 0.9rem;
+  }
+  .file {
+    align-items: baseline;
+    gap: var(--xs);
+  }
+}

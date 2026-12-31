@@ -1,6 +1,6 @@
 import { authChannel } from "./box-callback.js";
 
-function client(ticket) {
+export function client(ticket) {
   return async (action, data, approval = "") => {
     const response = await fetch("/api/box/" + action, {
       method: "POST",
@@ -22,7 +22,7 @@ function client(ticket) {
   };
 }
 
-function authorize(popup, auth, signal) {
+export function authorize(popup, auth, signal) {
   const url = new URL(auth.url);
   if (
     url.origin !== "https://account.box.com" ||

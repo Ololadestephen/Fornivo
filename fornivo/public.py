@@ -25,6 +25,13 @@ VISITOR_ATTEMPTS = 25
 # The four launch checks are already in the persistent counter.
 DEPLOYMENT_CHECKS = 4
 ASSETS = {
+    "releases.html": "text/html; charset=utf-8",
+    "releases.css": "text/css",
+    "releases.js": "text/javascript; charset=utf-8",
+    "box-reopen.js": "text/javascript; charset=utf-8",
+    "release-view.js": "text/javascript; charset=utf-8",
+    "receipt.js": "text/javascript; charset=utf-8",
+    "comparison.js": "text/javascript; charset=utf-8",
     "demo.json": "application/json",
     "demo.html": "text/html; charset=utf-8",
     "demo.css": "text/css",
@@ -90,6 +97,7 @@ def assets(tickets: Tickets, origin: str) -> dict[str, tuple[str, bytes]]:
     static["/box/callback"] = static.pop("/box-callback.html")
     static["/workspace/"] = static["/workspace"]
     static["/demo"] = static["/demo/"] = static.pop("/demo.html")
+    static["/releases"] = static["/releases/"] = static.pop("/releases.html")
     static.update(sample_archives(static["/demo.json"][1]))
     return static
 

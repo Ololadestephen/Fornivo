@@ -156,6 +156,27 @@ test(
         createHash("sha256").update(archive).digest("hex"),
         receipt.selection.archive,
       );
+      const recipient = await browser.newPage();
+      await recipient.goto(origin + "/releases");
+      await recipient.setInputFiles("#pair", [
+        { name: "verified.zip", mimeType: "application/zip", buffer: archive },
+        {
+          name: "Fornivo-receipt.json",
+          mimeType: "application/json",
+          buffer: Buffer.from(JSON.stringify(receipt)),
+        },
+      ]);
+      await recipient.waitForFunction(
+        () =>
+          document.querySelector(".release") ||
+          document.querySelector("#problem").textContent,
+      );
+      assert.equal(await recipient.innerText("#problem"), "");
+      assert.match(
+        await recipient.innerText(".release"),
+        excel ? /REFRESH REQUIRED/ : /STRUCTURE VERIFIED/,
+      );
+      await recipient.close();
       await page.click("#restart");
     }
     assert.deepEqual(errors, []);
