@@ -89,6 +89,15 @@ test("A history-only goal can finish before a paid calculation", async () => {
     false,
   );
 });
+test("A matching container hash alone cannot establish an exact release", async () => {
+  const { sha256 } = require("./receipt.js");
+  const zip = new Blob(["invalid ZIP with matching digest"]);
+  const pin = { archive: await sha256(zip), files: example.selection.files };
+  await assert.rejects(
+    inspectSelection("current", example.selection, { kind: "reuse", pin }, zip),
+    /complete Fornivo ZIP/,
+  );
+});
 test("Drafting never bypasses delivery checks and AI suggestions cannot overrule a hold", () => {
   const receipt = structuredClone(example),
     { selection, result: r } = receipt;

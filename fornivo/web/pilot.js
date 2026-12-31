@@ -350,7 +350,8 @@ function cells(summary, result) {
 }
 function observations(s, r, checked, advice, assessment) {
   const history = {
-    repacked: "The files matched, but the supplied ZIP differed from the previous release.",
+    repacked:
+      "The files matched, but the supplied ZIP differed from the previous release.",
     reuse: "The packaged selection matched prior fingerprints.",
     recheck: "The report matched an earlier check, but its source changed.",
     review: advice.message
