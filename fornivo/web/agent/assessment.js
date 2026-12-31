@@ -81,6 +81,7 @@ export function assess({ selection, result }) {
       return [
         {
           name,
+          index: i,
           reason: `${name} opened at ${first.display} and showed ${last.display} after refresh. ${delta.startsWith("+") || delta.startsWith("-") ? "The displayed difference is " + delta + "." : ""}`,
         },
       ];
@@ -93,6 +94,7 @@ export function assess({ selection, result }) {
       return [
         {
           name,
+          index: i,
           reason: `${name} kept the same display, but its saved, calculated or linked values differed.`,
         },
       ];

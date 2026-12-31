@@ -31,6 +31,15 @@ test("Mocked NEAR sees only opt-in questions. Export stays locked through a fail
   await page.check("#approve");
   await page.click("#verify");
   await page.click("#ask summary");
+  await page.click("[data-topic=draft]");
+  assert.match(
+    await page.inputValue("#note-body"),
+    /CSV.*2 rows and 2 columns/,
+  );
+  await page.fill("#note-body", "Edited locally");
+  await page.click("[data-topic=next]");
+  await page.click("[data-topic=draft]");
+  assert.equal(await page.inputValue("#note-body"), "Edited locally");
   await page.click("[data-topic=recipient]");
   assert.match(await page.innerText("#reply"), /Local answer/);
   assert.deepEqual(questions, []);
@@ -52,4 +61,24 @@ test("Mocked NEAR sees only opt-in questions. Export stays locked through a fail
     await page.evaluate(() => document.documentElement.scrollWidth),
     360,
   );
+});
+test("An AI plan can select specific advice without inventing figures, sending or approving", () => {
+  const { assess } = require("./agent/assessment.js");
+  const { explanations } = require("./agent/ask.js");
+  const record = require("./budget.json");
+  const answers = explanations(record, assess(record), "");
+  assert.match(
+    explain(["next"], answers),
+    /Payroll!D8.*Staffing.xlsx.*82500.*Operations!C6/,
+  );
+  assert.match(
+    explain(["impact"], answers),
+    /85000.*92500.*7500.*wrong figure/,
+  );
+  assert.match(
+    explain(["draft"], answers),
+    /Department.xlsx.*Refresh trusted links.*Operations!C6.*92500/,
+  );
+  assert.equal(explain(["draft", "impact"], answers), "");
+  assert.equal(explain(["scope", "next"], answers), "");
 });

@@ -326,3 +326,20 @@ footer summary {
   text-decoration: underline;
   text-underline-offset: var(--hair);
 }
+#stage #draft label {
+  margin: var(--xs) 0;
+}
+#note-body {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  padding: var(--sm);
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+}
+#select-note {
+  color: var(--deep);
+}

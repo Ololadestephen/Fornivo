@@ -1,9 +1,94 @@
 // The model selects topics only. All values, advice and consent controls stay local.
-function explanations(receipt, assessment, prior) {
+function adviceForTable(table) {
+  const size = table.rows + " rows and " + table.columns + " columns";
+  return {
+    next:
+      "Compare " +
+      size +
+      " against the source export. Check dates, missing entries and totals separately.",
+    draft:
+      "Please check the ZIP against its receipt. The " +
+      table.format +
+      " file had " +
+      size +
+      ". The check covers structure and byte preservation. Please confirm the contents before use.",
+    impact:
+      "The packaged table matches the original. Incorrect values can still appear in a well-formed table.",
+  };
+}
+
+function adviceForWorkbook(receipt, assessment) {
+  const { selection: s, result: r } = receipt;
+  const i = assessment.changes[0]?.index ?? 0;
+  const check = s.checks[i];
+  const first = r.bundle.initial.cells[i],
+    last = r.bundle.full_update_calculate_all.cells[i];
+  const cell = check.sheet + "!" + check.cell,
+    source = check.source_sheet + "!" + check.source_cell;
+  const path = s.files[1].name;
+  const amount =
+    first.display === last.display
+      ? cell + " showed " + last.display + " on open and after refresh."
+      : cell +
+        " opened at " +
+        first.display +
+        " and refreshed to " +
+        last.display +
+        ".";
+  const hold = assessment.kind === "hold";
+  const hidden = hold && first.display === last.display;
+  const context = hidden
+    ? "Identical displays can hide a change in the stored or linked numbers. Review the underlying values."
+    : hold
+      ? "A recipient relying on the opening value could use the wrong figure."
+      : "These figures matched on the tested version of Calc. The source can still change later.";
+  const steps = hold
+    ? "Refresh trusted links in LibreOffice Calc before using these figures. If the values differ from the receipt, pause and contact me."
+    : "Compare the displayed values with the receipt. If the source changes, request a new check.";
+  const count = assessment.changes.length;
+  const scope =
+    count > 1
+      ? " Review all " + count + " affected cells listed in the receipt."
+      : "";
+  return {
+    next: hold
+      ? "Confirm " +
+        source +
+        " in " +
+        path +
+        " with its owner. Calc read " +
+        last.linked +
+        " there for " +
+        cell +
+        ". If the input is wrong, correct the source separately and verify the pair again." +
+        scope
+      : "Confirm " +
+        source +
+        " in " +
+        path +
+        " is still current. If it is, approve the complete ZIP and share its receipt.",
+    draft:
+      "Please extract the ZIP with its folders intact. Keep " +
+      path +
+      " with " +
+      s.files[0].name +
+      ". " +
+      steps +
+      " In my check, " +
+      amount +
+      scope,
+    impact: (assessment.changes[0]?.reason || amount) + " " + context + scope,
+  };
+}
+
+export function explanations(receipt, assessment, prior) {
   const { selection: s, result: r } = receipt;
   const refresh = r.readiness === "REFRESH REQUIRED";
   const answers = {
-    impact: assessment.reason,
+    ...(s.table
+      ? adviceForTable(s.table)
+      : adviceForWorkbook(receipt, assessment)),
+
     recipient: s.table
       ? "Send the ZIP with its receipt. Ask the recipient to check the table contents separately."
       : "Send the complete ZIP and its receipt. Extract both files together, preserving their folders." +
@@ -38,6 +123,9 @@ export function explain(topics, answers) {
     !Array.isArray(topics) ||
     topics.length < 1 ||
     topics.length > 3 ||
+    new Set(topics).size !== topics.length ||
+    (topics.length > 1 &&
+      (topics.includes("draft") || topics.includes("scope"))) ||
     !topics.every((t) => typeof t === "string" && Object.hasOwn(answers, t))
   )
     return "";
@@ -64,7 +152,7 @@ async function ask(ticket, query) {
 export function mountQuestions(panel, receipt, assessment, prior, ticket) {
   const answers = explanations(receipt, assessment, prior);
   panel.innerHTML = `<summary>Ask Fornivo</summary>
-    <div class="quick"><button data-topic="impact">What should I review?</button><button data-topic="recipient">How do I send it?</button><button data-topic="versions">What changed?</button></div>
+    <div class="quick"><button data-topic="impact">What should I review?</button><button data-topic="next">What should I check next?</button><button data-topic="draft">Draft recipient note</button><button data-topic="recipient">How do I send it?</button><button data-topic="versions">What changed?</button></div>
     ${
       ticket
         ? `<p class="fine" id="model-notice">Optional AI sends your question and result category to NEAR AI. Keep sensitive details out. The model selects relevant explanations. Your files and cell values stay out of the request.</p>
@@ -72,14 +160,37 @@ export function mountQuestions(panel, receipt, assessment, prior, ticket) {
     <p class="fine" id="questions-left">Up to two questions within 15 minutes. No verification attempt used.</p>`
         : ""
     }
-    <p role="status" id="reply"></p>`;
+    <p role="status" id="reply"></p><div id="draft" hidden><label for="note-body">Recipient draft · Review before sharing</label><textarea id="note-body" rows="6"></textarea><button class="jump" id="select-note">Select note</button></div>`;
   const reply = panel.querySelector("#reply");
+  const draft = panel.querySelector("#draft"),
+    note = panel.querySelector("#note-body");
+  panel.querySelector("#select-note").onclick = () => {
+    note.focus();
+    note.select();
+  };
+  let drafted = false;
+  function present(topics, answer, label) {
+    const writing = topics?.length === 1 && topics[0] === "draft";
+    draft.hidden = !writing;
+    if (writing && !drafted) {
+      note.value = answer;
+      drafted = true;
+    }
+    reply.textContent =
+      label +
+      " · " +
+      (writing ? "Draft prepared in this tab. Nothing sent." : answer);
+  }
   let turn = 0;
   panel.querySelectorAll("[data-topic]").forEach(
     (button) =>
       (button.onclick = () => {
         turn++;
-        reply.textContent = "Local answer · " + answers[button.dataset.topic];
+        present(
+          [button.dataset.topic],
+          answers[button.dataset.topic],
+          "Local answer",
+        );
       }),
   );
   if (!ticket) return;
@@ -95,10 +206,12 @@ export function mountQuestions(panel, receipt, assessment, prior, ticket) {
     const current = ++turn;
     send.disabled = true;
     reply.textContent = "Finding the relevant checks…";
-    let answer = "";
+    let answer = "",
+      topics = [];
     try {
       const result = await ask(ticket, query);
-      answer = explain(result.topics, answers);
+      topics = result.topics;
+      answer = explain(topics, answers);
       send.disabled = result.remaining !== 1;
     } catch {
       send.disabled = true;
@@ -106,9 +219,8 @@ export function mountQuestions(panel, receipt, assessment, prior, ticket) {
     left.textContent = send.disabled
       ? "Use the local questions above for more detail."
       : "One AI question left for this check.";
-    if (current === turn)
-      reply.textContent = answer
-        ? "AI-selected explanation · " + answer
-        : "AI unavailable. Local answer · " + answers.impact;
+    if (current !== turn) return;
+    if (answer) present(topics, answer, "AI-selected explanation");
+    else present(["impact"], answers.impact, "AI unavailable. Local answer");
   };
 }

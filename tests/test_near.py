@@ -24,6 +24,7 @@ class Planning(unittest.TestCase):
     def test_untrusted_output_never_becomes_prose_or_approval(self):
         for value in (
             {"topics": ["PASS"]},
+            {"topics": ["draft", "impact"]},
             {"topics": ["recipient"], "approval": True},
             {"topics": ["scope", "impact"]},
             {"topics": []},
@@ -111,6 +112,14 @@ class Planning(unittest.TestCase):
         self.meter.initialize()
         with self.assertRaises(Blocked):
             self.meter.reserve()
+
+    def test_model_can_request_a_local_note_or_investigation_but_never_write_one(self):
+        for state in ("table", "refresh", "matched"):
+            for topics in (["draft"], ["impact", "next"]):
+                self.assertEqual(validate_plan({"topics": topics}, state), topics)
+            with self.assertRaises(Blocked):
+                validate_plan({"topics": ["draft"], "body": "Send immediately."}, state)
+            request_body(state, "What should I do next?")
 
     def test_missing_meter_fails_closed(self):
         with self.assertRaises(sqlite3.OperationalError):
