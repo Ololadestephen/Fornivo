@@ -12,8 +12,8 @@ test("Recipient demo uses two real archives, flags a switched receipt and recove
     if (req.method() !== "GET" || req.url().includes("/api/"))
       errors.push(req.url());
   });
-  await page.goto(origin + "/releases");
-  await page.click("#sample");
+  await page.goto(origin + "/demo#recipient");
+  await page.getByText("Try the recipient check").click();
   await page.waitForSelector(".comparison");
   assert.match(await page.innerText(".comparison"), /\+10 \(\+33.33%\)/);
   assert.equal(await page.locator(".release").count(), 2);

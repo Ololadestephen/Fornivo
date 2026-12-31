@@ -339,6 +339,19 @@ h2 {
 .live p {
   max-width: 54ch;
 }
+#recipient {
+  margin-bottom: var(--xl);
+  padding-bottom: var(--xl);
+  border-bottom: 1px solid var(--rule);
+}
+#recipient .caption {
+  color: var(--deep);
+  margin: 0 0 var(--sm);
+}
+#recipient .jump {
+  color: var(--deep);
+  margin-top: var(--xs);
+}
 .live h2 {
   font-size: var(--sub);
 }

@@ -102,7 +102,7 @@ function showHistory(after) {
   byId("source-at-check").textContent =
     `Rates.xlsx in Box · Rate ${selected.source} at check time`;
   byId("change-note").textContent = after
-    ? `The earlier ZIP is outdated for rate ${rate4.source}. It still reproduced ${replay.refreshed} offline because it kept rate ${replay.source}. Its receipt covers that version only.`
+    ? `The same report now refreshes to $${rate4.refreshed},000 instead of $${rate3.refreshed},000. The earlier ZIP is outdated for rate ${rate4.source}. It still reproduced ${replay.refreshed} offline because it kept rate ${replay.source}. Its receipt covers that version only.`
     : `The first ZIP contains the rate ${rate3.source} source. It was current then, but recipients still had to refresh to see ${rate3.refreshed}.`;
   byId("inspect-replay").hidden = !after;
 
