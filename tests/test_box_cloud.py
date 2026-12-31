@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-from fornivo.box_cloud import API, UPLOAD, Account, App, exchange
+from fornivo.box_cloud import API, UPLOAD, Account, App, Reader, exchange
 from fornivo.scope import Blocked
 
 
@@ -90,6 +90,14 @@ class CloudTests(unittest.TestCase):
         )
         self.assertTrue(all(f["version"] == "34" for f in result["files"].values()))
 
+    def test_download_reader_has_no_box_write_methods(self):
+        reader = Reader("fake")
+        self.assertFalse(hasattr(reader, "create_file"))
+        self.assertFalse(hasattr(reader, "save"))
+        with self.assertRaises(TypeError):
+            reader.api("folders", b"{}")
+        self.assertTrue(all(call.args[3] is None for call in self.box.call_args_list))
+
     def test_bad_hash_stops_after_one_file(self):
         self.bad_hash = True
         with self.assertRaisesRegex(Blocked, "partial folder"):
@@ -107,6 +115,7 @@ class CloudTests(unittest.TestCase):
         app = App("public", "private", "https://example.org/box/callback")
         url = urlsplit(app.authorize("nonce"))
         self.assertEqual(url.hostname, "account.box.com")
+        self.assertEqual(parse_qs(url.query)["scope"], ["root_readwrite"])
         self.assertEqual(parse_qs(url.query)["state"], ["nonce"])
         self.assertNotIn("private", repr(app) + url.query)
         for host, path in (

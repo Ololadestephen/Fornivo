@@ -1,4 +1,4 @@
-"""A single user's direct Box export. Only create new objects and verify metadata."""
+"""Box downloads and exports use separate clients with the same OAuth scope."""
 
 import hashlib
 import http.client
@@ -25,14 +25,15 @@ class App:
     secret: str = field(repr=False)
     callback: str
 
-    def authorize(self, state: str, *, read_only: bool = False) -> str:
+    def authorize(self, state: str) -> str:
         query = urlencode(
             {
                 "client_id": self.client,
                 "redirect_uri": self.callback,
                 "response_type": "code",
                 "state": state,
-                "scope": "root_readonly" if read_only else "root_readwrite",
+                # Box requires this scope even when downloading an existing version.
+                "scope": "root_readwrite",
             }
         )
         return AUTH + "?" + query
@@ -96,23 +97,28 @@ def private(item: dict[str, object], owner: str) -> bool:
     )
 
 
-class Account:
+class Reader:
+    """Folder metadata only. A reopen never gets the export client."""
+
     def __init__(self, token: str):
         self.token = token
         user = self.api("users/me?fields=id,name")
         self.owner = box_id(user["id"])
         self.name = user["name"]
 
-    def api(self, route: str, body: bytes | None = None) -> dict[str, object]:
+    def headers(self) -> dict[str, str]:
+        return {
+            "Authorization": "Bearer " + self.token,
+            "Content-Type": "application/json",
+        }
+
+    def api(self, route: str) -> dict[str, object]:
         return exchange(
             API,
             "/2.0/" + route,
-            {
-                "Authorization": "Bearer " + self.token,
-                "Content-Type": "application/json",
-            },
-            body,
-            201 if body else 200,
+            self.headers(),
+            None,
+            200,
         )
 
     def folder(self, key: str) -> str:
@@ -141,6 +147,10 @@ class Account:
                 if row["type"] == "folder" and private(row, self.owner)
             ],
         }
+
+
+class Account(Reader):
+    """Only the separate, approved export flow can create new objects."""
 
     def create_file(self, parent: str, filename: str, data: bytes) -> dict[str, str]:
         boundary = secrets.token_hex(24)
@@ -184,7 +194,9 @@ class Account:
         self.folder(parent)
         body = canonical({"name": folder_name, "parent": {"id": parent}})
         try:
-            folder = box_id(self.api("folders", body)["id"])
+            folder = box_id(
+                exchange(API, "/2.0/folders", self.headers(), body, 201)["id"]
+            )
             require(folder not in (parent, "0"), UNAVAILABLE)
             saved = {}
             for filename, data in files.items():

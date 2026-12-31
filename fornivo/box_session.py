@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from time import monotonic
 
 from fornivo.box import box_id
-from fornivo.box_cloud import Account, App
+from fornivo.box_cloud import Account, App, Reader
 from fornivo.box_reopen import Selection, reopen, selection
 from fornivo.delivery import Delivery
 from fornivo.release import Readiness
@@ -26,7 +26,7 @@ class Session:
     folder: str = field(
         default_factory=lambda: "Fornivo release " + secrets.token_hex(6)
     )
-    account: Account | None = None
+    account: Reader | None = None
     destination: str | None = None
     available: set[str] = field(default_factory=lambda: {"0"})
     pages: int = 0
@@ -90,7 +90,9 @@ class Controller:
         session.state = ""
         token = self.app.exchange_code(code)
         try:
-            session.account = Account(token)
+            session.account = (
+                Reader(token) if session.delivery is None else Account(token)
+            )
         finally:
             if session.account is None:
                 self.revoke(token)
@@ -101,7 +103,10 @@ class Controller:
     ) -> dict[str, str]:
         delivery = None
         if reading:
-            require(approval == "browse", "Approve browsing Box first.")
+            require(
+                approval == "browse-download",
+                "Reload and review the Box download permission.",
+            )
             require(
                 sum(s.delivery is None for s in self.sessions.values()) < 4,
                 "Box is busy. Try again shortly.",
@@ -120,7 +125,7 @@ class Controller:
         session = Session(delivery)
         self.sessions[key] = session
         return {
-            "url": self.app.authorize(session.state, read_only=reading),
+            "url": self.app.authorize(session.state),
             "state": session.state,
         }
 
@@ -152,7 +157,12 @@ class Controller:
         session = self.sessions.get(key)
         require(session is not None and reading == (session.delivery is None), EXPIRED)
         if action == "connect":
-            return self.finish_sign_in(session, body)
+            try:
+                return self.finish_sign_in(session, body)
+            except Exception:
+                if reading:
+                    self.close(key)
+                raise
         if action == "folders":
             choice = json.loads(body)
             return session.browse(box_id(choice["id"]), choice["more"] is True)

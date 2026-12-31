@@ -35,7 +35,10 @@ class SessionTests(unittest.TestCase):
         }
         self.remote.save.return_value = {"folder": "7"}
         mock = patch("fornivo.box_session.Account", return_value=self.remote)
-        mock.start()
+        reader = patch("fornivo.box_session.Reader", return_value=self.remote)
+        self.reader = reader.start()
+        self.addCleanup(reader.stop)
+        self.writer = mock.start()
         self.addCleanup(mock.stop)
         parent, child = socket.socketpair()
         thread = threading.Thread(
@@ -89,8 +92,8 @@ class SessionTests(unittest.TestCase):
         return "save:0:" + page["release"]
 
     def read_folder(self):
-        auth = self.box_request("read-begin", {}, "browse")
-        self.app.authorize.assert_called_with(auth["state"], read_only=True)
+        auth = self.box_request("read-begin", {}, "browse-download")
+        self.app.authorize.assert_called_with(auth["state"])
         self.env["HTTP_X_TICKET"] = auth["ticket"]
         self.box_request("read-connect", {"code": "mock", "state": auth["state"]})
         self.remote.owner = "6"
@@ -126,8 +129,13 @@ class SessionTests(unittest.TestCase):
 
     @patch("fornivo.box_reopen.box_request")
     def test_read_two_versions_without_claiming_an_attempt(self, download):
+        with self.assertRaisesRegex(Blocked, "Reload"):
+            self.box_request("read-begin", {}, "browse")
+        self.app.authorize.assert_not_called()
         before = self.tickets.remaining()
         selected = self.read_folder()
+        self.reader.assert_called_once()
+        self.writer.assert_not_called()
         download.side_effect = self.pair
         with self.assertRaises(Blocked):
             self.box_request("save", self.archive, "export")
@@ -181,6 +189,16 @@ class SessionTests(unittest.TestCase):
         with self.assertRaises(Blocked):
             self.box_request("read-open", {}, selected["approval"])
         self.assertFalse(self.controller.sessions)
+
+    def test_revoke_download_token_if_folder_list_fails(self):
+        auth = self.box_request("read-begin", {}, "browse-download")
+        self.env["HTTP_X_TICKET"] = auth["ticket"]
+        self.remote.folders.side_effect = OSError("unavailable")
+        with self.assertRaises(Blocked):
+            self.box_request("read-connect", {"state": auth["state"], "code": "mock"})
+        self.app.revoke.assert_called_once_with("private-token")
+        self.assertFalse(self.controller.sessions)
+        self.writer.assert_not_called()
 
     def test_no_pair_in_root_or_partial_or_ambiguous_folder(self):
         self.assertIsNone(selection(self.remote, "0"))

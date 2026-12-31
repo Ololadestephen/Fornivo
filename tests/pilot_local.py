@@ -102,6 +102,7 @@ def main():
                 "folder": "77",
                 "files": {"zip": {}, "guide": {}, "receipt": {}},
             }
+            patch("fornivo.box_session.Reader", return_value=account).start()
             patch("fornivo.box_session.Account", return_value=account).start()
             patch("fornivo.box_session.selection", side_effect=mock_selection).start()
             patch("fornivo.box_session.reopen", side_effect=mock_reopen).start()

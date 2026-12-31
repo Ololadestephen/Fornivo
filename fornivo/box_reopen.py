@@ -6,7 +6,7 @@ import json
 from typing import TypedDict
 
 from fornivo.box import box_id
-from fornivo.box_cloud import FIELDS, Account, private
+from fornivo.box_cloud import FIELDS, Reader, private
 from fornivo.box_endpoints import API
 from fornivo.box_transfer import box_request
 from fornivo.delivery import GUIDE, RECEIPT
@@ -34,7 +34,7 @@ class Selection(TypedDict):
     approval: str
 
 
-def selection(account: Account, folder: str) -> Selection | None:
+def selection(account: Reader, folder: str) -> Selection | None:
     if folder == "0":
         return None
     listing = account.api(
@@ -72,7 +72,7 @@ def selection(account: Account, folder: str) -> Selection | None:
     return {"files": pins, "approval": "open:" + digest(canonical([folder, pins]))}
 
 
-def download(account: Account, pin: FilePin) -> bytes:
+def download(account: Reader, pin: FilePin) -> bytes:
     data = box_request(
         API,
         f"/2.0/files/{pin['id']}/content?version={pin['version']}",
@@ -87,7 +87,7 @@ def download(account: Account, pin: FilePin) -> bytes:
     return data
 
 
-def reopen(account: Account, folder: str, expected: Selection) -> dict[str, str]:
+def reopen(account: Reader, folder: str, expected: Selection) -> dict[str, str]:
     account.folder(folder)
     require(selection(account, folder) == expected, CHANGED)
     archive, receipt = [download(account, p) for p in expected["files"]]
