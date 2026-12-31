@@ -70,6 +70,26 @@ export function releaseAction(readiness, changes, subject = "release") {
   throw new Error("No confirmed workbook result.");
 }
 
+// Rank by evidence of linked input drift, then by the number of affected
+// report cells. Never compare dollar amounts across unknown units.
+function prioritize(changes, checks, before, after) {
+  const groups = new Map();
+  for (const change of changes) {
+    const { index } = change;
+    const check = checks[index];
+    const key = JSON.stringify([check.source_sheet, check.source_cell]);
+    if (!groups.has(key)) groups.set(key, { linkedChange: false, cells: [] });
+    const group = groups.get(key);
+    group.linkedChange ||= before[index].linked !== after[index].linked;
+    group.cells.push(change);
+  }
+  return [...groups.values()].sort(
+    (a, b) =>
+      Number(b.linkedChange) - Number(a.linkedChange) ||
+      b.cells.length - a.cells.length,
+  );
+}
+
 // Assess already verified observations. The server alone decides export eligibility.
 export function assess({ selection, result }) {
   if (selection.table)
@@ -112,12 +132,15 @@ export function assess({ selection, result }) {
   });
   const advice = releaseAction(result.readiness, changes);
   if (advice.kind === "hold") {
+    const groups = prioritize(changes, selection.checks, before, after);
+    const ranked = groups.flatMap((group) => group.cells);
     const first =
-      changes[0]?.reason ??
+      ranked[0]?.reason ??
       "Calc detected a change in the saved or linked data.";
     return {
       ...advice,
-      changes,
+      changes: ranked,
+      groups,
       reason: `${first} Confirm the source, then ask recipients to extract both files together and refresh trusted links in Calc.`,
     };
   }

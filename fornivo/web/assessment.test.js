@@ -57,6 +57,32 @@ test("Assessment distinguishes displayed changes from hidden link drift and tabl
   assert.match(assess({ selection: { table: true } }).reason, /table matches/);
 });
 
+test("Source priority uses changed links and affected cell counts, without comparing units", () => {
+  const record = structuredClone(require("./budget.json"));
+  const { checks } = record.selection;
+  const { initial, full_update_calculate_all: final } = record.result.bundle;
+  const add = (cell, source_cell, linked) => {
+    checks.push({ ...checks[0], cell, source_cell });
+    initial.cells.push({ ...initial.cells[0], linked });
+    final.cells.push({ ...final.cells[0] });
+  };
+  add("C7", "D9", 75000);
+  add("C8", "D9", 75000);
+  add("C9", "D10", 82500);
+  add("C10", "D10", 82500);
+  add("C11", "D10", 82500);
+  const result = assess(record);
+  assert.deepEqual(
+    result.changes.map((c) => c.index),
+    [1, 2, 0, 3, 4, 5],
+  );
+  assert.deepEqual(
+    result.groups.map((g) => g.linkedChange),
+    [true, true, false],
+  );
+  assert.match(result.reason, /Operations!C7/);
+  assert.equal(result.kind, "hold");
+});
 test("Selection and observed readiness choose different actions without granting export", () => {
   const { reviewAction, releaseAction } = require("./agent/assessment.js");
   const current = sample(4);
