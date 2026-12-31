@@ -65,7 +65,8 @@ async function sample(path) {
 
 export async function loadBudget() {
   const picker = byId("budget-choice");
-  if (!picker.disabled) return;
+  if (!picker.disabled || picker.hasAttribute("aria-busy")) return;
+  picker.setAttribute("aria-busy", "true");
   const message = byId("budget-status");
   try {
     const data = await (await sample("/budget.json")).json();
@@ -103,5 +104,7 @@ export async function loadBudget() {
   } catch {
     message.textContent =
       "Couldn’t confirm the budget evidence. Reload the page to try again.";
+  } finally {
+    picker.removeAttribute("aria-busy");
   }
 }

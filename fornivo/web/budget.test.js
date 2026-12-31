@@ -29,8 +29,9 @@ test("The recorded budget loads on demand and refuses a substituted ZIP without 
     }
     return route.continue();
   });
-  await page.goto(origin + "/demo");
-  await page.click('nav a[href="#budget"]');
+  await page.goto(origin);
+  await page.locator("details:has(a[href='/demo#budget']) summary").click();
+  await page.click('a[href="/demo#budget"]');
   await page.waitForSelector("#budget-action");
   assert.match(await page.innerText("#budget-action"), /Add the linked source/);
   assert.equal(await page.innerText("#budget-after"), "Blocked");
