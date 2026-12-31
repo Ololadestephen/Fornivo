@@ -66,10 +66,17 @@ function showHistory(data, after, showFields) {
   showFields(byId("version-hashes"), hashes);
 }
 
-export function setupHistory(data, select, showFields) {
+export function checkHistory(data) {
   const { rate3, rate4, replay } = data.cases;
   const source = "Inputs/Rates.xlsx";
   if (
+    rate3.source !== 3 ||
+    rate4.source !== 4 ||
+    rate3.refreshed !== "30" ||
+    rate4.refreshed !== "40" ||
+    rate4.status !== "REFRESH_REQUIRED" ||
+    rate3.files["Report.xlsx"] !== rate4.files["Report.xlsx"] ||
+    rate3.zip !== replay.zip ||
     !rate3.files[source] ||
     !rate4.files[source] ||
     rate3.files[source] === rate4.files[source] ||
@@ -84,6 +91,10 @@ export function setupHistory(data, select, showFields) {
     rate3.status !== "REFRESH_REQUIRED"
   )
     throw new Error();
+}
+
+export function setupHistory(data, select, showFields) {
+  checkHistory(data);
   byId("before").onclick = () => showHistory(data, false, showFields);
   byId("after").onclick = () => showHistory(data, true, showFields);
   byId("inspect-replay").onclick = () => select("replay", false);
