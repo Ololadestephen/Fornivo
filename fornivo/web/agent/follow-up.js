@@ -1,5 +1,5 @@
 import { esc } from "../shared.js";
-import { workbookFacts, constraint, inquire } from "./probes.js";
+import { workbookFacts, constraint, inquire, recoverySteps } from "./probes.js";
 
 async function choose(ticket, frame) {
   const response = await fetch("/api/investigate", {
@@ -39,7 +39,7 @@ export function mountInquiry(
    ticket
      ? `<label for="objective">What should I investigate?</label>
  <input id="objective" type="text" maxlength="160" autocomplete="off" placeholder="Did the supplier change the rate?">
- <p class="fine" id="scope-note">Optional. Send your goal, result category, available checks and findings such as “input changed” to NEAR AI. Keep private details out of the goal. Files, cell names and amounts stay local. Uses up to three AI calls instead of the two AI questions. No extra verification attempt.</p>
+ <p class="fine" id="scope-note">Optional. Send your goal, result category, available checks and findings such as “input changed” to NEAR AI. Keep private details out of the goal. The app omits files, cell names and amounts from AI requests. Uses up to three AI calls instead of the two AI questions. No extra verification attempt.</p>
  <button class="btn" id="investigate-ai" aria-describedby="scope-note" disabled>Investigate with NEAR AI</button>`
      : ""
  }
@@ -120,6 +120,13 @@ export function mountInquiry(
       );
       status.textContent = result.title;
       const note = $("#recovery-note");
+      const list = document.createElement("ol");
+      for (const item of recoverySteps(focus, maximum, result.action)) {
+        const row = document.createElement("li");
+        row.textContent = item;
+        list.append(row);
+      }
+      note.before(list);
       if (result.action === "stop") {
         note.textContent = result.note;
         return;
@@ -130,6 +137,7 @@ export function mountInquiry(
     } catch {
       status.textContent =
         "AI investigation stopped. Use the verified results and local questions. No automatic retry.";
+      $("#probe-log").replaceChildren();
       select.disabled = limit.disabled = false;
     }
   };

@@ -59,3 +59,35 @@ test(
     assert.ok(!(await page.isChecked("#approve")));
   },
 );
+
+test(
+  "Invalid recovery stops once and preserves the local warning and export consent",
+  { skip: process.env.FORNIVO_CALC_TEST !== "1", timeout: 65000 },
+  async (t) => {
+    const { browser, origin } = await launchPilot(t, false, true);
+    const page = await browser.newPage();
+    const model = ["missing", "impact", "export"];
+    let dispatches = 0;
+    await page.route("**/api/investigate", (route) =>
+      route.fulfill({ json: { action: model[dispatches++] } }),
+    );
+    await page.goto(origin + "/workspace");
+    await page.click("#sample");
+    await page.check("#approve");
+    await page.click("#verify");
+    await page.click("#inquiry summary");
+    await page.fill("#ceiling", "30");
+    await page.fill("#objective", "What if my recipient cannot refresh?");
+    await page.click("#investigate-ai");
+    await page.getByText(/AI investigation stopped/).waitFor();
+    assert.equal(dispatches, 3);
+    assert.match(await page.innerText("#constraint"), /Hold/);
+    assert.equal(await page.locator("#recovery-text").count(), 0);
+    assert.ok(await page.isDisabled("#investigate-ai"));
+    assert.ok(await page.isDisabled("#download"));
+    assert.ok(await page.isEnabled("#ceiling"));
+    await page.click("#ask summary");
+    await page.click('[data-topic="recipient"]');
+    assert.match(await page.innerText("#reply"), /Local answer/);
+  },
+);
