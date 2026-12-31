@@ -1,9 +1,9 @@
-import { mountQuestions } from "./ask.js";
+import { mountQuestions } from "./agent/ask.js";
 import { directBox } from "./box-direct.js";
 import { boxSave, sha256 } from "./box-save.js";
 import { $, esc, icon, main } from "./shared.js";
 
-import { assess, releaseMemory } from "./assessment.js";
+import { assess, releaseMemory } from "./agent/assessment.js";
 const memory = releaseMemory();
 const stage = $("#stage");
 let files = [],

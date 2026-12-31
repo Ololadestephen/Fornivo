@@ -1,4 +1,4 @@
-import { difference } from "./comparison.js";
+import { difference } from "../comparison.js";
 
 // Assess already verified observations. The server alone decides export eligibility.
 export function assess({ selection, result }) {

@@ -1,4 +1,4 @@
-const { assess, releaseMemory } = require("./assessment.js");
+const { assess, releaseMemory } = require("./agent/assessment.js");
 const test = require("node:test"),
   assert = require("node:assert/strict");
 const sample = (value) => ({

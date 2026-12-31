@@ -1,5 +1,5 @@
 const { launchPilot } = require("./tests/pilot-browser.js");
-const { explain } = require("./ask.js");
+const { explain } = require("./agent/ask.js");
 const test = require("node:test"),
   assert = require("node:assert/strict");
 test("Only known topics produce local text", () => {
