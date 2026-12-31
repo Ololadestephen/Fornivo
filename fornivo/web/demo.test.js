@@ -61,11 +61,25 @@ test(
     assert.match(await page.innerText("#reason"), /\$20,000.*\$40,000/);
     assert.ok(await page.isVisible("#planner-replay"));
     assert.match(
-      await page.innerText("#planner-replay"),
-      /Recorded plan.*Compare versions.*goal and result category/s,
+      await page.innerText("#adaptive-steps"),
+      /earlier source.*Inputs\/Rates.xlsx/s,
     );
+    assert.match(await page.innerText("#verdict .direction"), /10,000.*30,000/);
+    await page.click("#next-move");
+    assert.match(await page.innerText("#prepared-message"), /3,000.*4,000/);
+    assert.ok(await page.isVisible("#concern"));
+    await page.selectOption("#concern", { index: 1 });
+    assert.ok(await page.isHidden("#prepared-message"));
+    assert.match(await page.innerText("#adaptive-steps"), /blocked.*output/s);
+    await page.click("#next-move");
+    assert.match(await page.innerText("#prepared-message"), /Extract both/);
+    await page.click("#standard-mode");
+    assert.ok(await page.isHidden("#planner-replay"));
+    assert.ok(await page.isVisible("#standard-trace"));
     assert.match(await page.innerText("#dependency"), /Inputs\/Rates.xlsx/);
     assert.match(await page.innerText("#prior-version"), /\$10,000/);
+    await page.click("#near-mode");
+    assert.ok(await page.isVisible("#planner-replay"));
     await page.click("#ask-recording summary");
     assert.equal(
       await page.innerText("#question-text"),

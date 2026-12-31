@@ -1,3 +1,4 @@
+import { mountComparison } from "./agent/compare-plans.js";
 import { loadBudget } from "./agent/budget.js";
 import { setupInvestigation, loadMatch } from "./agent/investigation.js";
 import { mountLost } from "./agent/cases.js";
@@ -403,7 +404,7 @@ async function start() {
   showBoxRelease();
   showRecap();
   const resetHistory = setupHistory(data, select, showFields);
-  setupInvestigation(data, resetHistory);
+  setupInvestigation(data, resetHistory, await mountComparison(data));
   mountLost(data);
   for (const key of keys) {
     if (!data.cases[key]) throw new Error();

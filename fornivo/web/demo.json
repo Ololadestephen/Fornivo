@@ -3,6 +3,47 @@
   "engine": "LibreOffice 26.2.7.3 620(Build:3)",
   "cell": "Sheet1!A1",
   "formula": "='Inputs/Rates.xlsx'#$Sheet1.A1*10",
+  "investigations": {
+    "previous": "86d0d4cca06419cec38b790f0865fc5c8060e572fdb7075de955dc7f92233fb1",
+    "current": "5ec99f1bb8ff0d0c40ecdbcd172e2d028e9e73792414820d81d15abcf4cafe67",
+    "ceiling": "30000",
+    "cases": [
+      {
+        "goal": "The client set a ceiling. Did our supplier raise the rate since the earlier quote? Help me ask the supplier to confirm the change.",
+        "turns": [
+          {
+            "action": "versions",
+            "seen": []
+          },
+          {
+            "action": "source",
+            "seen": ["versions:up"]
+          },
+          {
+            "action": "supplier",
+            "seen": ["versions:up", "source:changed"]
+          }
+        ]
+      },
+      {
+        "goal": "Can a recipient rely on the opening figure without the linked file? How widespread is the problem and what should they do?",
+        "turns": [
+          {
+            "action": "missing",
+            "seen": []
+          },
+          {
+            "action": "impact",
+            "seen": ["missing:stale"]
+          },
+          {
+            "action": "recipient",
+            "seen": ["missing:stale", "impact:single"]
+          }
+        ]
+      }
+    ]
+  },
   "recorded_plan": {
     "goal": "safe",
     "category": "refresh",

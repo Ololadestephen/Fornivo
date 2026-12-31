@@ -55,12 +55,12 @@
         >
           <div class="brief" id="brief">
             <div>
-              <p class="caption">Client approval pending</p>
+              <p class="caption">Client limit · $30,000</p>
               <h2>The supplier just changed the rate.</h2>
               <p>
-                Your client is about to approve ten days of work. The quote
-                still opens at the old price. What will they see if they refresh
-                it?
+                Your client approved up to $30,000 for ten days of work. The
+                quote still opens at the old price. What happens when they
+                refresh it?
               </p>
               <div class="actions">
                 <button class="btn primary" id="investigate">
@@ -104,9 +104,13 @@
               <h2 tabindex="-1" id="verdict-title"></h2>
               <p id="reason"></p>
               <p class="direction">
-                <strong>Refresh required.</strong> Confirm the new rate with the
-                supplier before sharing the revised ZIP.
+                <strong>Refresh required.</strong> The refreshed quote is
+                $10,000 above the client’s $30,000 limit. Confirm the rate and
+                get revised approval before sharing.
               </p>
+              <button class="jump" id="jump-to-plans">
+                Compare with and without AI
+              </button>
               <details class="sample-note">
                 <summary>Review the draft for the client</summary>
                 <p id="quote-note"></p>
@@ -133,33 +137,66 @@
               </div>
             </div>
             <div class="trace-card">
-              <h3>Why the investigation changed</h3>
+              <h3 id="comparison-title" tabindex="-1">
+                Compare the investigations
+              </h3>
+              <div
+                id="compare-mode"
+                role="group"
+                aria-label="Investigation mode"
+              >
+                <button id="standard-mode" aria-pressed="false">
+                  Without AI
+                </button>
+                <button id="near-mode" aria-pressed="true">With NEAR AI</button>
+              </div>
+              <p id="comparison-status" class="provenance" role="status"></p>
               <div id="planner-replay" hidden>
-                <strong>NEAR AI · Recorded plan</strong>
-                <p>Compare versions, check delivery and draft a note.</p>
+                <label for="concern">Change the goal</label>
+                <select id="concern">
+                  <option>Question the supplier’s rate</option>
+                  <option>Protect the recipient</option>
+                </select>
+                <p id="goal-text"></p>
+                <div aria-live="polite">
+                  <ol id="adaptive-steps"></ol>
+                  <details class="sample-note">
+                    <summary id="next-move"></summary>
+                    <p id="prepared-message"></p>
+                    <p class="provenance">Drafted locally. Nothing sent.</p>
+                  </details>
+                </div>
                 <p class="provenance">
-                  Only the goal and result category went to the model.
+                  NEAR chose each next step from the goal and categorical
+                  findings. Fornivo checks the amounts and writes the draft.
+                  This replay makes no AI calls.
                 </p>
               </div>
-              <ol>
-                <li>
-                  <strong>Compared both versions</strong>
-                  <p id="prior-version"></p>
-                </li>
-                <li>
-                  <strong
-                    >The rate changed, so Fornivo traced its source</strong
-                  >
-                  <p id="dependency"></p>
-                </li>
-                <li>
-                  <strong
-                    >The totals differed, so it checked the missing file
-                    test</strong
-                  >
-                  <p id="missing-file"></p>
-                </li>
-              </ol>
+              <div id="standard-trace">
+                <ol>
+                  <li>
+                    <strong>Compared both versions</strong>
+                    <p id="prior-version"></p>
+                  </li>
+                  <li>
+                    <strong
+                      >The rate changed, so Fornivo traced its source</strong
+                    >
+                    <p id="dependency"></p>
+                  </li>
+                  <li>
+                    <strong
+                      >The totals differed, so it checked the missing file
+                      test</strong
+                    >
+                    <p id="missing-file"></p>
+                  </li>
+                </ol>
+                <p class="provenance">
+                  The local policy also checks the package and prepares the
+                  client note. It does not interpret a free-text goal.
+                </p>
+              </div>
               <a class="jump" id="show-change" href="#history"
                 >Compare both releases</a
               >

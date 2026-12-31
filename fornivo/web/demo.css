@@ -105,7 +105,7 @@ aside h3 {
   color: var(--muted);
   margin: var(--lg) 0 0 var(--md);
 }
-select {
+#pick {
   display: none;
 }
 article {
@@ -323,7 +323,7 @@ h2 {
     margin: 0;
     font-size: var(--small);
   }
-  select {
+  #pick {
     display: block;
     grid-column: 1/-1;
     grid-row: 2;
@@ -791,16 +791,67 @@ h2 {
   color: var(--deep);
   letter-spacing: -0.04em;
 }
-#planner-replay {
-  margin-top: var(--md);
-  border-left: 3px solid var(--accent);
-  padding-left: var(--md);
+#jump-to-plans {
+  display: none;
 }
-#planner-replay strong {
+@media (max-width: 54rem) {
+  #jump-to-plans {
+    display: inline-flex;
+    margin-top: var(--sm);
+    color: var(--deep);
+    text-decoration: underline;
+    text-underline-offset: var(--hair);
+  }
+}
+#compare-mode {
+  display: flex;
+  margin-block: var(--md) var(--xs);
+  padding: 4px;
+  background: var(--tint);
+  border-radius: var(--radius);
+  gap: 4px;
+}
+#compare-mode button {
+  flex: 1;
   color: var(--deep);
+  font-weight: 600;
+  border-radius: 6px;
+  padding: var(--sm) 3px;
+  min-height: var(--tap);
+  line-height: 1.2;
 }
-#planner-replay p {
-  margin: var(--xs) 0 0;
+#compare-mode button[aria-pressed="true"] {
+  color: white;
+  background: var(--accent);
+}
+#planner-replay label {
+  display: block;
+  font-weight: 600;
+  margin: var(--md) 0 var(--xs);
+}
+#concern {
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--edge);
+  padding: var(--sm);
+  background: white;
+  font: inherit;
+  color: var(--ink);
+}
+#goal-text {
+  margin-top: var(--sm);
+  font-style: italic;
+}
+#planner-replay .provenance,
+#standard-trace .provenance {
+  margin-top: var(--sm);
+}
+#verdict {
+  align-items: start;
+}
+#verdict > div:first-child {
+  padding-top: var(--md);
 }
 .trace-card ol {
   padding-left: var(--lg);

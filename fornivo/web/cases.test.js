@@ -41,6 +41,16 @@ test("Recorded recovery checks both ZIPs, pauses on ambiguity and never guesses 
   assert.match(await page.innerText("#matching-note"), /\$30,000/);
   await page.click('#matched a[href="#investigation"]');
   await page.click("#investigate");
+  await page.click("#jump-to-plans");
+  assert.equal(
+    await page.evaluate(() => document.activeElement.id),
+    "comparison-title",
+  );
+  await page.selectOption("#concern", { index: 1 });
+  await page.click("#next-move");
+  assert.match(await page.innerText("#prepared-message"), /Extract both/);
+  await page.click("#standard-mode");
+  assert.match(await page.innerText("#standard-trace"), /earlier ZIP/);
   await page.click("#verdict .sample-note summary");
   assert.match(await page.innerText("#quote-note"), /\$40,000/);
   await page.route("**/example.zip", (route) =>

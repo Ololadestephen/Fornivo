@@ -121,7 +121,7 @@ function setupReplay(answer) {
   };
 }
 
-export function setupInvestigation(data, resetHistory) {
+export function setupInvestigation(data, resetHistory, resetComparison) {
   const result = investigate(data);
   byId("opening-price").textContent = result.open;
   byId("quote-cell").textContent = data.cell;
@@ -145,8 +145,8 @@ export function setupInvestigation(data, resetHistory) {
     window.scrollTo(0, 0);
   }
   byId("investigate").onclick = () => {
-    const steps = quoteSteps(data, result);
-    byId("planner-replay").hidden = !steps.some((s) => s.selected);
+    resetComparison();
+    const steps = quoteSteps({ ...data, recorded_plan: null }, result);
     byId("quote-note").textContent = steps.find(
       (s) => s.tool === "draft_recipient_note",
     ).detail;

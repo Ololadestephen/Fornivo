@@ -37,6 +37,19 @@ class DemoEvidence(unittest.TestCase):
             },
         )
 
+    def test_public_probe_recordings_exclude_provider_and_private_metadata(self):
+        record = self.summary["investigations"]
+        self.assertEqual(set(record), {"current", "previous", "ceiling", "cases"})
+        self.assertEqual(record["current"], self.cases["rate4"]["zip"])
+        self.assertEqual(record["previous"], self.cases["rate3"]["zip"])
+        self.assertEqual(len(record["cases"]), 2)
+        for case in record["cases"]:
+            self.assertEqual(set(case), {"goal", "turns"})
+            self.assertEqual(len(case["turns"]), 3)
+            for i, turn in enumerate(case["turns"]):
+                self.assertEqual(set(turn), {"action", "seen"})
+                self.assertEqual(len(turn["seen"]), i)
+
     def test_expected_cases_and_public_fields(self):
         self.assertEqual(
             set(self.summary),
@@ -44,6 +57,7 @@ class DemoEvidence(unittest.TestCase):
                 "description",
                 "recorded_question",
                 "recorded_plan",
+                "investigations",
                 "engine",
                 "cell",
                 "formula",
