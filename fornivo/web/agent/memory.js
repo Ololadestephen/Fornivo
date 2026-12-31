@@ -1,43 +1,9 @@
 import { historyAdvice, reviewAction, sameSelection } from "./assessment.js";
 
-import { journal, summarize } from "./journal.js";
+import { journal, summarize, stored, fingerprint } from "./journal.js";
 
 const KEY = "fornivo.checks.v1";
 const LIMIT = 5;
-const hash = (value) =>
-  typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
-function fingerprint(selection, checked) {
-  const entry = {
-    archive: selection.archive,
-    files: selection.files.map(({ sha256 }) => ({ sha256 })),
-    table: Boolean(selection.table),
-    date: checked.slice(0, 10),
-  };
-  if (!valid(entry)) throw new Error("Invalid receipt fingerprints.");
-  return entry;
-}
-function valid(entry) {
-  return (
-    hash(entry?.archive) &&
-    typeof entry.table === "boolean" &&
-    typeof entry.date === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
-    Array.isArray(entry.files) &&
-    entry.files.length === (entry.table ? 1 : 2) &&
-    entry.files.every((f) => hash(f?.sha256))
-  );
-}
-
-// Local storage is a hint only. Never trust it for results, tickets or exports.
-function stored(storage) {
-  const text = storage.getItem(KEY);
-  if (text === null) return null;
-  if (text.length > 4096) throw new Error();
-  const list = JSON.parse(text);
-  if (!Array.isArray(list) || list.length > LIMIT || !list.every(valid))
-    throw new Error();
-  return list.map((row) => fingerprint(row, row.date));
-}
 function find(items, s) {
   return (
     items.find((p) => sameSelection(p, s)) ??
@@ -62,7 +28,7 @@ export function releaseMemory(storage = () => window.localStorage) {
   let problem = "";
   function read() {
     try {
-      return stored(storage());
+      return stored(storage(), KEY, LIMIT);
     } catch {
       problem =
         "Device history is unavailable. You can clear it or keep checking in this tab.";
@@ -179,7 +145,7 @@ export function releaseMemory(storage = () => window.localStorage) {
           LIMIT,
         );
         storage().setItem(KEY, JSON.stringify(pins));
-        if (this.detailed) journal(storage()).save(receipt, pins);
+        if (this.detailed) journal(storage()).recordCheck(receipt, pins);
       } catch {
         problem =
           "Couldn’t save this check on this device. Save your receipt separately.";

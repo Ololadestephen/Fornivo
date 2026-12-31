@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const data = require("./demo.json");
+const { matchingDecision, quoteSteps } = require("./agent/cases.js");
 const { investigate } = require("./agent/investigation.js");
 
 test("Distinguish the risk on open from the change between rates", () => {
@@ -52,7 +53,6 @@ test("Replay the recorded topic selection with local figures and no model prose"
 });
 
 test("The matching release only applies to the separate control and its exact source", () => {
-  const { matchingDecision } = require("./agent/investigation.js");
   const { readReceipt } = require("./receipt.js");
   const receipt = readReceipt(JSON.stringify(require("./matched.json")));
   assert.equal(matchingDecision(data, receipt).kind, "package");
@@ -64,4 +64,23 @@ test("The matching release only applies to the separate control and its exact so
   ]) {
     assert.throws(() => matchingDecision(data, { ...receipt, ...patch }));
   }
+});
+
+test("A recorded change triggers the control and a draft only for the pinned release", () => {
+  const i = investigate(data);
+  const steps = quoteSteps(data, i);
+  assert.deepEqual(
+    steps.map((s) => s.tool),
+    [
+      "compare_versions",
+      "trace_discrepancy",
+      "inspect_control",
+      "check_delivery",
+      "draft_recipient_note",
+    ],
+  );
+  assert.match(steps.at(-1).detail, /\$40,000/);
+  const altered = structuredClone(data);
+  altered.cases.missing.files["Report.xlsx"] = "0".repeat(64);
+  assert.throws(() => quoteSteps(altered, i));
 });

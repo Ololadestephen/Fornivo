@@ -1,4 +1,4 @@
-import { quoteSteps, matchingNote } from "./cases.js";
+import { quoteSteps, matchingNote, matchingDecision } from "./cases.js";
 import { loadSample, engineDate } from "./samples.js";
 import { releaseAction } from "./assessment.js";
 import { explain } from "./ask.js";
@@ -156,30 +156,6 @@ export function setupInvestigation(data, resetHistory) {
     resetHistory();
     showVerdict(false);
   };
-}
-
-export function matchingDecision(data, receipt) {
-  const { fresh, rate3 } = data.cases;
-  const cell = receipt.cells?.[0];
-  if (
-    fresh.status !== "FRESH_CONTROL" ||
-    fresh.source !== 3 ||
-    receipt.status !== "VERIFIED ON TESTED ENGINE" ||
-    receipt.report !== fresh.files["Report.xlsx"] ||
-    receipt.report === rate3.files["Report.xlsx"] ||
-    receipt.source !== fresh.files["Inputs/Rates.xlsx"] ||
-    receipt.source !== rate3.files["Inputs/Rates.xlsx"] ||
-    receipt.cells?.length !== 1 ||
-    cell.name !== data.cell ||
-    fresh.saved !== 30 ||
-    fresh.opened !== "30" ||
-    fresh.refreshed !== "30" ||
-    cell.saved !== String(fresh.saved) ||
-    cell.open !== fresh.opened ||
-    cell.refresh !== fresh.refreshed
-  )
-    throw new Error("Mismatched quote evidence");
-  return releaseAction(receipt.status, []);
 }
 
 export async function loadMatch(data) {

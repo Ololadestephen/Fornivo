@@ -138,3 +138,56 @@ test("Bring a trusted receipt to a fresh tab without sending it or spending a ch
   assert.deepEqual(calls, ["/api/review"]);
   assert.equal(await page.evaluate(() => localStorage.length), 0);
 });
+
+test("Recorded recovery checks both ZIPs, pauses on ambiguity and never guesses a rate", async (t) => {
+  const { browser, origin } = await launchPilot(t);
+  const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+  const unexpected = [];
+  await page.route("**/*", (route) => {
+    const req = route.request(),
+      url = new URL(req.url());
+    if (
+      url.origin !== origin ||
+      req.method() !== "GET" ||
+      url.pathname.startsWith("/api/")
+    ) {
+      unexpected.push(url.pathname);
+      return route.abort();
+    }
+    return route.continue();
+  });
+  await page.goto(origin + "/demo");
+  await page.click('#brief a[href="#lost"]');
+  await page.click("#recover-demo");
+  await page.waitForSelector(".source-choice");
+  assert.equal(await page.locator(".source-choice").count(), 2);
+  assert.ok(await page.isHidden("#selection-result"));
+  assert.equal(
+    await page.locator(".source-choice[aria-pressed=true]").count(),
+    0,
+  );
+  for (const [i, total] of ["$30,000", "$40,000"].entries()) {
+    await page.locator(".source-choice").nth(i).click();
+    assert.ok((await page.innerText("#selection-result")).includes(total));
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      360,
+    );
+  }
+  await page.click('#lost a[href="#matched"]');
+  await page.click("#matched .sample-note summary");
+  assert.match(await page.innerText("#matching-note"), /\$30,000/);
+  await page.click('#matched a[href="#investigation"]');
+  await page.click("#investigate");
+  await page.click("#verdict .sample-note summary");
+  assert.match(await page.innerText("#quote-note"), /\$40,000/);
+  await page.route("**/example.zip", (route) =>
+    route.fulfill({ body: "changed" }),
+  );
+  await page.goto(origin + "/demo#lost");
+  await page.reload();
+  await page.click("#recover-demo");
+  await page.getByText(/Could not verify both/).waitFor();
+  assert.equal(await page.locator(".source-choice").count(), 0);
+  assert.deepEqual(unexpected, []);
+});

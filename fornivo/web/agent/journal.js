@@ -2,7 +2,7 @@ import { readReceipt } from "../receipt.js";
 
 // Device storage is untrusted. Persist a projection, never a ticket, file or
 // question. Revalidate every read. Only the server can authorize a release.
-const KEY = "fornivo.observations.v1";
+const observationsSlot = "fornivo.observations.v1";
 function project(receipt) {
   const { checked, result: r, selection: s } = receipt;
   const common = { checked, result: r.readiness, zip_sha256: s.archive };
@@ -24,7 +24,7 @@ function project(receipt) {
   };
 }
 function records(store) {
-  const raw = store.getItem(KEY);
+  const raw = store.getItem(observationsSlot);
   if (!raw || raw.length > 1024 * 1024) throw Error("History unavailable");
   const items = JSON.parse(raw);
   if (!Array.isArray(items) || items.length > 5) throw Error("Invalid history");
@@ -36,13 +36,13 @@ function records(store) {
 export function journal(store) {
   return {
     get enabled() {
-      return store.getItem(KEY) !== null;
+      return store.getItem(observationsSlot) !== null;
     },
     set(enabled) {
-      if (!enabled) store.removeItem(KEY);
-      else if (!this.enabled) store.setItem(KEY, "[]");
+      if (!enabled) store.removeItem(observationsSlot);
+      else if (!this.enabled) store.setItem(observationsSlot, "[]");
     },
-    save(receipt, pins) {
+    recordCheck(receipt, pins) {
       if (!this.enabled) return;
       const entry = project(receipt);
       readReceipt(JSON.stringify(entry));
@@ -55,7 +55,7 @@ export function journal(store) {
         [entry, ...remaining.map((r) => r.row)].slice(0, 5),
       );
       if (encoded.length > 1024 * 1024) throw Error("History too large");
-      store.setItem(KEY, encoded);
+      store.setItem(observationsSlot, encoded);
     },
     lookup(p) {
       if (!this.enabled) return;
@@ -107,4 +107,39 @@ export function compareInputs(selection, baseline, receipt) {
     });
   }
   return changed;
+}
+
+const hash = (value) =>
+  typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+export function fingerprint(selection, checked) {
+  const entry = {
+    archive: selection.archive,
+    files: selection.files.map(({ sha256 }) => ({ sha256 })),
+    table: Boolean(selection.table),
+    date: checked.slice(0, 10),
+  };
+  if (!valid(entry)) throw new Error("Invalid receipt fingerprints.");
+  return entry;
+}
+function valid(entry) {
+  return (
+    hash(entry?.archive) &&
+    typeof entry.table === "boolean" &&
+    typeof entry.date === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(entry.date) &&
+    Array.isArray(entry.files) &&
+    entry.files.length === (entry.table ? 1 : 2) &&
+    entry.files.every((f) => hash(f?.sha256))
+  );
+}
+
+// Local storage is a hint only. Never trust it for results, tickets or exports.
+export function stored(storage, slot, limit) {
+  const text = storage.getItem(slot);
+  if (text === null) return null;
+  if (text.length > 4096) throw new Error();
+  const list = JSON.parse(text);
+  if (!Array.isArray(list) || list.length > limit || !list.every(valid))
+    throw new Error();
+  return list.map((row) => fingerprint(row, row.date));
 }

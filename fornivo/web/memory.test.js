@@ -1,6 +1,7 @@
 const test = require("node:test"),
   assert = require("node:assert/strict");
 const { launchPilot, downloadBytes } = require("./tests/pilot-browser.js");
+const { compareInputs, journal } = require("./agent/journal.js");
 const { releaseMemory } = require("./agent/memory.js");
 const example = require("./budget.json");
 test("Device history saves five fingerprints with dates, validates storage and cannot approve anything", () => {
@@ -109,7 +110,7 @@ test("Comparisons survive reload only with separate consent and never restore ex
   now.selection.archive = "d".repeat(64);
   now.selection.checks[0].source_value = "91000";
   now.result.bundle.full_update_calculate_all.cells[0].display = "101000";
-  const { compareInputs } = require("./agent/journal.js");
+
   mem.setEnabled(true);
   mem.remember(s, prior);
   assert.equal(releaseMemory(store).prior(s).baseline, undefined);
@@ -134,5 +135,29 @@ test("Comparisons survive reload only with separate consent and never restore ex
   next.setDetailed(false);
   assert.equal(next.detailed, false);
   next.clear();
+  assert.equal(map.size, 0);
+});
+
+test("Stored observations drop unrelated data and do not cross source pins", () => {
+  const map = new Map();
+  const log = journal({
+    getItem: (k) => map.get(k) ?? null,
+    setItem: (k, v) => map.set(k, v),
+    removeItem: (k) => map.delete(k),
+  });
+  log.set(true);
+  log.recordCheck(
+    { ...example, question: "Private text", ticket: "not for storage" },
+    [example.selection],
+  );
+  assert.equal(log.lookup(example.selection).status, "REFRESH REQUIRED");
+  const wrong = structuredClone(example.selection);
+  wrong.files[1].sha256 = "1".repeat(64);
+  assert.equal(log.lookup(wrong), undefined);
+  assert.doesNotMatch(
+    [...map.values()].join(""),
+    /Private text|not for storage/,
+  );
+  log.set(false);
   assert.equal(map.size, 0);
 });

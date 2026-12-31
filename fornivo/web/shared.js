@@ -39,11 +39,11 @@ function sheet(size = 34) {
 <rect y="11.5" width="22" height="21" rx="3" fill="#086136"/>
 <path d="M6 16H9.4L11.6 20.2 13.8 16H17L13.3 22 17 28H13.5L11.4 23.8 9 28H5.8L9.6 22Z" fill="white"/></svg>`;
 }
-const $ = (q) => document.querySelector(q),
+const $ = (q) => globalThis.document?.querySelector(q),
   main = $("#main"),
   dialog = $("#drawer");
-document
-  .querySelectorAll("[data-icon]")
+globalThis.document
+  ?.querySelectorAll("[data-icon]")
   .forEach(
     (el) =>
       (el.outerHTML = icon(

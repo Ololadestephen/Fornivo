@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
+const { loadSample, engineDate } = require("./agent/samples.js");
 const demo = require("./demo.json");
 const { checkPair, sha256, readReceipt } = require("./receipt.js");
 const generate = (script) => execFileSync("python3", ["-c", script]);
@@ -86,7 +87,6 @@ with tempfile.TemporaryDirectory() as tmp:
 });
 
 test("Sample loader rejects unknown routes, mismatched paths and failed downloads without credentials", async (t) => {
-  const { loadSample, engineDate } = require("./agent/samples.js");
   const budget = structuredClone(require("./budget.json"));
   const zip = generate(
     "import sys; from fornivo.budget_sample import budget; sys.stdout.buffer.write(budget().archive())",
