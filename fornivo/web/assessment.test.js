@@ -49,3 +49,20 @@ test("Assessment distinguishes displayed changes from hidden link drift and tabl
   assert.equal(assessment().changes.length, 0);
   assert.match(assess({ selection: { table: true } }).reason, /table matches/);
 });
+
+test("Selection and observed readiness choose different actions without granting export", () => {
+  const { reviewAction, releaseAction } = require("./agent/assessment.js");
+  const current = sample(4);
+  for (const [args, kind] of [
+    [{ unsupported: true, missing: "data.xlsx" }, "stop"],
+    [{ missing: "data.xlsx" }, "request"],
+    [{ current }, "review"],
+    [{ previous: sample(3), current }, "recheck"],
+    [{ previous: sample(4), current }, "reuse"],
+  ])
+    assert.equal(reviewAction(args).kind, kind);
+  assert.equal(releaseAction("REFRESH REQUIRED", []).kind, "hold");
+  assert.equal(releaseAction("VERIFIED ON TESTED ENGINE", ["C6"]).kind, "hold");
+  assert.equal(releaseAction("VERIFIED ON TESTED ENGINE", []).kind, "package");
+  assert.throws(() => releaseAction("unknown", []));
+});

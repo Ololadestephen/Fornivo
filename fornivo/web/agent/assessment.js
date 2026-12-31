@@ -1,9 +1,70 @@
 import { difference } from "../comparison.js";
 
+// Advice never confers authorization. The service still enforces checks and consent.
+export function reviewAction({ unsupported, missing, previous, current }) {
+  if (unsupported)
+    return {
+      kind: "stop",
+      action: "Unsupported workbook",
+      reason:
+        "Use a single relative cell link with supported numeric arithmetic. Leave the original untouched. No verification attempt was used.",
+    };
+  if (missing)
+    return {
+      kind: "request",
+      action: "Add the linked source",
+      reason: "Select the exact workbook named in the report.",
+    };
+  if (previous && current?.archive && previous.archive === current.archive)
+    return {
+      kind: "reuse",
+      action: "Check the previous receipt",
+      reason:
+        "This exact ZIP was checked earlier. Its receipt covers those bytes only. Run again only if you need a fresh check.",
+    };
+  if (
+    previous &&
+    current &&
+    !previous.table &&
+    !current.table &&
+    previous.files[0].sha256 === current.files[0].sha256 &&
+    previous.files[1].sha256 !== current.files[1].sha256
+  )
+    return {
+      kind: "recheck",
+      action: "Verify the changed source",
+      reason: "Same report, different source file.",
+    };
+  return {
+    kind: "review",
+    action: "Review the selection",
+    reason: previous
+      ? "The files differ from the last check of this name in this tab. Review and verify this selection separately."
+      : "",
+  };
+}
+
+export function releaseAction(readiness, changes, subject = "release") {
+  if (readiness === "REFRESH REQUIRED" || changes.length)
+    return {
+      kind: "hold",
+      action: "Review before sending",
+      decision: "Hold the " + subject,
+    };
+  if (readiness === "VERIFIED ON TESTED ENGINE")
+    return {
+      kind: "package",
+      action: "Keep the files together",
+      decision: "Prepare the " + subject,
+    };
+  throw new Error("No confirmed workbook result.");
+}
+
 // Assess already verified observations. The server alone decides export eligibility.
 export function assess({ selection, result }) {
   if (selection.table)
     return {
+      kind: "table",
       reason:
         "The packaged table matches the original. Review the meaning of the data separately before sharing.",
       changes: [],
@@ -37,18 +98,19 @@ export function assess({ selection, result }) {
       ];
     return [];
   });
-  if (result.readiness === "REFRESH REQUIRED" || changes.length) {
+  const advice = releaseAction(result.readiness, changes);
+  if (advice.kind === "hold") {
     const first =
       changes[0]?.reason ??
       "Calc detected a change in the saved or linked data.";
     return {
-      action: "Review before sending",
+      ...advice,
       changes,
       reason: `${first} Confirm the source, then ask recipients to extract both files together and refresh trusted links in Calc.`,
     };
   }
   return {
-    action: "Keep the files together",
+    ...advice,
     changes,
     reason:
       "The linked values matched in Calc. Share the complete ZIP and ask the recipient to extract both originals together.",
@@ -56,31 +118,25 @@ export function assess({ selection, result }) {
 }
 
 export function historyAdvice(previous, current) {
-  if (!previous) return "";
-  if (previous.archive === current.archive)
-    return "This exact ZIP was checked earlier in this tab. Its receipt covers those bytes only. Run again only if you need a fresh check.";
-  if (
-    !previous.table &&
-    !current.table &&
-    previous.files[0].sha256 === current.files[0].sha256 &&
-    previous.files[1].sha256 !== current.files[1].sha256
-  ) {
+  const advice = reviewAction({ previous, current });
+  if (advice.kind !== "recheck") return advice.reason;
+  let impact = "";
+  if (previous.checks) {
     const oldValues = new Map(
       previous.checks.map((c) => [c.sheet + "!" + c.cell, c.source_value]),
     );
     const affected = current.checks
       .filter((c) => oldValues.get(c.sheet + "!" + c.cell) !== c.source_value)
       .map((c) => c.sheet + "!" + c.cell);
-    const impact = affected.length
+    impact = affected.length
       ? " Linked inputs changed for " + affected.join(", ") + "."
       : " The linked inputs in this review look unchanged.";
-    return (
-      "Same report, different source file." +
-      impact +
-      " The earlier receipt cannot cover this pair. Verify the new release before sending."
-    );
   }
-  return "The files differ from the last check of this name in this tab. Review and verify this selection separately.";
+  return (
+    advice.reason +
+    impact +
+    " The earlier receipt cannot cover this pair. Verify the new release before sending."
+  );
 }
 
 // Memory is local to the open workspace page. Retain no file bytes or credentials.

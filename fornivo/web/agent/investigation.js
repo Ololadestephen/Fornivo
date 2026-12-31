@@ -1,3 +1,4 @@
+import { releaseAction } from "./assessment.js";
 import { explain } from "./ask.js";
 import { checkHistory } from "./history.js";
 
@@ -42,7 +43,11 @@ export function investigate(data) {
     old,
     gap,
     increase,
-    decision: "Hold the quote",
+    ...releaseAction(
+      data.connector_run.recipient,
+      latest.opened === latest.refreshed ? [] : [data.cell],
+      "quote",
+    ),
     reason: `The client sees ${open} on open. Refreshing in LibreOffice Calc gives ${updated}, a ${gap} difference.`,
     dependency: `${report} stayed identical. The daily rate in ${dependency} rose from ${dollars(earlier.source)} to ${dollars(latest.source)}.`,
     versions: `The earlier ZIP still gives ${old} offline. Its receipt covers the previous rate. The new total is ${increase} higher.`,

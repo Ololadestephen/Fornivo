@@ -3,7 +3,7 @@ import { directBox } from "./box-direct.js";
 import { boxSave, sha256 } from "./box-save.js";
 import { $, esc, icon, main } from "./shared.js";
 
-import { assess, releaseMemory } from "./agent/assessment.js";
+import { assess, releaseMemory, reviewAction } from "./agent/assessment.js";
 const memory = releaseMemory();
 const stage = $("#stage");
 let files = [],
@@ -66,6 +66,13 @@ async function send(action, consent = "") {
       result.error || "The service is unavailable. Please try again shortly.";
     if (
       action === "review" &&
+      /unsupported formula|unsupported arithmetic/i.test(reason)
+    ) {
+      const stop = reviewAction({ unsupported: true });
+      throw new Error(stop.action + ". " + reason + " " + stop.reason);
+    }
+    if (
+      action === "review" &&
       /workbook part|content type|type override|relationship|worksheet or workbook feature|workbook formatting|macro part|default types/i.test(
         reason,
       )
@@ -117,14 +124,15 @@ async function showAvailability() {
 }
 
 function upload(target = "") {
+  const instruction = reviewAction({ missing: target });
   if (!target) {
     files = [];
     ticket = "";
   }
   show(
     0,
-    `<div class="intro"><h1>${target ? "Add the linked source" : "Verify your files"}</h1>
- <p>${target ? `Your report needs <strong>${esc(target)}</strong>. Select that workbook to continue.` : "Check linked workbooks or a plain table. Download the ZIP or save to Box. Reviewing files uses no attempts."}</p></div>
+    `<div class="intro"><h1>${target ? instruction.action : "Verify your files"}</h1>
+ <p>${target ? `Your report needs <strong>${esc(target)}</strong>. ${instruction.reason}` : "Check linked workbooks or a plain table. Download the ZIP or save to Box. Reviewing files uses no attempts."}</p></div>
  <div class="drop"><input id="picker" type="file" hidden ${target ? 'accept=".xlsx"' : 'multiple accept=".xlsx,.zip,.csv,.tsv"'}>
  <div class="actions">${button("choose", target ? "Choose source" : "Choose files")}
  ${target ? "" : button("sample", "Use sample files", null, "btn")}</div>
