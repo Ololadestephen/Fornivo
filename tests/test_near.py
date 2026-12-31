@@ -25,6 +25,9 @@ class Planning(unittest.TestCase):
         for value in (
             {"topics": ["PASS"]},
             {"topics": ["draft", "impact"]},
+            {"topics": ["versions", "draft"]},
+            {"topics": ["draft", "draft"]},
+            {"topics": ["next", {"draft": "made up"}]},
             {"topics": ["recipient"], "approval": True},
             {"topics": ["scope", "impact"]},
             {"topics": []},
@@ -115,7 +118,12 @@ class Planning(unittest.TestCase):
 
     def test_model_can_request_a_local_note_or_investigation_but_never_write_one(self):
         for state in ("table", "refresh", "matched"):
-            for topics in (["draft"], ["impact", "next"]):
+            for topics in (
+                ["draft"],
+                ["impact", "next"],
+                ["next", "draft"],
+                ["next", "impact", "draft"],
+            ):
                 self.assertEqual(validate_plan({"topics": topics}, state), topics)
             with self.assertRaises(Blocked):
                 validate_plan({"topics": ["draft"], "body": "Send immediately."}, state)
