@@ -125,9 +125,18 @@ test(
       );
       const timeline = page.locator(".activity");
       assert.ok(await timeline.isVisible());
+      assert.ok(await timeline.locator("ol").isVisible());
+      assert.equal(await timeline.locator("li").count(), excel ? 5 : 4);
+      assert.match(await timeline.innerText(), /Compared fingerprints/);
+      assert.match(
+        await timeline.innerText(),
+        excel
+          ? /still showed 20.*Refresh was blocked[\s\S]*Hold the release/
+          : /Review the data/,
+      );
+      await timeline.locator("summary").click();
       assert.ok(await timeline.locator("ol").isHidden());
       await timeline.locator("summary").click();
-      assert.equal(await timeline.locator("li").count(), excel ? 4 : 2);
       assert.match(
         await timeline.innerText(),
         excel ? /Inputs\/Rates.xlsx/ : /same file hash/,

@@ -69,6 +69,7 @@ test("Same-tab receipt is available without a rerun. Reload preserves only the o
   await page.check("#approve");
   await page.click("#verify");
   const first = await downloadBytes(page, "#receipt");
+  assert.match(await page.innerText(".activity"), /No matching prior check/);
   await page.click("#restart");
   await pick();
   assert.deepEqual(await downloadBytes(page, "#prior-receipt"), first);

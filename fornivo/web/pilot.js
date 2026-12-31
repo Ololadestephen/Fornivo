@@ -267,6 +267,7 @@ async function review(selected, sample) {
  }
  ${findings(summary)}
  ${list(summary)}
+ <p class="fine" id="fingerprint-status">${prior ? "Fingerprint comparison complete." : "No matching prior check was available in this browser."}</p>
  <p>${summary.table ? "Two workers check the plain table before and after packaging. Data accuracy and formulas are outside this check." : "One Sprite opens the report without its source. A second Sprite opens the packaged files in LibreOffice Calc and refreshes the links."}</p>
  <p class="fine">Running this check uses one shared attempt.</p>
  ${consent("I approve these exact files for verification.")}
@@ -284,7 +285,7 @@ async function review(selected, sample) {
           "verify",
           "verify",
         );
-        results(receipt, delivery, box_ticket, question_ticket);
+        results(receipt, delivery, box_ticket, question_ticket, advice);
       },
     ),
   );
@@ -304,7 +305,14 @@ function cells(summary, result) {
     final = result.bundle.full_update_calculate_all.cells;
   return `<div class="scroll"><table><thead><tr><th>Cell</th><th>Saved</th><th>On open</th><th>After refresh</th></tr></thead><tbody>${summary.checks.map((c, i) => `<tr><td>${esc(c.sheet)}!${esc(c.cell)}</td><td>${esc(c.saved)}</td><td>${esc(initial[i].display)}</td><td>${esc(final[i].display)}</td></tr>`).join("")}</tbody></table></div><p class="fine">${esc(result.engine)}. Results cover these uploaded versions only.</p>`;
 }
-function observations(s, r, checked) {
+function observations(s, r, checked, advice, assessment) {
+  const history = {
+    reuse: "Both the ZIP and its contents matched a prior check.",
+    recheck: "The report matched an earlier check, but its source changed.",
+    review: advice.message
+      ? "Same filename, different selection."
+      : "No matching prior check was available in this browser.",
+  };
   const steps = s.table
     ? [
         [
@@ -316,8 +324,14 @@ function observations(s, r, checked) {
           "The second worker confirmed the same file hash, dimensions and row widths. Review data accuracy separately.",
         ],
       ]
-    : workbookSteps(s, r);
-  return `<details class="activity"><summary>What Fornivo checked</summary>
+    : workbookSteps(s, r, assessment);
+  steps.splice(1, 0, ["Compared fingerprints", history[advice.kind]]);
+  if (s.table)
+    steps.push([
+      "Review the data",
+      "Structure matched. Confirm the values separately.",
+    ]);
+  return `<details class="activity" open><summary>What Fornivo checked</summary>
     <p class="fine">Completed ${esc(new Date(checked).toUTCString())} · Uploaded snapshot only</p>
     <ol>${steps.map(([title, text]) => `<li><strong>${title}</strong> ${text}</li>`).join("")}</ol></details>
     ${s.table ? "" : linkedEvidence(s, r)}
@@ -334,7 +348,7 @@ function linkedEvidence(s, r) {
   return `<details class="trace"><summary>How Calc resolved each link</summary><ul>${rows.join("")}</ul></details>`;
 }
 
-function workbookSteps(s, r) {
+function workbookSteps(s, r, assessment) {
   const [report, source] = s.files;
   const count = s.checks.length;
   const initial = r.bundle.initial.cells;
@@ -343,21 +357,21 @@ function workbookSteps(s, r) {
   ).length;
   return [
     [
-      "Fornivo · Dependency review",
+      "Found the source",
       `${esc(report.name)} links to ${esc(source.name)} in ${count} cell${count === 1 ? "" : "s"}.`,
     ],
     [
       "First Sprite · Missing source",
-      "Without the source, the first Sprite could display saved values but could not verify a refresh.",
+      `Without ${esc(source.name)}, ${esc(s.checks[0].sheet)}!${esc(s.checks[0].cell)} still showed ${esc(r.missing.initial.cells[0].display)}. Refresh was blocked.`,
     ],
     [
       "Second Sprite · ZIP replay",
-      `Calc opened the ZIP contents and refreshed links in a separate profile. ${changes} of ${count} displayed ${count === 1 ? "value" : "values"} changed.`,
+      `Calc refreshed the packaged files in a clean profile. ${changes} of ${count} displayed ${count === 1 ? "value" : "values"} changed.`,
     ],
     [
-      "Fornivo · Recipient instructions",
-      r.readiness === "REFRESH REQUIRED"
-        ? "Keep both originals together and include refresh instructions."
+      assessment.decision,
+      assessment.kind === "hold"
+        ? "Confirm the source before sharing, then include refresh instructions."
         : "The saved and refreshed values match. Keep both originals together.",
     ],
   ];
@@ -380,18 +394,18 @@ function saveReceipt(receipt) {
   );
 }
 
-function results(receipt, delivery, boxTicket, questionTicket) {
+function results(receipt, delivery, boxTicket, questionTicket, advice) {
   const { selection: s, result: r } = receipt;
   const refresh = r.readiness === "REFRESH REQUIRED";
   const assessment = assess(receipt);
-  const prior = memory.prior(s).message;
+  const prior = advice.message;
   memory.remember(s, receipt);
   show(
     2,
     `<h1>${refresh ? "Refresh required" : s.table ? "Table structure verified" : "Linked values match"}</h1>
  <p class="${refresh ? "alert" : "success"}"><strong>${esc(assessment.action)}.</strong> ${esc(assessment.reason)}</p>
  ${assessment.changes.length > 1 ? `<details class="trace"><summary>${assessment.changes.length} cells need review</summary><ul>${assessment.changes.map((c) => `<li>${esc(c.reason)}</li>`).join("")}</ul></details>` : ""}
- ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}${observations(s, r, receipt.checked)}
+ ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}${observations(s, r, receipt.checked, advice, assessment)}
  <details id="ask"></details>
  ${memory.problem ? `<p class="fine">${esc(memory.problem)}</p>` : ""}
  ${consent("I approve export of the whole original files." + (refresh ? " I understand that recipients must refresh links." : ""))}

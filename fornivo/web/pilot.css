@@ -57,12 +57,13 @@ h1 {
   margin: var(--md) 0 0;
 }
 .activity li {
+  line-height: 1.4;
   position: relative;
   padding: 0 0 var(--sm) var(--lg);
   color: var(--muted);
 }
 .activity li strong {
-  display: block;
+  margin-right: var(--xs);
   color: var(--ink);
 }
 .trace {
