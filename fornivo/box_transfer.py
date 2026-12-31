@@ -6,6 +6,13 @@ from urllib.parse import urlencode, urlsplit
 from fornivo.box_endpoints import API
 from fornivo.scope import Blocked, require
 
+DOWNLOAD_HOST = "dl.boxcloud.com"
+# These names are for safe error messages only. Never connect to an alternate
+# host or expose an arbitrary Location header (it may contain a signed URL).
+OTHER_BOX_HOSTS = {f"dl{i}.boxcloud.com" for i in range(2, 21)} | {
+    "public.boxcloud.com"
+}
+
 
 def is_download(host: str, path: str) -> bool:
     return host == API and path.startswith("/2.0/files/") and "/content?" in path
@@ -15,7 +22,7 @@ def box_request(
     host: str, path: str, limit: int, *, token: str = "", form: dict | None = None
 ) -> bytes:
     require(
-        host in {API, "dl.boxcloud.com"} and (host == API or not (token or form)),
+        host in {API, DOWNLOAD_HOST} and (host == API or not (token or form)),
         "Invalid Box endpoint",
     )
     headers = {"Authorization": "Bearer " + token} if token else {}
@@ -43,16 +50,29 @@ def box_request(
 
 
 def follow_download(location: str, limit: int) -> bytes:
-    redirect = urlsplit(location)
+    try:
+        redirect = urlsplit(location)
+    except ValueError:
+        raise Blocked("Invalid Box download link.") from None
     require(
-        redirect.scheme == "https"
-        and redirect.netloc == "dl.boxcloud.com"
-        and redirect.path.startswith("/d/")
-        and not redirect.fragment,
-        "Untrusted Box download redirect",
+        redirect.scheme == "https" and not redirect.fragment,
+        "Box returned an unsupported link format.",
+    )
+    authority = redirect.netloc.lower()
+    if authority in OTHER_BOX_HOSTS:
+        raise Blocked(
+            f"Box chose {authority}, which this pilot does not allow. Check local files instead."
+        )
+    require(
+        authority in {DOWNLOAD_HOST, DOWNLOAD_HOST + ":443"},
+        "Box returned an unapproved download host.",
+    )
+    require(
+        redirect.path.startswith("/d/"),
+        "Box returned an unexpected download path on dl.boxcloud.com.",
     )
     return box_request(
-        redirect.netloc,
+        DOWNLOAD_HOST,
         redirect.path + ("?" + redirect.query if redirect.query else ""),
         limit,
     )

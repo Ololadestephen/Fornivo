@@ -7,6 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from fornivo.box_oauth import API, Login, PersonalBox, selectable
 from fornivo.box_transfer import box_request as request
+from fornivo.box_transfer import follow_download
 from fornivo.scope import Blocked
 
 
@@ -88,6 +89,25 @@ class OAuthTests(unittest.TestCase):
         self.assertEqual(page.items[0], reader.metadata("6"))
         self.assertEqual(reader.download("6", "8", 4), b"data")
         self.assertEqual(send.call_args.args[1], "/2.0/files/6/content?version=8")
+
+    @patch("fornivo.box_transfer.box_request")
+    def test_download_redirect_bounds_and_redaction(self, send):
+        for link, reason in (
+            ("https://dl8.boxcloud.com/d/secret", "dl8.boxcloud.com"),
+            ("https://dl.boxcloud.com/other/secret", "unexpected download path"),
+            ("https://dl.boxcloud.com:8080/d/secret", "unapproved download host"),
+            ("https://user:secret@dl.boxcloud.com/d/1", "unapproved download host"),
+            ("https://dl.boxcloud.com/d/1#secret", "unsupported link format"),
+            ("http://dl.boxcloud.com/d/secret", "unsupported link format"),
+            ("https://secret.other.invalid/d/1", "unapproved download host"),
+            ("https://[secret", "Invalid Box download"),
+        ):
+            with self.assertRaisesRegex(Blocked, reason) as exc:
+                follow_download(link, 10)
+            self.assertNotIn("secret", str(exc.exception))
+        send.assert_not_called()
+        follow_download("https://DL.boxcloud.com:443/d/one?two=3", 10)
+        send.assert_called_once_with("dl.boxcloud.com", "/d/one?two=3", 10)
 
     @patch("fornivo.box_transfer.http.client.HTTPSConnection")
     def test_mock_redirect_never_forwards_authorization(self, connection):
