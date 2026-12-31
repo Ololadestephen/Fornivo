@@ -8,6 +8,7 @@ from time import monotonic
 
 from fornivo.box import box_id
 from fornivo.box_cloud import Account, App
+from fornivo.box_reopen import reopen, selection
 from fornivo.delivery import Delivery
 from fornivo.release import Readiness
 from fornivo.scope import require
@@ -18,7 +19,8 @@ LIFETIME = 300
 
 @dataclass(repr=False)
 class Session:
-    delivery: Delivery
+    delivery: Delivery | None
+    selected: dict | None = None
     state: str = field(default_factory=lambda: secrets.token_urlsafe(32))
     until: float = field(default_factory=lambda: monotonic() + LIFETIME)
     folder: str = field(
@@ -37,12 +39,17 @@ class Session:
         )
         if more:
             require(bool(self.marker) and key == self.destination, EXPIRED)
+        self.selected = None
         self.pages += 1
         result = self.account.folders(key, self.marker if more else "").copy()
         self.marker = result.pop("next")
         self.available.update(item["id"] for item in result["folders"])
         self.destination = key
-        return {**result, "id": key, "more": bool(self.marker), "release": self.folder}
+        page = {**result, "id": key, "more": bool(self.marker)}
+        if self.delivery is None:
+            self.selected = selection(self.account, key)
+            return {**page, "selection": self.selected}
+        return {**page, "release": self.folder}
 
 
 class Controller:
@@ -93,6 +100,23 @@ class Controller:
         self, action: str, key: str, approval: str, body: bytes
     ) -> dict[str, object]:
         self.expire()
+        reading = action.startswith("read-")
+        require(reading == key.startswith("read:"), EXPIRED)
+        if reading:
+            action = action.removeprefix("read-")
+            if action == "begin":
+                require(approval == "browse", "Approve browsing Box first.")
+                require(
+                    len(self.sessions) < 8
+                    and sum(s.delivery is None for s in self.sessions.values()) < 4,
+                    "Box is busy. Try again shortly.",
+                )
+                session = Session(None)
+                self.sessions[key] = session
+                return {
+                    "url": self.app.authorize(session.state, read_only=True),
+                    "state": session.state,
+                }
         if action == "begin":
             delivery = Delivery(**json.loads(body))
             refresh = (
@@ -110,12 +134,26 @@ class Controller:
         if action == "cancel":
             return {"revoked": self.close(key)}
         session = self.sessions.get(key)
-        require(session is not None, EXPIRED)
+        require(session is not None and reading == (session.delivery is None), EXPIRED)
         if action == "connect":
             return self.finish_sign_in(session, body)
         if action == "folders":
             choice = json.loads(body)
             return session.browse(box_id(choice["id"]), choice["more"] is True)
+        if reading:
+            try:
+                require(
+                    action == "open"
+                    and session.account is not None
+                    and session.destination
+                    and session.selected
+                    and secrets.compare_digest(approval, session.selected["approval"]),
+                    "Confirm the two listed Box versions.",
+                )
+                result = reopen(session.account, session.destination, session.selected)
+            finally:
+                revoked = self.close(key)
+            return {**result, "revoked": revoked}
         require(
             action == "save"
             and session.account is not None

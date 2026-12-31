@@ -88,7 +88,7 @@ class OAuthTests(unittest.TestCase):
         self.assertEqual(reader.download("6", "8", 4), b"data")
         self.assertEqual(send.call_args.args[1], "/2.0/files/6/content?version=8")
 
-    @patch("fornivo.box_oauth.http.client.HTTPSConnection")
+    @patch("fornivo.box_transfer.http.client.HTTPSConnection")
     def test_mock_redirect_never_forwards_authorization(self, connection):
         first, second = Mock(), Mock()
         connection.side_effect = [first, first, second]

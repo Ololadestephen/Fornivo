@@ -14,6 +14,8 @@ WEB_ONLY = (
     "box_cloud",
     "box_endpoints",
     "box_session",
+    "box_transfer",
+    "box_reopen",
     "box_launch",
     "delivery",
     "pilot",

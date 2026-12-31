@@ -1,6 +1,7 @@
 """Account-free web service. Only the web Sprite may reach the two check services."""
 
 import json
+import secrets
 import socket
 import sys
 import time
@@ -179,6 +180,19 @@ class BoxRoutes:
         )
         if action != "save":
             require(len(data) <= 256 * 1024, "Box request too large.")
+        if action.startswith("read-"):
+            require(len(data) <= MAX_METADATA, "Box request too large.")
+            start = action == "read-begin"
+            if start:
+                require(
+                    time.time() < self.web.pilot.tickets.deadline,
+                    "The pilot has ended.",
+                )
+            ticket = secrets.token_urlsafe(32) if start else env["HTTP_X_TICKET"]
+            require(len(ticket) == 43, "Reconnect to Box.")
+            key = "read:" + digest(ticket.encode())
+            result = self.web.controller.dispatch_box(action, key, approval, data)
+            return {**result, "ticket": ticket} if start else result
         scope = digest(canonical(json.loads(data))) if action == "begin" else None
         key = self.web.pilot.tickets.box_grant(
             env["HTTP_X_TICKET"], scope, consume=action == "save"

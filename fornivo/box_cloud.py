@@ -25,14 +25,14 @@ class App:
     secret: str = field(repr=False)
     callback: str
 
-    def authorize(self, state: str) -> str:
+    def authorize(self, state: str, *, read_only: bool = False) -> str:
         query = urlencode(
             {
                 "client_id": self.client,
                 "redirect_uri": self.callback,
                 "response_type": "code",
                 "state": state,
-                "scope": "root_readwrite",
+                "scope": "root_readonly" if read_only else "root_readwrite",
             }
         )
         return AUTH + "?" + query

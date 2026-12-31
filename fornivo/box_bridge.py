@@ -7,7 +7,7 @@ import socket
 import sys
 from pathlib import Path
 
-from fornivo.box_cloud import MAX_REPLY, App
+from fornivo.box_cloud import App
 from fornivo.box_session import Controller
 from fornivo.http_service import MAX_BODY
 from fornivo.release import canonical
@@ -15,8 +15,22 @@ from fornivo.scope import Blocked, require
 
 FAILURE = "Box is unavailable. You can still download the ZIP."
 MAX_ENVELOPE = 1024
+# One bounded archive and receipt encoded for the private socket.
+MAX_REPLY = 7 * 1024 * 1024
 ROUTES = tuple(
-    "/api/box/" + action for action in ("begin", "connect", "folders", "save", "cancel")
+    "/api/box/" + action
+    for action in (
+        "begin",
+        "connect",
+        "folders",
+        "save",
+        "cancel",
+        "read-begin",
+        "read-connect",
+        "read-folders",
+        "read-open",
+        "read-cancel",
+    )
 )
 
 
@@ -65,6 +79,7 @@ def respond(controller: Controller, header: bytes, reader) -> bytes:
         IndexError,
         TypeError,
         AttributeError,
+        RecursionError,
     ):
         return canonical({"error": FAILURE})
 

@@ -1,5 +1,7 @@
 """Real local pilot and socket transport. Mocked OAuth and Box account only."""
 
+import base64
+import hashlib
 import socket
 import threading
 import unittest
@@ -84,6 +86,100 @@ class SessionTests(unittest.TestCase):
         with self.assertRaises(Blocked):
             self.box_request("connect", params)
         return "save:0:" + page["release"]
+
+    def read_folder(self):
+        auth = self.box_request("read-begin", {}, "browse")
+        self.app.authorize.assert_called_with(auth["state"], read_only=True)
+        self.env["HTTP_X_TICKET"] = auth["ticket"]
+        self.box_request("read-connect", {"code": "mock", "state": auth["state"]})
+        self.remote.owner = "6"
+        self.pair = [self.archive, self.delivery["receipt"].encode()]
+        self.entries = [
+            {
+                "type": "file",
+                "name": name,
+                "id": str(i),
+                "file_version": {"id": str(i + 10)},
+                "size": len(data),
+                "sha1": hashlib.sha1(data, usedforsecurity=False).hexdigest(),
+                "owned_by": {"id": "6"},
+                "parent": {"id": "3"},
+                "shared_link": None,
+                "has_collaborations": False,
+            }
+            for i, (name, data) in enumerate(
+                zip(
+                    [
+                        "Fornivo-table.zip",
+                        "Verification.json",
+                        "Recipient instructions.txt",
+                    ],
+                    [*self.pair, b"guide"],
+                    strict=True,
+                ),
+                1,
+            )
+        ]
+        self.remote.api.return_value = {"entries": self.entries, "total_count": 3}
+        return self.box_request("read-folders", {"id": "3", "more": False})["selection"]
+
+    @patch("fornivo.box_reopen.request")
+    def test_read_two_versions_without_claiming_an_attempt(self, download):
+        before = self.tickets.remaining()
+        selected = self.read_folder()
+        download.side_effect = self.pair
+        with self.assertRaises(Blocked):
+            self.box_request("save", self.archive, "export")
+        result = self.box_request("read-open", {}, selected["approval"])
+        self.assertEqual(
+            [base64.b64decode(result[k]) for k in ("archive", "receipt")], self.pair
+        )
+        self.assertEqual(
+            [c.args[1] for c in download.call_args_list],
+            ["/2.0/files/1/content?version=11", "/2.0/files/2/content?version=12"],
+        )
+        self.assertEqual(self.tickets.remaining(), before)
+        self.assertTrue(result["revoked"])
+        self.app.revoke.assert_called_once()
+        self.remote.save.assert_not_called()
+        with self.assertRaises(Blocked):
+            self.box_request("read-open", {}, selected["approval"])
+
+    @patch("fornivo.box_reopen.request")
+    def test_read_requires_confirmed_private_unchanged_pair(self, download):
+        for change in (
+            {"has_collaborations": True},
+            {"file_version": {"id": "90"}},
+            {"shared_link": {}},
+            {"name": "extra.zip"},
+            {"size": 99999999},
+        ):
+            selected = self.read_folder()
+            self.entries[0].update(change)
+            with self.assertRaises(Blocked):
+                self.box_request("read-open", {}, selected["approval"])
+        self.read_folder()
+        with self.assertRaises(Blocked):
+            self.box_request("read-open", {}, "open:other")
+        download.assert_not_called()
+        self.assertFalse(self.controller.sessions)
+
+    @patch("fornivo.box_reopen.request")
+    def test_remote_change_during_read_and_hash_mismatch(self, download):
+        selected = self.read_folder()
+
+        def race(*args, **kwargs):
+            self.entries[0]["file_version"]["id"] = "99"
+            return self.pair[download.call_count - 1]
+
+        download.side_effect = race
+        with self.assertRaises(Blocked):
+            self.box_request("read-open", {}, selected["approval"])
+        selected = self.read_folder()
+        download.side_effect = [b"?" * len(self.archive)]
+        with self.assertRaises(Blocked):
+            self.box_request("read-open", {}, selected["approval"])
+        self.assertFalse(self.controller.sessions)
 
     def test_verified_one_use_and_independent_download(self):
         consent = self.sign_in()
