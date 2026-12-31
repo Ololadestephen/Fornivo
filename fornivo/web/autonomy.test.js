@@ -1,0 +1,104 @@
+const test = require("node:test"),
+  assert = require("node:assert/strict");
+const { launchPilot } = require("./tests/pilot-browser.js");
+
+test("An opt-in plan sees the goal alone, runs locally and cannot send the draft", async (t) => {
+  const { browser, origin } = await launchPilot(t, false, true);
+  const page = await browser.newPage({ viewport: { width: 360, height: 760 } });
+  const posts = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST")
+      posts.push([new URL(r.url()).pathname, r.postData()]);
+  });
+  await page.goto(origin + "/workspace");
+  await page.selectOption("#goal", "handoff");
+  await page.setInputFiles("#picker", {
+    name: "private.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("A,B\n1,2"),
+  });
+  await page.check("#use-ai");
+  assert.ok(await page.isDisabled("#verify"));
+  await page.check("#approve");
+  await page.click("#verify");
+  await page.waitForSelector("#note-body");
+  assert.match(await page.innerText("#tool-log"), /AI pick.*receipt/s);
+  assert.match(await page.inputValue("#note-body"), /CSV.*2 rows/);
+  assert.ok(await page.isDisabled("#download"));
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    360,
+  );
+  assert.deepEqual(
+    posts.map((r) => r[0]),
+    ["/api/review", "/api/verify", "/api/ask"],
+  );
+  assert.equal(posts[2][1], "@plan/handoff");
+  await page.click("#restart");
+  await page.selectOption("#goal", "safe");
+  await page.setInputFiles("#picker", {
+    name: "next.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("A,B\n2,3"),
+  });
+  await page.route("**/api/ask", (r) =>
+    r.fulfill({ json: { tools: ["approve", "export"], remaining: 1 } }),
+  );
+  await page.check("#use-ai");
+  await page.check("#approve");
+  await page.click("#verify");
+  await page.waitForSelector("#download");
+  assert.match(await page.textContent("#tool-log"), /AI planning unavailable/);
+  assert.ok(await page.isDisabled("#to-box"));
+});
+
+test(
+  "Real local Calc with mock Fly preserves a historical quote, skips a repeat and traces the new source",
+  { skip: process.env.FORNIVO_CALC_TEST !== "1", timeout: 75000 },
+  async (t) => {
+    const { browser, origin } = await launchPilot(t);
+    const page = await browser.newPage();
+    const checks = [];
+    page.on("request", (r) => {
+      if (r.url().endsWith("/api/verify")) checks.push(r.url());
+    });
+    const earlier = await (
+      await page.request.get(origin + "/demo/rate3.zip")
+    ).body();
+    const pick = () =>
+      page.setInputFiles("#picker", {
+        name: "Earlier.zip",
+        mimeType: "application/zip",
+        buffer: earlier,
+      });
+    await page.goto(origin + "/workspace");
+    await page.check("#keep");
+    await page.check("#observations");
+    await pick();
+    await page.check("#approve");
+    await page.click("#verify");
+    await page.waitForSelector("#download");
+    await page.reload();
+    await page.selectOption("#goal", "current");
+    await pick();
+    await page.getByText(/Checked the original ZIP/).waitFor();
+    assert.equal(checks.length, 1);
+    assert.ok(await page.isDisabled("#verify"));
+    await page.click("#restart");
+    await page.selectOption("#goal", "explain");
+    await page.click("#sample");
+    await page
+      .getByText(/changed from 3 to 4.*previously refreshed to 30/)
+      .waitFor();
+    assert.equal(checks.length, 1);
+    await page.check("#approve");
+    await page.click("#verify");
+    await page.waitForSelector("#download");
+    assert.match(
+      await page.innerText("#tool-log"),
+      /previously refreshed to 30.*refreshed to 40/,
+    );
+    assert.equal(checks.length, 2);
+    assert.ok(await page.isDisabled("#download"));
+  },
+);

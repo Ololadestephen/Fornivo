@@ -5,9 +5,17 @@ import { boxSave, sha256 } from "./box-save.js";
 import { $, esc, icon, main } from "./shared.js";
 
 import { releaseMemory } from "./agent/memory.js";
-import { assess, reviewAction } from "./agent/assessment.js";
+import { inspectSelection } from "./agent/controller.js";
+import {
+  goalPicker,
+  nextSteps,
+  reviewSteps,
+  executeInvestigation,
+} from "./agent/workspace.js";
+import { reviewAction } from "./agent/assessment.js";
 const memory = releaseMemory();
 const stage = $("#stage");
+let goal = "safe";
 let files = [],
   ticket = "",
   busy = false;
@@ -174,6 +182,7 @@ function upload(target = "") {
     0,
     `<div class="intro"><h1>${target ? instruction.action : "Verify your files"}</h1>
  <p>${target ? `Your report needs <strong>${esc(target)}</strong>. ${instruction.reason}` : "Check linked workbooks or a plain table. Download the ZIP or save to Box. Reviewing files uses no attempts."}</p></div>
+ ${target ? "" : goalPicker(goal)}
  <div class="drop"><input id="picker" type="file" hidden ${target ? 'accept=".xlsx"' : 'multiple accept=".xlsx,.zip,.csv,.tsv"'}>
  <div class="actions">${button("choose", target ? "Choose source" : "Choose files")}
  ${target ? "" : button("sample", "Use sample files", null, "btn")}</div>
@@ -200,6 +209,9 @@ function upload(target = "") {
     drop = $(".drop");
   $("#choose").onclick = () => picker.click();
   if (!target) {
+    $("#goal").onchange = (e) => {
+      goal = e.target.value;
+    };
     $("#sample").onclick = trySample;
     showAvailability();
   }
@@ -286,6 +298,14 @@ async function review(selected, sample, recovery) {
   const { summary, missing } = response;
   if (missing) return upload(missing);
   const advice = memory.prior(summary);
+  const plan = await inspectSelection(
+    goal,
+    summary,
+    advice,
+    selected.length === 1 && /\.zip$/i.test(selected[0].name)
+      ? selected[0]
+      : null,
+  );
   const prior = advice.message;
   show(
     1,
@@ -298,12 +318,14 @@ async function review(selected, sample, recovery) {
  }
  ${recovery ? `<p class="fine">Searched locally. Found ${recovery.count} matching file name${recovery.count === 1 ? "" : "s"}. Confirmed the selected source fingerprint.</p>` : ""}
  ${findings(summary)}
+ ${nextSteps(plan)}
  ${list(summary)}
  <p class="fine" id="fingerprint-status">${prior ? "Fingerprint comparison complete." : "No matching prior check was available in this browser."}</p>
  <p>${summary.table ? "Two workers check the plain table before and after packaging. Data accuracy and formulas are outside this check." : "One Sprite opens the report without its source. A second Sprite opens the packaged files in LibreOffice Calc and refreshes the links."}</p>
  <p class="fine">Running this check uses one shared attempt.</p>
+ <label class="fine"><input id="use-ai" type="checkbox">Let NEAR AI prioritize follow-up checks. Sends only the goal and result category, using one of two questions. Optional.</label>
  ${consent("I approve these exact files for verification.")}
- <div class="actions">${button("verify", "Run verification", "shield")}${restart}</div>`,
+ <div class="actions">${button("verify", plan.pause ? "Run a fresh check" : "Investigate for me", "shield")}${restart}</div>`,
   );
   if ($("#prior-receipt"))
     $("#prior-receipt").onclick = () => saveReceipt(advice.receipt);
@@ -313,11 +335,19 @@ async function review(selected, sample, recovery) {
         ? "Checking the original table and its ZIP copy…"
         : "Checking the missing source and replaying the ZIP in Calc. Allow about a minute…",
       async () => {
-        const { receipt, delivery, box_ticket, question_ticket } = await send(
-          "verify",
-          "verify",
-        );
-        results(receipt, delivery, box_ticket, question_ticket, advice);
+        if (!$("#approve").checked)
+          throw Error("Approve the reviewed files first.");
+        const { receipt, delivery, box_ticket, question_ticket, run } =
+          await executeInvestigation({
+            plan,
+            selection: summary,
+            advice,
+            requested: $("#use-ai").checked,
+            phase: $("#phase"),
+            verify: () => send("verify", "verify"),
+          });
+        results(receipt, delivery, box_ticket, question_ticket, advice, run);
+        main.scrollIntoView({ block: "start" });
       },
     ),
   );
@@ -426,10 +456,10 @@ function saveReceipt(receipt) {
   );
 }
 
-function results(receipt, delivery, boxTicket, questionTicket, advice) {
+function results(receipt, delivery, boxTicket, questionTicket, advice, run) {
   const { selection: s, result: r } = receipt;
   const refresh = r.readiness === "REFRESH REQUIRED";
-  const assessment = assess(receipt);
+  const { assessment } = run;
   const prior = advice.message;
   memory.remember(s, receipt);
   show(
@@ -438,13 +468,14 @@ function results(receipt, delivery, boxTicket, questionTicket, advice) {
  <p class="${refresh ? "alert" : "success"}"><strong>${esc(assessment.action)}.</strong> ${esc(assessment.reason)}</p>
  ${assessment.changes.length > 1 ? `<details class="trace"><summary>${assessment.changes.length} cells need review</summary><ul>${assessment.changes.map((c) => `<li>${esc(c.reason)}</li>`).join("")}</ul></details>` : ""}
  ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}${observations(s, r, receipt.checked, advice, assessment)}
+ ${reviewSteps(run)}
  <details id="ask"></details>
  ${memory.problem ? `<p class="fine">${esc(memory.problem)}</p>` : ""}
  ${consent("I approve export of the whole original files." + (refresh ? " I understand that recipients must refresh links." : ""))}
  <div class="actions">${button("download", "Download ZIP")}<button type="button" id="to-box" class="btn" disabled>Save to Box</button>${button("receipt", "Save receipt", "receipt", "btn")}${restart}</div>
  <p class="fine">Send the ZIP with its receipt. Recipients can <a class="sample-link" href="/releases" target="_blank" rel="noopener">check the release</a> without using an attempt.</p>`,
   );
-  mountQuestions($("#ask"), receipt, assessment, prior, questionTicket);
+  mountQuestions($("#ask"), receipt, assessment, prior, questionTicket, run);
   $("#receipt").onclick = () => saveReceipt(receipt);
   async function approvedZip() {
     if (!$("#approve").checked)

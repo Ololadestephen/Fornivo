@@ -372,3 +372,41 @@ footer summary {
 .candidate:hover {
   border-color: var(--accent);
 }
+#stage .goal label {
+  min-height: 0;
+  margin: 0 0 var(--xs);
+  font-weight: 600;
+}
+.goal select {
+  width: 100%;
+  padding: 12px;
+  background: var(--white);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: var(--small);
+  color: var(--ink);
+  margin-bottom: var(--md);
+}
+.plan {
+  padding: var(--md);
+  margin: var(--md) 0;
+  border-left: 3px solid var(--accent);
+  background: var(--tint);
+  font-size: var(--small);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+#stage .plan p {
+  margin: var(--xs) 0 0;
+  font-size: inherit;
+  line-height: 1.45;
+}
+.plan summary {
+  font-weight: 600;
+  color: var(--deep);
+  font-size: inherit;
+}
+#phase {
+  color: var(--deep);
+  font-weight: 600;
+}

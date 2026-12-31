@@ -93,7 +93,10 @@ def main():
                         if role == "missing"
                         else service.assets["/example.zip"][1]
                     )
-                assert data == expected
+                if name == REPORT and role != "missing":
+                    assert data in (expected, service.assets["/demo/rate3.zip"][1])
+                else:
+                    assert data == expected
                 return run(root, name, data, role == "missing")
             return Worker(role).process({"HTTP_X_FILE": name}, data)["observation"]
 

@@ -1,0 +1,80 @@
+import { esc } from "../shared.js";
+import { ask } from "./ask.js";
+import { goals, investigateReceipt } from "./controller.js";
+
+export function goalPicker(goal) {
+  return `<div class="goal"><label for="goal">What should I investigate?</label><select id="goal">${Object.entries(
+    goals,
+  )
+    .map(
+      ([key, title]) =>
+        `<option value="${key}" ${key === goal ? "selected" : ""}>${title}</option>`,
+    )
+    .join("")}</select></div>`;
+}
+
+const labels = {
+  compare_versions: "Compared versions",
+  trace_discrepancy: "Traced the source",
+  inspect_control: "Reviewed the missing file test",
+  check_delivery: "Checked the handoff",
+  draft_recipient_note: "Prepared a note",
+};
+export function nextSteps(plan) {
+  return `<div class="plan"><strong>${esc(goals[plan.goal])}</strong>
+ ${plan.steps.map((step) => `<p>${esc(step)}</p>`).join("")}
+ <p id="phase" role="status">${plan.pause ? "Paused here. No attempt used. A fresh check is optional." : "Waiting for your approval."}</p></div>`;
+}
+export function reviewSteps(run) {
+  const label = run.model
+    ? "NEAR AI prioritized the marked steps. All analysis ran locally."
+    : run.requested
+      ? "AI planning unavailable. Used the local plan."
+      : "Local plan";
+  return `<details id="tool-log" class="plan" ${run.goal === "safe" ? "" : "open"}><summary>${esc(goals[run.goal])} · ${run.steps.length} follow-up steps</summary>
+ <p>${label}</p>${run.steps.map((step) => `<p><strong>${labels[step.tool]}${step.selected ? " · AI pick" : ""}</strong> ${esc(step.detail)}</p>`).join("")}</details>`;
+}
+
+export async function executeInvestigation({
+  plan,
+  advice,
+  selection,
+  verify,
+  requested,
+  phase,
+}) {
+  phase.textContent = selection.table
+    ? "Checking the table and its packaged bytes…"
+    : "Running the missing source and packaged workbook checks…";
+  let checked = false;
+  try {
+    const response = await verify();
+    checked = true;
+    const { receipt, delivery, question_ticket } = response;
+    let proposed;
+    if (requested && question_ticket) {
+      phase.textContent =
+        "Checks complete. Asking NEAR AI to prioritize local actions…";
+      try {
+        proposed = (await ask(question_ticket, "@plan/" + plan.goal)).tools;
+      } catch {
+        proposed = [];
+      }
+    }
+    phase.textContent = "Checking the receipt and preparing the review…";
+    const run = investigateReceipt({
+      goal: plan.goal,
+      selection,
+      receipt,
+      delivery,
+      advice,
+      proposed,
+    });
+    return { ...response, run: { ...run, goal: plan.goal, requested } };
+  } catch (err) {
+    phase.textContent = checked
+      ? "The result could not be reconciled. Export blocked. Start a new review."
+      : "Verification stopped. Check the error below. No automatic retry.";
+    throw err;
+  }
+}

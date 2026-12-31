@@ -149,7 +149,7 @@ export function explain(topics, answers) {
   return steps.map((t) => answers[t]).join(" ");
 }
 
-async function ask(ticket, query) {
+export async function ask(ticket, query) {
   const response = await fetch("/api/ask", {
     method: "POST",
     credentials: "omit",
@@ -166,7 +166,7 @@ async function ask(ticket, query) {
   return response.json();
 }
 
-export function mountQuestions(panel, receipt, assessment, prior, ticket) {
+export function mountQuestions(panel, receipt, assessment, prior, ticket, run) {
   const answers = explanations(receipt, assessment, prior);
   panel.innerHTML = `<summary>Ask Fornivo</summary>
     <div class="quick"><button data-topic="next,impact,draft">Plan my review and draft a note</button><button data-topic="impact">What should I review?</button><button data-topic="next">What should I check next?</button><button data-topic="draft">Draft recipient note</button><button data-topic="recipient">How do I send it?</button><button data-topic="versions">What changed?</button></div>
@@ -209,10 +209,19 @@ export function mountQuestions(panel, receipt, assessment, prior, ticket) {
         present(topics, explain(topics, answers), "Local answer");
       }),
   );
+  if (run?.draft) {
+    present(["draft"], run.draft, "Local answer");
+    panel.querySelector("summary").textContent =
+      "Review recipient draft or ask Fornivo";
+    if (run.goal === "handoff") panel.open = true;
+  }
   if (!ticket) return;
   const input = panel.querySelector("#query"),
     send = panel.querySelector("#ask-ai"),
     left = panel.querySelector("#questions-left");
+  if (run?.requested)
+    left.textContent =
+      "Planning requested. Up to one AI question left for this check.";
   send.onclick = async () => {
     const query = input.value.trim();
     if (!query || new TextEncoder().encode(query).length > 320) {
