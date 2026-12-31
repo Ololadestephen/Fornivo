@@ -94,6 +94,12 @@ class OAuthTests(unittest.TestCase):
     def test_download_redirect_bounds_and_redaction(self, send):
         for link, reason in (
             ("https://dl8.boxcloud.com/d/secret", "dl8.boxcloud.com"),
+            (
+                "https://public.boxcloud.com.invalid/d/secret",
+                "unapproved download host",
+            ),
+            ("https://public.boxcloud.com:80/d/secret", "unapproved download host"),
+            ("https://public.boxcloud.com/secret", "unexpected download path"),
             ("https://dl.boxcloud.com/other/secret", "unexpected download path"),
             ("https://dl.boxcloud.com:8080/d/secret", "unapproved download host"),
             ("https://user:secret@dl.boxcloud.com/d/1", "unapproved download host"),
@@ -125,6 +131,26 @@ class OAuthTests(unittest.TestCase):
             with self.subTest(target=target), self.assertRaises(Blocked):
                 request(API, target, 10, token=token, form=form)
         response.getheader.assert_not_called()
+
+    @patch("fornivo.box_transfer.http.client.HTTPSConnection")
+    def test_box_public_download_is_a_single_bare_get(self, connection):
+        host = "public.boxcloud.com"
+        for options in ({"token": "test"}, {"form": {"data": "test"}}, {"form": {}}):
+            with self.assertRaises(Blocked):
+                request(host, "/d/one", 10, **options)
+        connection.assert_not_called()
+        first, second = Mock(), Mock()
+        connection.side_effect = [first, second]
+        first.getresponse.return_value.status = 302
+        first.getresponse.return_value.getheader.return_value = (
+            "https://public.boxcloud.com/d/one?two=3"
+        )
+        second.getresponse.return_value.status = 302
+        with self.assertRaises(Blocked):
+            request(API, "/2.0/files/1/content?version=2", 10, token="test")
+        connection.assert_called_with(host, timeout=20)
+        second.request.assert_called_once_with("GET", "/d/one?two=3", None, {})
+        second.getresponse.return_value.getheader.assert_not_called()
 
     @patch("fornivo.box_transfer.http.client.HTTPSConnection")
     def test_mock_redirect_never_forwards_authorization(self, connection):

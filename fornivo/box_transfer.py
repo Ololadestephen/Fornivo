@@ -7,17 +7,17 @@ from urllib.parse import urlencode, urlsplit
 from fornivo.box_endpoints import API
 from fornivo.scope import Blocked, require
 
-DOWNLOAD_HOST = "dl.boxcloud.com"
+DOWNLOAD_HOSTS = frozenset({"dl.boxcloud.com", "public.boxcloud.com"})
 # These names are for safe error messages only. Never connect to an alternate
 # host or expose an arbitrary Location header (it may contain a signed URL).
-OTHER_BOX_HOSTS = {f"dl{i}.boxcloud.com" for i in range(2, 21)} | {
-    "public.boxcloud.com"
-}
+OTHER_BOX_HOSTS = {f"dl{i}.boxcloud.com" for i in range(2, 21)}
 
 
-def is_download(host: str, path: str) -> bool:
+def is_download(host: str, path: str, token: str, form: dict | None) -> bool:
     return (
         host == API
+        and bool(token)
+        and form is None
         and re.fullmatch(r"/2\.0/files/[0-9]{1,32}/content\?version=[0-9]{1,32}", path)
         is not None
     )
@@ -27,7 +27,7 @@ def box_request(
     host: str, path: str, limit: int, *, token: str = "", form: dict | None = None
 ) -> bytes:
     require(
-        host in {API, DOWNLOAD_HOST} and (host == API or not (token or form)),
+        host == API or (host in DOWNLOAD_HOSTS and not token and form is None),
         "Invalid Box endpoint",
     )
     headers = {"Authorization": "Bearer " + token} if token else {}
@@ -39,7 +39,7 @@ def box_request(
             "POST" if form else "GET", path, urlencode(form) if form else None, headers
         )
         response = conn.getresponse()
-        if response.status == 302 and token and not form and is_download(host, path):
+        if response.status == 302 and is_download(host, path, token, form):
             return follow_download(response.getheader("Location", ""), limit)
         if response.status == 401:
             raise Blocked("Box sign-in expired. Disconnect and reconnect.")
@@ -68,16 +68,17 @@ def follow_download(location: str, limit: int) -> bytes:
         raise Blocked(
             f"Box chose {authority}, which this pilot does not allow. Check local files instead."
         )
+    host = authority.removesuffix(":443")
     require(
-        authority in {DOWNLOAD_HOST, DOWNLOAD_HOST + ":443"},
+        host in DOWNLOAD_HOSTS,
         "Box returned an unapproved download host.",
     )
     require(
         redirect.path.startswith("/d/"),
-        "Box returned an unexpected download path on dl.boxcloud.com.",
+        f"Box returned an unexpected download path on {host}.",
     )
     return box_request(
-        DOWNLOAD_HOST,
+        host,
         redirect.path + ("?" + redirect.query if redirect.query else ""),
         limit,
     )
