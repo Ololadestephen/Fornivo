@@ -1,78 +1,70 @@
 # Fornivo
 
-**Fornivo is a spreadsheet verification agent.** It finds a report’s linked source, checks what a recipient sees in LibreOffice Calc, and packages both workbooks with their folder structure intact.
+**Catch stale spreadsheet totals before you send.** Fornivo is a personal agent that finds a report’s linked workbook, tests what a recipient sees in LibreOffice Calc and prepares the original files for handoff.
 
-[Try the interactive demo](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo) · [Open the workspace](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/workspace) · [See the Box reopen](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo#box)
+[Try the judge demo](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo) · [Open the workspace](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/workspace) · [Check a release](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/releases) · [Inspect the Box connector run](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo#box)
 
-[![Fornivo compares a workbook that opens at 20 and refreshes to 40](fornivo/web/preview.png)](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo)
+[![Switch a quote from its opening total of \$20,000 to its refreshed total of \$40,000](fornivo/web/preview.png)](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/)
 
-## The problem
+## Would you send this quote?
 
-Imagine sending a client a quote for ten days of work. The quote pulls a daily rate from a separate workbook. Yesterday you changed the rate from \$2,000 to \$4,000. The quote still opens at \$20,000.
+A client is buying ten days of work. Your quote still uses the old daily rate of \$2,000. The supplier has changed it to \$4,000 in a separate workbook. Your client can open the quote, approve \$20,000 and later refresh the link to see **\$40,000**.
 
-Your client might approve \$20,000, refresh the links and see \$40,000, or be unable to refresh because the rates file is missing. Opening the quote on your own computer can miss the problem because the source is still there.
+Sending only the report makes the mistake harder to spot. The old total still looks plausible when the source is missing. Fornivo tests both deliveries, shows which cell changed and recommends holding the quote until you confirm the rate.
 
-Fornivo tests the handoff before you send it. It tells you which files to include, which numbers change on refresh, and what the recipient needs to do.
+## Try it in a minute
+
+The [interactive demo](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo) uses recorded synthetic checks. It needs no sign-in, verification attempt or model call.
+
+1. [Remove the source](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo#cases-start). Predict whether the total will refresh, then reveal the recorded result.
+2. [Replay the supplier’s rate change](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo#history). Check why the earlier ZIP still produces \$30,000 offline.
+3. [Try a matching quote](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo#matched). Download the separate sample ZIP and receipt. [Check them together](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/releases?sample=1) or switch receipts to see a mismatch.
+4. [Inspect the Box run](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo#box). Compare the saved and reopened file hashes.
+
+For a second example, [review a department budget](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo#budget). A staffing change takes the total from \$85,000 to \$92,500. This example and the downloadable matching quote use local Calc recordings.
 
 ## What the agent does
 
-1. **Finds the source.** Upload a report and Fornivo reads its links to identify the workbook it needs. You can also upload both files together or as a ZIP.
-2. **Asks for approval.** Review the file paths, linked cells and file hashes before running a check. Approval covers the entire files, including data outside the linked cells.
-3. **Tests the handoff.** One private Fly Sprite opens the report without its source. A second opens the packaged files and refreshes the links. Fornivo compares the saved values, the initial display and the recalculated results.
-4. **Prepares the release.** Review the result and approve the export separately. Download the ZIP or choose **Save to Box** to put the ZIP, verification receipt and recipient instructions in a new private folder.
+- **Traces dependencies.** Add a report to the [workspace](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/workspace). Fornivo identifies the source path and linked cells. Supply the source, or upload the pair together in a ZIP. Review the exact files and hashes before approving verification.
+- **Tests the handoff.** One private Fly Sprite opens the report without its source. A second opens the package and refreshes its links. Fornivo compares saved values, initial displays and recalculated results.
+- **Plans the review.** Expand **What Fornivo checked** to inspect the evidence. **Plan my review and draft a note** points to the affected input and prepares recipient instructions. You decide whether the business figures are right.
+- **Prepares a release.** Approve export separately. Download the ZIP and save the receipt, or use **Save to Box** to create a private folder with the ZIP, receipt and instructions. The ZIP preserves the original bytes and relative paths.
 
-The original files stay byte-for-byte unchanged. If the receipt says **REFRESH REQUIRED**, extract both workbooks together, preserve their folders and refresh trusted links in Calc before relying on the figures.
+### How to read the result
 
-## What happened when we reopened a release from Box
+Five independent Fly Sprites ran the following checks with LibreOffice Calc 26.2.7.3. Each workbook unit represents \$1,000 in the example. [Inspect the recorded observations](fornivo/web/demo.json).
 
-On December 30, 2026, we used **Save to Box** to put the synthetic rate 4 release in a private folder. On December 31, we signed in again and used **Reopen from Box** on the live site.
-
-- The ZIP and `Verification.json` matched the original save by Box file ID, version ID and SHA-256. Both workbooks inside the ZIP also matched the receipt.
-- Fornivo downloaded only those two files, made no changes in Box and confirmed that access was revoked.
-- **REFRESH REQUIRED** still applied. The receipt recorded **20 saved, 20 on open and 40 after refresh**. Reopening checked the saved release without running Calc again or checking for newer inputs.
-
-[Check the sample ZIP in your browser](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo#box) or compare `oauth_save.payload_sha256` with `oauth_reopen.download_sha256` in the [public summary](fornivo/web/demo.json). Neither requires a Box account or a verification attempt.
-
-## Check a release you received
-
-Open [Check a release](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/releases) and select the ZIP with `Verification.json` or `Fornivo-receipt.json`. Your browser checks the SHA-256 hash of the ZIP and of each file inside it. Local copies stay in the tab.
-
-If you saved the release in Box, choose **Reopen from Box**. [Box requires read and write permission for downloads](https://developer.box.com/guides/api-calls/permissions-and-errors/scopes). Fornivo uses a separate client that only reads during reopening. Sign in using the same browser, select a private release folder you own and confirm the ZIP and receipt versions. Fornivo checks the versions before and after downloading those two files through the controller. Keep the original three-file folder intact.
-
-Add another release to compare files, recorded cell values or table dimensions. [Try it with the two recorded samples](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/releases?sample=1) and deliberately switch receipts to see a mismatch. These checks use no verification attempts.
-
-A match establishes that the bytes agree with the receipt. Get the receipt from a trusted sender. The check cannot authenticate the sender, recalculate formulas or establish whether newer source data exists.
-
-## See the difference
-
-In the [recorded demo](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/demo#history), a synthetic report multiplies a linked rate by ten. Five independent Fly Sprites ran these checks in LibreOffice Calc 26.2.7.3.
-
-| Test | Saved in the report | On opening | After refresh |
+| Package | Saved | On open | After refresh |
 | --- | ---: | ---: | ---: |
 | Source missing | 20 | 20 | Blocked |
-| Rate of 3 | 20 | 20 | 30 |
-| Rate changed to 4 | 20 | 20 | 40 |
-| Earlier ZIP reopened offline | 20 | 20 | 30 |
-| Separate report saved with the correct total | 30 | 30 | 30 |
+| Rate 3 | 20 | 20 | 30 |
+| Rate 4, same report | 20 | 20 | 40 |
+| Rate 3 ZIP replayed offline | 20 | 20 | 30 |
+| Separate report saved at 30 | 30 | 30 | 30 |
 
-The earlier ZIP still reproduces **30** after the rate changes. Its receipt covers those exact files. The new rate needs its own check, even though the same report opens at **20** in both packages.
+**Currentness** asks whether the checked files still match. A changed source needs another check. The earlier receipt remains evidence for the original versions. Fornivo compares files when you bring them back. It does no background monitoring.
 
-## Supported files
+**Recipient readiness** asks whether the numbers agree on the tested engine. The rate 4 package was current when checked and still required a refresh. For **REFRESH REQUIRED**, confirm the source, extract both files together and refresh trusted links in Calc before relying on the total. Excel may behave differently.
 
-| Input | What Fornivo checks |
+## Where Fly and Box fit
+
+| Path | What runs |
 | --- | --- |
-| Linked XLSX report and one numeric XLSX source | Up to 64 direct, relative cell links with simple arithmetic. Macros, online sources and complex formulas are unsupported. |
-| One UTF-8 CSV or TSV | Row widths, row and column counts, and whether the original bytes survive packaging. This is a structure check only. |
+| [Fly Box connector](fornivo/live_box.py) | In the recorded integration, a private controller retrieved pinned versions of both synthetic workbooks. Five isolated Sprites ran the checks above with no Box grants or internet access. A separate connector save checked all three files on readback. |
+| [Public verification](fornivo/worker_api.py) | The web Sprite handles uploads and approvals. Two private calculation Sprites use temporary Calc profiles with macros disabled. The workers have no Box access. |
+| [Save](fornivo/box_cloud.py) and [reopen](fornivo/box_reopen.py) | Visitors authorize their own Box account through OAuth for one operation. The public workspace has no access to the fixture connector. |
 
-The public workspace accepts files up to 2 MiB each and ZIPs up to 4 MiB. **Use non-sensitive files only.** Uploads go to Fly for processing. You can verify and download without an account. Save your receipt before leaving.
+In a live OAuth test we saved the rate 4 release on December 30, 2026 and reopened it on December 31. The ZIP and receipt matched by Box file ID, version and SHA-256. Both workbooks matched the receipt. Access was revoked. **Reopening checks integrity.** It leaves the original refresh warning in place and does no new calculation.
 
-Workbook results describe the tested version of Calc. Excel may behave differently. A successful check cannot establish whether the underlying rates or business assumptions are correct.
+To reopen your own release, keep the three-file folder intact. Open [Check a release](https://fornivo-9c4a66d3-web-b6uoj.sprites.app/releases), choose **Reopen from Box**, sign in using the same browser and confirm the ZIP and receipt versions. [Box requires read and write permission for downloads](https://developer.box.com/guides/api-calls/permissions-and-errors/scopes). The reopen client only reads. You can also compare a local ZIP and receipt entirely in your browser. Get the receipt from a trusted sender since a hash match cannot authenticate its author.
 
-## How it works
+## Scope and privacy
 
-- **Python** resolves [workbook links](fornivo/xlsx.py), builds a reproducible ZIP and [checks the observed results](fornivo/readback.py) against the approved files.
-- **Fly Sprites** isolate the two [verification workers](fornivo/worker_api.py). They use temporary Calc profiles with macros disabled and have no Box access.
-- **Box** serves two roles. The [recorded integration](fornivo/live_box.py) used the Fly Box connector to retrieve specific file versions. The public workspace uses a separate [OAuth controller](fornivo/box_cloud.py) for optional, one-time saves and a separate download session to [reopen saved versions](fornivo/box_reopen.py).
+- **Linked XLSX** supports one report and one numeric source, up to 64 direct relative cell links and simple arithmetic. Macros, online sources and complex formulas are unsupported. See the [resolver](fornivo/xlsx.py) and [result checks](fornivo/readback.py).
+- **CSV and TSV** support a single UTF-8 table. Fornivo checks row widths, dimensions and byte preservation. It cannot establish whether the data is correct.
+- **Use non-sensitive files only.** The hosted workspace sends whole files to Fly for temporary processing. The app retains approval hashes, file set digests, expiry times and usage counts. Approvals expire after 15 minutes. Save your receipt before leaving.
+- **History** compares recent checks in the tab. Optional device history remembers fingerprints and dates for up to five checks across reloads. Clear it in the workspace. A remembered fingerprint cannot authorize export.
+- **Ask Fornivo** answers preset questions locally. Optional **Ask with AI** sends your typed question and result category to NEAR AI. Keep private details out of the question. The [model selects review topics](fornivo/near.py) and the [browser drafts the response](fornivo/web/agent/ask.js) from observations. The model cannot access Box, change the verdict or approve an export.
 
 ## Run locally
 
@@ -87,14 +79,18 @@ python3 -m pip install -r requirements.txt
 python3 -m tests.pilot_local
 ```
 
-Open the printed address and choose **Judge demo**. This local server replays recorded results and mocks the Fly connection. It requires no cloud credentials. Use the hosted workspace for a fresh check on Fly Sprites.
+Open the printed address and choose **Judge demo**. This loopback test server uses mocked cloud services and needs no credentials. Use the hosted workspace for a fresh Fly check.
 
-## Tests
-
-Stop the local server with Ctrl+C, then run the Python suite from the repository root.
+Stop the server with Ctrl+C and run the test suite from the repository root.
 
 ```sh
-python3 -m unittest -v
+python3 -m unittest discover -s tests -t .
 ```
 
-The tests cover dependency resolution, missing or changed inputs, ZIP integrity, approval boundaries and the recorded examples. Local calculation tests require LibreOffice, its Java UNO bridge and a JDK. They skip when those prerequisites are unavailable.
+To reproduce the generated budget and matching quote with real local calculations, install LibreOffice, its Java UNO bridge and a JDK. The following commands print the results, then start the local workspace with Calc enabled for generated fixtures only.
+
+```sh
+python3 -m tests.budget_record
+python3 -m tests.budget_record --matched
+FORNIVO_CALC_TEST=1 python3 -m tests.pilot_local
+```
