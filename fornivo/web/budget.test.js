@@ -54,3 +54,51 @@ test("The recorded budget loads on demand and refuses a substituted ZIP without 
   assert.ok(await page.isHidden("#budget-body"));
   assert.deepEqual(requests, []);
 });
+
+test(
+  "A budget ZIP from the demo verifies in the real workspace with local Calc and mocked Fly and NEAR",
+  { skip: process.env.FORNIVO_CALC_TEST !== "1" },
+  async (t) => {
+    const { browser, origin } = await launchPilot(t, false, true);
+    const page = await browser.newPage({
+      viewport: { width: 360, height: 820 },
+    });
+    await page.goto(origin + "/demo#budget");
+    await page.click("#budget summary");
+    const buffer = await downloadBytes(page, "#budget-download");
+    await page.goto(origin + "/workspace");
+    await page.setInputFiles("#picker", {
+      name: "Budget.zip",
+      mimeType: "application/zip",
+      buffer,
+    });
+    await page.check("#approve");
+    await page.click("#verify");
+    await page.click("#ask summary");
+    const ask = async (question) => {
+      await page.fill("#query", question);
+      await Promise.all([
+        page.waitForResponse((r) => r.url().endsWith("/api/ask")),
+        page.click("#ask-ai"),
+      ]);
+    };
+    await ask("Where should I look?");
+    await page.getByText(/AI-selected explanation.*Payroll!D8/).waitFor();
+    assert.match(
+      await page.innerText("#reply"),
+      /Planning\/Staffing.xlsx.*82500.*Operations!C6/,
+    );
+    await ask("Write a note");
+    await page.waitForSelector("#note-body");
+    assert.match(
+      await page.inputValue("#note-body"),
+      /Refresh trusted links.*Operations!C6.*85000.*92500/,
+    );
+    assert.ok(await page.isDisabled("#download"));
+    assert.ok(await page.isDisabled("#ask-ai"));
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      360,
+    );
+  },
+);

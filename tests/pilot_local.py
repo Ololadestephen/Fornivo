@@ -11,6 +11,7 @@ from waitress import create_server
 
 from fornivo.box_cloud import App
 from fornivo.box_session import Controller
+from fornivo.budget_sample import BUDGET, budget
 from fornivo.calculate import run
 from fornivo.guidance import Guidance
 from fornivo.pilot import Pilot
@@ -80,12 +81,19 @@ def main():
 
         def mock_transport(role, name, data):
             if name.endswith(".xlsx"):
-                expected = (
-                    package(4)[REPORT]
-                    if role == "missing"
-                    else service.assets["/example.zip"][1]
-                )
-                assert bridge and data == expected and name == REPORT
+                assert bridge and name in (REPORT, BUDGET)
+                if name == BUDGET:
+                    candidate = budget()
+                    expected = (
+                        candidate.report if role == "missing" else candidate.archive()
+                    )
+                else:
+                    expected = (
+                        package(4)[REPORT]
+                        if role == "missing"
+                        else service.assets["/example.zip"][1]
+                    )
+                assert data == expected
                 return run(root, name, data, role == "missing")
             return Worker(role).process({"HTTP_X_FILE": name}, data)["observation"]
 
@@ -112,7 +120,14 @@ def main():
             web.controller = Controller(app)
         if os.environ.get("FORNIVO_ASK_TEST") == "mock":
             web.guidance = Guidance(
-                web.origin, tickets.deadline, Mock(return_value=["impact", "recipient"])
+                web.origin,
+                tickets.deadline,
+                Mock(
+                    side_effect=lambda state, question: {
+                        "Where should I look?": ["next"],
+                        "Write a note": ["draft"],
+                    }.get(question, ["impact", "recipient"])
+                ),
             )
         service = application(web)
         server = create_server(service, host="127.0.0.1", port=0)
