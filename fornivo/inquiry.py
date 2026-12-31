@@ -65,6 +65,11 @@ def choices(frame: dict) -> list[str]:
         require(tool in probes and outcome in OUTCOMES[tool], INVALID)
         probes.remove(tool)
     actions = probes if len(seen) < 2 else []
+    return [*actions, *recoveries(seen, frame["history"])]
+
+
+def recoveries(seen: list[str], history: bool) -> list[str]:
+    actions = []
     if "source:changed" in seen:
         actions.append("supplier")
     if "ceiling:over" in seen:
@@ -75,7 +80,7 @@ def choices(frame: dict) -> list[str]:
         or any(x.startswith("impact:") for x in seen)
     ):
         actions.append("recipient")
-    if seen and (not frame["history"] or "versions:unknown" in seen):
+    if seen and (not history or "versions:unknown" in seen):
         actions.append("history")
     return [*actions, "stop"]
 
