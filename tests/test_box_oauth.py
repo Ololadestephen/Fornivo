@@ -110,6 +110,23 @@ class OAuthTests(unittest.TestCase):
         send.assert_called_once_with("dl.boxcloud.com", "/d/one?two=3", 10)
 
     @patch("fornivo.box_transfer.http.client.HTTPSConnection")
+    def test_only_an_authenticated_pinned_get_can_follow_a_redirect(self, connection):
+        response = connection.return_value.getresponse.return_value
+        response.status = 302
+        path = "/2.0/files/1/content?version=2"
+        for target, token, form in (
+            (path, "", None),
+            (path, "test", {"field": "value"}),
+            (path + "&other=3", "test", None),
+            ("/2.0/files/1/content?", "test", None),
+            ("/2.0/files/1/other/content?version=2", "test", None),
+            ("/2.0/files/1/content?version=latest", "test", None),
+        ):
+            with self.subTest(target=target), self.assertRaises(Blocked):
+                request(API, target, 10, token=token, form=form)
+        response.getheader.assert_not_called()
+
+    @patch("fornivo.box_transfer.http.client.HTTPSConnection")
     def test_mock_redirect_never_forwards_authorization(self, connection):
         first, second = Mock(), Mock()
         connection.side_effect = [first, first, second]

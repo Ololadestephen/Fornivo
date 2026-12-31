@@ -1,6 +1,7 @@
 """Bounded Box API transport. Only bare GET requests can follow a download redirect."""
 
 import http.client
+import re
 from urllib.parse import urlencode, urlsplit
 
 from fornivo.box_endpoints import API
@@ -15,7 +16,11 @@ OTHER_BOX_HOSTS = {f"dl{i}.boxcloud.com" for i in range(2, 21)} | {
 
 
 def is_download(host: str, path: str) -> bool:
-    return host == API and path.startswith("/2.0/files/") and "/content?" in path
+    return (
+        host == API
+        and re.fullmatch(r"/2\.0/files/[0-9]{1,32}/content\?version=[0-9]{1,32}", path)
+        is not None
+    )
 
 
 def box_request(
@@ -34,7 +39,7 @@ def box_request(
             "POST" if form else "GET", path, urlencode(form) if form else None, headers
         )
         response = conn.getresponse()
-        if response.status == 302 and is_download(host, path):
+        if response.status == 302 and token and not form and is_download(host, path):
             return follow_download(response.getheader("Location", ""), limit)
         if response.status == 401:
             raise Blocked("Box sign-in expired. Disconnect and reconnect.")
