@@ -37,34 +37,29 @@ def command(identity: str, module: str, args: list[str]) -> list[str]:
     ]
 
 
-def launch(args: list[str]) -> None:
-    if len(args) != 5 or not args[0].startswith("https://") or not sys.flags.isolated:
-        raise SystemExit("Invalid launcher configuration")
-    web, private = socket.socketpair()
+def private_service(identity: str, module: str, argument: str) -> socket.socket:
+    web, child = socket.socketpair()
     if os.fork() == 0:
         web.close()
         os.chdir("/")
-        private.set_inheritable(True)
-        os.execv(
-            PRIV, command(CONTROLLER_ID, "box_bridge", [str(private.fileno()), args[0]])
-        )
-    private.close()
-    web.set_inheritable(True)
-    channels = [str(web.fileno())]
+        child.set_inheritable(True)
+        os.execv(PRIV, command(identity, module, [str(child.fileno()), argument]))
+    child.close()
+    return web
+
+
+def launch(args: list[str]) -> None:
+    if len(args) != 5 or not args[0].startswith("https://") or not sys.flags.isolated:
+        raise SystemExit("Invalid launcher configuration")
+    channels = [private_service(CONTROLLER_ID, "box_bridge", args[0])]
     if Path("/etc/fornivo-near/inference.key").is_file():
-        guide, child = socket.socketpair()
-        if os.fork() == 0:
-            web.close()
-            guide.close()
-            child.set_inheritable(True)
-            os.chdir("/")
-            os.execv(
-                PRIV, command(GUIDE_ID, "guidance", [str(child.fileno()), args[-1]])
-            )
-        child.close()
-        guide.set_inheritable(True)
-        channels.append(str(guide.fileno()))
-    os.execv(PRIV, command("nobody", "public", [*args, *channels]))
+        channels.append(private_service(GUIDE_ID, "guidance", args[-1]))
+    # Only expose the parent ends to HTTP after both helpers have exec'd with
+    # close-on-exec descriptors. Never pass a Box socket to the model runtime.
+    for channel in channels:
+        channel.set_inheritable(True)
+    descriptors = [str(channel.fileno()) for channel in channels]
+    os.execv(PRIV, command("nobody", "public", [*args, *descriptors]))
 
 
 if __name__ == "__main__":

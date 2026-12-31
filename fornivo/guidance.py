@@ -93,7 +93,7 @@ class Guidance:
             self.sessions[ticket] = (state, min(now + 900, self.deadline), 2)
             return ticket
 
-    def process(self, env: dict[str, str], data: bytes) -> dict:
+    def process(self, env: dict[str, str], data: bytes) -> dict[str, list[str] | int]:
         require(
             env.get("HTTP_ORIGIN") == self.origin
             and env.get("HTTP_X_APPROVE") == "ask-near"

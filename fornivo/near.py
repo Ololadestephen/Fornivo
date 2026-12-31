@@ -20,6 +20,7 @@ MAX_OUTPUT = 96
 INPUT_RATE = 150
 OUTPUT_RATE = 550
 MAX_INPUT = 4096
+TEMPLATE_ALLOWANCE = 1024
 RESERVE = 1_000_000
 BUDGET = 50_000_000
 OFFLINE = "Use the local explanation."
@@ -70,7 +71,7 @@ def request_body(state: str, question: str) -> bytes:
         }
     )
     # Bound even fully escaped text and leave ample room for the model chat template.
-    require(len(body) <= MAX_INPUT - 1024, OFFLINE)
+    require(len(body) <= MAX_INPUT - TEMPLATE_ALLOWANCE, OFFLINE)
     return body
 
 
@@ -103,7 +104,7 @@ def fetch(path: str, body: bytes | None = None, key: str = "") -> tuple[dict, st
         return json.loads(raw), reply.getheader("inference-id", "")
 
 
-def check_prices():
+def check_prices() -> None:
     models, _ = fetch("/v1/models")
     (model,) = [m for m in models["data"] if m["id"] == MODEL]
     pricing = model["pricing"]
@@ -143,7 +144,7 @@ class Meter:
                 "INSERT INTO calls(reserved) VALUES(?)", (RESERVE,)
             ).lastrowid
 
-    def record(self, slot: int, usage: dict, identifier: str):
+    def record(self, slot: int, usage: dict[str, int], identifier: str) -> None:
         prompt, completion = usage["prompt_tokens"], usage["completion_tokens"]
         require(
             type(prompt) is int
