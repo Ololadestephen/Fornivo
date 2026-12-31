@@ -49,7 +49,7 @@ export function investigate(data) {
       "quote",
     ),
     reason: `The client sees ${open} on open. Refreshing in LibreOffice Calc gives ${updated}, a ${gap} difference.`,
-    dependency: `${report} stayed identical. The daily rate in ${dependency} rose from ${dollars(earlier.source)} to ${dollars(latest.source)}.`,
+    dependency: `${report} still stores the original ${dollars(latest.saved / 10)} rate. ${dependency} held ${dollars(earlier.source)} at the first check and ${dollars(latest.source)} at the second.`,
     versions: `The earlier ZIP still gives ${old} offline. Its receipt covers the previous rate. The new total is ${increase} higher.`,
     missing: `Without the rates file, ${data.cell} still showed ${open}. Calc could not refresh it.`,
     handoff: `Please extract both workbooks together and keep the Inputs folder in place. Refresh trusted links in LibreOffice Calc before relying on the total. Expect ${updated} after refresh. If you still see ${open}, pause and check with me.`,

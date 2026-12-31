@@ -15,7 +15,7 @@ function showHistory(data, after, showFields) {
     ? "Hold the earlier quote. Its source is outdated."
     : "Current at the first check. Refresh required.";
   byId("change-note").textContent = after
-    ? `The report stayed identical. The source changed from ${rate3.source} to ${rate4.source}, raising the refreshed total by $${impact}. The old ZIP still reproduced ${replay.refreshed} offline. Its receipt cannot cover the new rate, so Fornivo checked a separate release.`
+    ? `The report stayed identical. The source changed from ${rate3.source} to ${rate4.source}, raising the refreshed total by $${impact}. The old ZIP still reproduced ${replay.refreshed} ($${replay.refreshed},000) offline. Its receipt cannot cover the new rate, so Fornivo checked a separate release.`
     : `At rate ${rate3.source}, the quote opened at $${rate3.opened},000 and refreshed to $${rate3.refreshed},000. The receipt covers this pair of workbooks.`;
   byId("review-new").hidden = !after;
   byId("inspect-replay").hidden = !after;

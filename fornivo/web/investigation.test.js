@@ -11,7 +11,7 @@ test("Distinguish the risk on open from the change between rates", () => {
   );
   assert.match(i.decision, /Hold/);
   assert.match(i.handoff, /Refresh trusted links/);
-  assert.match(i.dependency, /Inputs\/Rates.xlsx/);
+  assert.match(i.dependency, /\$2,000.*Inputs\/Rates.xlsx.*\$3,000.*\$4,000/);
   assert.match(i.missing, /could not refresh/);
   assert.match(i.versions, /\$30,000 offline/);
 });

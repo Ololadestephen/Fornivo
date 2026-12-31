@@ -80,7 +80,7 @@
                   <dd>10 days</dd>
                 </div>
                 <div>
-                  <dt>Saved daily rate</dt>
+                  <dt>Rate cached in the report</dt>
                   <dd>$2,000</dd>
                 </div>
                 <div class="total">
@@ -89,6 +89,7 @@
                 </div>
               </dl>
               <p>Linked file <strong>Inputs/Rates.xlsx</strong></p>
+              <p class="source-link">Each workbook unit represents $1,000.</p>
             </div>
           </div>
           <div class="brief" id="verdict" hidden>
@@ -124,7 +125,7 @@
               <h3>How Fornivo reached this decision</h3>
               <ol>
                 <li>
-                  <strong>Found the changed source</strong>
+                  <strong>Traced three daily rates</strong>
                   <p id="dependency"></p>
                 </li>
                 <li>
@@ -411,9 +412,9 @@
               Both file versions and SHA-256 hashes matched the original save.
             </p>
             <p>
-              <strong>Refresh required.</strong> The report opened at 20 and
-              refreshed to 40. Reopening checked file integrity without
-              recalculating.
+              <strong>Refresh required.</strong> The report opened at 20
+              ($20,000) and refreshed to 40 ($40,000) in Calc. Reopening checked
+              file integrity without recalculating.
             </p>
             <button class="btn primary" id="compare">Check sample ZIP</button>
             <p role="status" id="match">
