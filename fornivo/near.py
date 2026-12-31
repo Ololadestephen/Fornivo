@@ -9,6 +9,7 @@ from contextlib import closing
 from decimal import Decimal
 from pathlib import Path
 
+from fornivo import inquiry
 from fornivo.release import canonical
 from fornivo.scope import require
 
@@ -94,7 +95,9 @@ def validate_tools(value: dict, state: str) -> list[str]:
     return tools
 
 
-def request_body(state: str, question: str) -> bytes:
+def request_body(state: str, question: str | dict) -> bytes:
+    if isinstance(question, dict):
+        return chat(inquiry.PROMPT, inquiry.payload(state, question))
     require(
         state in STATES
         and isinstance(question, str)
@@ -109,13 +112,17 @@ def request_body(state: str, question: str) -> bytes:
         if planning
         else {"result": state, "question": question}
     )
+    return chat(TOOL_PROMPT if planning else SYSTEM, payload)
+
+
+def chat(prompt: str, payload: dict) -> bytes:
     body = canonical(
         {
             "model": MODEL,
             "temperature": 0,
             "max_tokens": MAX_OUTPUT,
             "messages": [
-                {"role": "system", "content": TOOL_PROMPT if planning else SYSTEM},
+                {"role": "system", "content": prompt},
                 {
                     "role": "user",
                     "content": json.dumps(payload, ensure_ascii=False),
@@ -220,7 +227,9 @@ class Meter:
             )
 
 
-def plan(key: str, meter: Meter, deadline: int, state: str, question: str) -> list[str]:
+def plan(
+    key: str, meter: Meter, deadline: int, state: str, question: str | dict
+) -> list[str] | str:
     body = request_body(state, question)
     require(bool(key) and time.time() < deadline, OFFLINE)
     check_prices()
@@ -229,5 +238,8 @@ def plan(key: str, meter: Meter, deadline: int, state: str, question: str) -> li
     meter.record(slot, result["usage"], identifier)
     (choice,) = result["choices"]
     require(choice["finish_reason"] == "stop", OFFLINE)
+    value = json.loads(choice["message"]["content"])
+    if isinstance(question, dict):
+        return inquiry.validate_choice(value, question)
     validate = validate_tools if question in GOALS else validate_plan
-    return validate(json.loads(choice["message"]["content"]), state)
+    return validate(value, state)

@@ -7,11 +7,13 @@ import socket
 import sqlite3
 import sys
 import time
+from dataclasses import dataclass
 from pathlib import Path
 from threading import Lock
 
+from fornivo.inquiry import OUTCOMES, choices, validate_choice
 from fornivo.near import GOALS, OFFLINE, Meter, plan, validate_plan, validate_tools
-from fornivo.release import canonical
+from fornivo.release import canonical, digest
 from fornivo.scope import Blocked, require
 
 KEY = Path("/etc/fornivo-near/inference.key")
@@ -27,7 +29,7 @@ class Planner:
         self.sock.settimeout(20)
         self.reader = sock.makefile("rb")
 
-    def __call__(self, state: str, question: str) -> list[str]:
+    def __call__(self, state: str, question: str | dict) -> list[str] | str:
         body = canonical([state, question])
         require(len(body) < LIMIT, OFFLINE)
         try:
@@ -36,6 +38,8 @@ class Planner:
         except (OSError, ValueError):
             self.sock.close()
             return []
+        if isinstance(question, dict):
+            return validate_choice(result, question) if result else ""
         validate = validate_tools if question in GOALS else validate_plan
         return validate(result, state) if result else []
 
@@ -52,7 +56,10 @@ def listen(sock: socket.socket, deadline: int) -> None:
             try:
                 state, question = json.loads(line)
                 topics = plan(key, meter, deadline, state, question)
-                result = {"tools" if question in GOALS else "topics": topics}
+                if isinstance(question, dict):
+                    result = {"action": topics}
+                else:
+                    result = {"tools" if question in GOALS else "topics": topics}
             except (
                 Blocked,
                 OSError,
@@ -69,12 +76,24 @@ def listen(sock: socket.socket, deadline: int) -> None:
             sock.sendall(canonical(result) + b"\n")
 
 
+@dataclass(frozen=True)
+class Grant:
+    state: str
+    expires: float
+    questions: int = 2
+    continuation: str = ""
+
+
+def signature(frame: dict, action: str) -> str:
+    return digest(canonical([frame, action]))
+
+
 class Guidance:
-    routes = ("/api/ask",)
+    routes = ("/api/ask", "/api/investigate")
 
     def __init__(self, origin: str, deadline: int, planner):
         self.origin, self.deadline, self.planner = origin, deadline, planner
-        self.sessions: dict[str, tuple[str, float, int]] = {}
+        self.sessions: dict[str, Grant] = {}
         self.lock = Lock()
 
     def issue(self, receipt: dict) -> str:
@@ -87,14 +106,52 @@ class Guidance:
             return ""
         now = time.time()
         with self.lock:
-            self.sessions = {k: v for k, v in self.sessions.items() if v[1] > now}
+            self.sessions = {k: v for k, v in self.sessions.items() if v.expires > now}
             if len(self.sessions) >= 25:
                 return ""
             ticket = secrets.token_urlsafe(32)
-            self.sessions[ticket] = (state, min(now + 900, self.deadline), 2)
+            self.sessions[ticket] = Grant(state, min(now + 900, self.deadline))
             return ticket
 
-    def process(self, env: dict[str, str], data: bytes) -> dict[str, list[str] | int]:
+    def investigate(self, ticket: str, data: bytes) -> dict:
+        require(len(data) <= 640, OFFLINE)
+        frame = json.loads(data)
+        choices(frame)
+        observations = frame["observations"]
+        with self.lock:
+            grant = self.sessions.get(ticket)
+            require(
+                grant and time.time() < grant.expires and grant.state != "table",
+                OFFLINE,
+            )
+            if observations:
+                previous = {**frame, "observations": observations[:-1]}
+                require(
+                    signature(previous, observations[-1].split(":")[0])
+                    == grant.continuation,
+                    OFFLINE,
+                )
+            else:
+                require(grant.questions == 2, OFFLINE)
+            # Consume before dispatch. Failure ends this chain without a retry.
+            del self.sessions[ticket]
+        action = self.planner(grant.state, frame)
+        validate_choice({"action": action}, frame)
+        if action in OUTCOMES:
+            with self.lock:
+                self.sessions[ticket] = Grant(
+                    grant.state, grant.expires, 0, signature(frame, action)
+                )
+        return {"action": action}
+
+    def process(self, env: dict[str, str], data: bytes) -> dict:
+        if env.get("PATH_INFO") == "/api/investigate":
+            require(
+                env.get("HTTP_ORIGIN") == self.origin
+                and env.get("HTTP_X_APPROVE") == "investigate-near",
+                OFFLINE,
+            )
+            return self.investigate(env.get("HTTP_X_TICKET", ""), data)
         require(
             env.get("HTTP_ORIGIN") == self.origin
             and env.get("HTTP_X_APPROVE") == "ask-near"
@@ -105,10 +162,14 @@ class Guidance:
         require(question and question.isprintable(), OFFLINE)
         ticket = env.get("HTTP_X_TICKET", "")
         with self.lock:
-            state, expires, left = self.sessions.pop(ticket, ("", 0, 0))
-            require(time.time() < expires and left > 0, OFFLINE)
+            grant = self.sessions.get(ticket)
+            require(
+                grant and time.time() < grant.expires and grant.questions > 0, OFFLINE
+            )
+            state, expires, left = grant.state, grant.expires, grant.questions
+            del self.sessions[ticket]
             if left > 1:
-                self.sessions[ticket] = (state, expires, left - 1)
+                self.sessions[ticket] = Grant(state, expires, left - 1)
         topics = self.planner(state, question)
         if question in GOALS:
             if topics:

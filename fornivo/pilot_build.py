@@ -12,6 +12,7 @@ from fornivo.scope import require
 WEB_ONLY = (
     "budget_sample",
     "guidance",
+    "inquiry",
     "near",
     "box_bridge",
     "box_cloud",
