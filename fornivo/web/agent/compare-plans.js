@@ -3,7 +3,7 @@ import { inquire } from "./probes.js";
 
 // Replay the exact sequence only while each local finding still agrees with
 // the next model input. Never silently substitute a different release.
-export async function recordedInquiry(data, record) {
+export async function recordedInquiry(data, record, scenario = "increase") {
   const f = quoteFacts(data);
   const pin = data.investigations;
   if (
@@ -14,15 +14,45 @@ export async function recordedInquiry(data, record) {
     record.turns.length !== 3
   )
     throw Error("Unrecognized investigation");
-  const result = await inquire(f, pin.ceiling, record.goal, async (frame) => {
-    const turn = record.turns[frame.observations.length];
-    if (JSON.stringify(frame.observations) !== JSON.stringify(turn.seen))
-      throw Error("Observation mismatch");
-    return { action: turn.action };
-  });
-  if (result.steps.length !== 2 || result.bound.outcome !== "over")
+  const facts = scenarioFacts(f, scenario);
+  const result = await inquire(
+    facts,
+    pin.ceiling,
+    record.goal,
+    async (frame) => {
+      const turn = record.turns[frame.observations.length];
+      if (JSON.stringify(frame.observations) !== JSON.stringify(turn.seen))
+        throw Error("Observation mismatch");
+      return { action: turn.action };
+    },
+  );
+  const expected = scenario === "unchanged" ? "within" : "over";
+  if (result.steps.length !== 2 || result.bound.outcome !== expected)
     throw Error("Incomplete recording");
   return result;
+}
+
+// The control reuses the original ZIP and its independent offline replay.
+// The last run withholds both historical evidence and a numeric cache.
+function scenarioFacts(f, scenario) {
+  if (scenario === "increase") return f;
+  if (scenario === "unknown") return { ...f, prior: null };
+  if (scenario !== "unchanged") throw Error("Unknown recording");
+  return {
+    ...f,
+    source: f.prior.source,
+    refreshed: f.prior.refresh,
+    value: f.prior.refresh,
+  };
+}
+
+export async function evidenceInquiry(data, scenario) {
+  const evidence = data.investigations.evidence;
+  return recordedInquiry(
+    data,
+    { goal: evidence.goal, turns: evidence[scenario] },
+    scenario,
+  );
 }
 
 export async function mountComparison(data) {

@@ -39,14 +39,26 @@ class DemoEvidence(unittest.TestCase):
 
     def test_public_probe_recordings_exclude_provider_and_private_metadata(self):
         record = self.summary["investigations"]
-        self.assertEqual(set(record), {"current", "previous", "ceiling", "cases"})
+        self.assertEqual(
+            set(record), {"current", "previous", "ceiling", "cases", "evidence"}
+        )
         self.assertEqual(record["current"], self.cases["rate4"]["zip"])
         self.assertEqual(record["previous"], self.cases["rate3"]["zip"])
         self.assertEqual(len(record["cases"]), 2)
         for case in record["cases"]:
             self.assertEqual(set(case), {"goal", "turns"})
             self.assertEqual(len(case["turns"]), 3)
-            for i, turn in enumerate(case["turns"]):
+        evidence = record["evidence"]
+        self.assertEqual(set(evidence), {"goal", "increase", "unchanged", "unknown"})
+        self.assertEqual(
+            evidence["goal"],
+            "Did the supplier increase the rate, and should I request confirmation?",
+        )
+        paths = [case["turns"] for case in record["cases"]]
+        paths.extend(evidence[key] for key in ("increase", "unchanged", "unknown"))
+        for turns in paths:
+            self.assertEqual(len(turns), 3)
+            for i, turn in enumerate(turns):
                 self.assertEqual(set(turn), {"action", "seen"})
                 self.assertEqual(len(turn["seen"]), i)
 

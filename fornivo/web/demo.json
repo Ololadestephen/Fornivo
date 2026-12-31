@@ -42,7 +42,52 @@
           }
         ]
       }
-    ]
+    ],
+    "evidence": {
+      "goal": "Did the supplier increase the rate, and should I request confirmation?",
+      "increase": [
+        {
+          "action": "versions",
+          "seen": []
+        },
+        {
+          "action": "source",
+          "seen": ["versions:up"]
+        },
+        {
+          "action": "supplier",
+          "seen": ["versions:up", "source:changed"]
+        }
+      ],
+      "unchanged": [
+        {
+          "action": "versions",
+          "seen": []
+        },
+        {
+          "action": "source",
+          "seen": ["versions:same"]
+        },
+        {
+          "action": "stop",
+          "seen": ["versions:same", "source:same"]
+        }
+      ],
+      "unknown": [
+        {
+          "action": "source",
+          "seen": []
+        },
+        {
+          "action": "missing",
+          "seen": ["source:unknown"]
+        },
+        {
+          "action": "recipient",
+          "seen": ["source:unknown", "missing:stale"]
+        }
+      ]
+    }
   },
   "recorded_plan": {
     "goal": "safe",
