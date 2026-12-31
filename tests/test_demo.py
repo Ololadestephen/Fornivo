@@ -29,6 +29,7 @@ class DemoEvidence(unittest.TestCase):
                 "connector_run",
                 "box_save",
                 "oauth_save",
+                "oauth_reopen",
             },
         )
         self.assertEqual(
@@ -99,6 +100,24 @@ class DemoEvidence(unittest.TestCase):
                 "token_revoked": True,
                 "confirmed_by_box": ["version", "size", "sha1"],
                 "payload_sha256": self.summary["box_save"]["readback_sha256"],
+            },
+        )
+
+    def test_reopen_exposes_only_two_public_digests_and_the_recorded_outcome(self):
+        saved = self.summary["oauth_save"]["payload_sha256"]
+        self.assertEqual(
+            self.summary["oauth_reopen"],
+            {
+                "recorded": "2026-12-31",
+                "versions_matched": True,
+                "token_revoked": True,
+                "new_calculation": False,
+                "download_sha256": {
+                    "Fornivo-refresh-required.zip": digest(
+                        self.downloads["/example.zip"][1]
+                    ),
+                    "Verification.json": saved["Verification.json"],
+                },
             },
         )
 

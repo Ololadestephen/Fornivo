@@ -100,5 +100,15 @@
       "Recipient instructions.txt": "2b167378cb25d279769c7d87cb3012e5ecc0fdf9ef38835d5ddd0bd5ec5e7970",
       "Verification.json": "70c7e1b92342dcb8e3ce9c549e4c50d3a4b31ee44b6c1e78896488e1df92bea4"
     }
+  },
+  "oauth_reopen": {
+    "recorded": "2026-12-31",
+    "versions_matched": true,
+    "token_revoked": true,
+    "new_calculation": false,
+    "download_sha256": {
+      "Fornivo-refresh-required.zip": "5ec99f1bb8ff0d0c40ecdbcd172e2d028e9e73792414820d81d15abcf4cafe67",
+      "Verification.json": "70c7e1b92342dcb8e3ce9c549e4c50d3a4b31ee44b6c1e78896488e1df92bea4"
+    }
   }
 }
