@@ -31,6 +31,14 @@ test(
       /[\u2014\u2190-\u21ff]/u,
     );
     assert.equal(await page.locator("#picker").count(), 0);
+    assert.match(
+      await page.innerText("#save"),
+      /live Box test.*ZIP and receipt matched exactly/s,
+    );
+    assert.equal(
+      await page.getAttribute('#save a[href="/releases"]', "href"),
+      "/releases",
+    );
     await page.locator("fieldset label").last().click();
     assert.equal(await page.locator(".cell strong:visible").innerText(), "40");
     await page.keyboard.press("ArrowLeft");

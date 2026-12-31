@@ -215,12 +215,20 @@ figure:has(label:last-child input:checked) .last {
 }
 .delivery .jump {
   color: var(--deep);
-  margin-top: var(--md);
   text-decoration: underline;
   text-underline-offset: var(--hair);
 }
-.delivery .note {
-  margin-top: var(--hair);
+.delivery .reopen-proof {
+  padding-left: var(--md);
+  border-left: 3px solid var(--safe);
+  font-size: var(--small);
+}
+.reopen-proof strong {
+  color: var(--safe);
+}
+.delivery .actions {
+  gap: 0 var(--lg);
+  margin-top: var(--md);
 }
 .guide,
 .questions .split {

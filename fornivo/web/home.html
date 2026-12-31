@@ -13,7 +13,7 @@
     />
     <meta
       property="og:description"
-      content="Compare a spreadsheet before and after refreshing. Download the verified ZIP or save it directly to Box with a receipt and recipient instructions."
+      content="Check a linked spreadsheet before sending it. Save the ZIP and receipt to Box, then reopen them to confirm the files still match."
     />
     <meta property="og:image" content="{{origin}}/preview.png" />
     <meta property="og:image:width" content="1200" />
@@ -26,7 +26,7 @@
     <meta name="theme-color" content="#fafbff" />
     <meta
       name="description"
-      content="Check linked XLSX files or verify CSV and TSV structure. Download the originals in a verified ZIP or save the release directly to Box."
+      content="Verify linked XLSX files or CSV and TSV structure. Download your ZIP or save it to Box and reopen it later to check the files against the receipt."
     />
     <link rel="icon" href="/mark.svg" type="image/svg+xml" />
     <link
@@ -53,7 +53,7 @@
       >
       <nav aria-label="On this page">
         <a href="#example">Example</a>
-        <a href="#save">Save to Box</a>
+        <a href="#save">Save and reopen</a>
         <a href="#how">How it works</a>
         <a href="#questions">FAQ</a>
       </nav>
@@ -68,8 +68,8 @@
           </h1>
           <p>
             See what your linked spreadsheet shows when it opens and what
-            changes after a refresh. Download the verified ZIP or save it
-            directly to Box.
+            changes after a refresh. Download the ZIP or save it to Box and
+            reopen it later.
           </p>
           <div class="actions">
             <a class="btn primary" href="/workspace">Verify your files</a>
@@ -153,20 +153,21 @@
         aria-labelledby="box-title"
       >
         <div>
-          <h2 id="box-title">Save to Box</h2>
+          <h2 id="box-title">Save to Box. Check it again later.</h2>
           <p>
-            Keep the verified ZIP, receipt and recipient instructions together.
-            Sign in to Box, choose where to save and confirm the three files.
-            Fornivo creates a new private folder and leaves your originals
-            untouched.
+            Keep the ZIP, receipt and instructions in a new private Box folder.
+            Reopen the release to check that the files match what you saved.
+            Your originals stay untouched.
           </p>
-          <a class="jump" href="/demo#box">Inspect the recorded Box save</a>
-          <p class="note">
-            Already have a ZIP?
-            <a href="/releases" class="jump"
-              >Check a receipt or reopen from Box</a
-            >
+          <p class="reopen-proof">
+            <strong>In our live Box test,</strong> we reopened the sample the
+            next day. The ZIP and receipt matched exactly. The report still
+            needed a refresh.
           </p>
+          <div class="actions">
+            <a class="jump" href="/demo#box">See the Box test</a>
+            <a class="jump" href="/releases">Check a release</a>
+          </div>
         </div>
         <svg class="package" viewBox="0 0 500 340" aria-hidden="true">
           <defs>
@@ -320,9 +321,11 @@
               </p>
               <p>
                 Box also requires read and write access to download files.
-                Reopening a release only reads from Box. Choose a private folder
-                you own, then confirm the ZIP and receipt versions. You can also
-                check local copies in your browser without signing in.
+                Reopen from Box only reads the ZIP and receipt versions you
+                confirm in a private release folder you own. Fornivo requests
+                disconnection after the check. Reopening uses no attempt and
+                cannot tell you if the source has changed. You can also check
+                local copies without signing in.
               </p>
             </details>
             <details>
