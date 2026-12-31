@@ -65,6 +65,9 @@ test(
     );
     await page.click("#method summary");
     await page.click('a[href="#history"]');
+    await page.waitForSelector("#before");
+    assert.ok(await page.isHidden("#review-new"));
+    assert.match(await page.innerText("#change-note"), /\$30,000/);
     await page.click("#before");
     const releases = page.locator("#versions");
     assert.match(await releases.innerText(), /Not yet created/);
@@ -85,6 +88,17 @@ test(
       "Refresh required",
       "Refresh required",
     ]);
+    assert.match(await page.innerText("#change-decision"), /outdated/);
+    assert.match(await page.innerText("#change-note"), /\$10,000/);
+    await page.click("#review-new");
+    await page.waitForSelector(".connector-run");
+    assert.match(await page.innerText("#retrieve"), /10 downloads/);
+    assert.match(
+      await page.innerText("#isolation"),
+      /5 independent Sprites.*9 Calc profiles.*no Box grants/,
+    );
+    assert.match(await page.innerText("#readback"), /3 saved files/);
+    await page.click('nav a[href="#history"]');
     await page.click(".release-table summary");
     const hashes = await page.locator("#version-hashes dd").allTextContents();
     assert.equal(hashes.at(-1), summary.cases.rate3.zip);
@@ -162,6 +176,7 @@ test(
           /prediction was 20/,
         );
       await page.click("#evidence summary");
+      assert.equal(await page.locator("#case-trail li").count(), 3);
       if (summary.cases[key].zip) {
         const bytes = await downloadBytes(page, "#archive");
         assert.equal(

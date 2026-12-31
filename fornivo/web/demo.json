@@ -75,6 +75,8 @@
     "version_pinned_downloads": 10,
     "workers": 5,
     "calc_profiles": 9,
+    "worker_box_grants": 0,
+    "worker_internet": false,
     "rate4_zip": "5ec99f1bb8ff0d0c40ecdbcd172e2d028e9e73792414820d81d15abcf4cafe67",
     "currentness_at_check": "CURRENT",
     "recipient": "REFRESH REQUIRED"

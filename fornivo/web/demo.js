@@ -103,9 +103,17 @@ function showHistory(after) {
   byId("after").setAttribute("aria-pressed", String(after));
   byId("source-at-check").textContent =
     `Rates.xlsx in Box · Rate ${selected.source} at check time`;
+  const impact = (
+    (Number(rate4.refreshed) - Number(rate3.refreshed)) *
+    1000
+  ).toLocaleString("en-US");
+  byId("change-decision").textContent = after
+    ? "Hold the earlier quote. Its source is outdated."
+    : "Current at the first check. Refresh required.";
   byId("change-note").textContent = after
-    ? `The earlier ZIP still produced ${replay.refreshed} offline. Its receipt covers rate ${replay.source} only. Rate ${rate4.source} needs its own check.`
-    : `The first ZIP contains the rate ${rate3.source} source. It was current then, but recipients still had to refresh to see ${rate3.refreshed}.`;
+    ? `The report stayed identical. The source changed from ${rate3.source} to ${rate4.source}, raising the refreshed total by $${impact}. The old ZIP still reproduced ${replay.refreshed} offline. Its receipt cannot cover the new rate, so Fornivo checked a separate release.`
+    : `At rate ${rate3.source}, the quote opened at $${rate3.opened},000 and refreshed to $${rate3.refreshed},000. The receipt covers this pair of workbooks.`;
+  byId("review-new").hidden = !after;
   byId("inspect-replay").hidden = !after;
 
   const current = (sample) =>
@@ -175,7 +183,7 @@ function setupHistory() {
   byId("before").onclick = () => showHistory(false);
   byId("after").onclick = () => showHistory(true);
   byId("inspect-replay").onclick = () => select("replay", false);
-  showHistory(true);
+  showHistory(false);
 }
 
 function updateProgress() {
@@ -201,12 +209,23 @@ function showConnectorRun() {
   const hashes = save.readback_sha256;
   if (
     run.provider !== "Box" ||
+    run.workers !== 5 ||
+    run.calc_profiles !== 9 ||
+    run.version_pinned_downloads !== 10 ||
+    run.worker_box_grants !== 0 ||
+    run.worker_internet !== false ||
     run.rate4_zip !== data.cases.rate4.zip ||
     hashes["Fornivo-refresh-required.zip"] !== run.rate4_zip ||
     !save.originals_unchanged ||
     !save.private_folder
   )
     throw new Error();
+  byId("retrieve").textContent =
+    `${run.version_pinned_downloads} downloads pinned to Box versions. Controller access only.`;
+  byId("isolation").textContent =
+    `${run.workers} independent Sprites, ${run.calc_profiles} Calc profiles, no Box grants or internet.`;
+  byId("readback").textContent =
+    `All ${Object.keys(hashes).length} saved files matched on download.`;
   showFields(byId("proof"), [
     ["Check date", run.recorded.slice(0, 10) + " UTC"],
     ["Version-pinned Box downloads", run.version_pinned_downloads],
@@ -227,6 +246,20 @@ function showConnectorRun() {
 function evidence(sample) {
   byId("engine").textContent =
     `${data.engine}, ${sample.observed.slice(0, 10)} at ${sample.observed.slice(11, 19)} UTC. Each case ran on a separate Fly Sprite with external network access blocked.`;
+  const trail = [
+    `Opened ${data.cell} at ${sample.opened}. The saved value was ${sample.saved}.`,
+    sample.refreshed === null
+      ? "Blocked the check because the linked source was missing."
+      : `Read rate ${sample.source} from the linked workbook and recalculated to ${sample.refreshed}.`,
+    scenarios[active].decision,
+  ];
+  byId("case-trail").replaceChildren(
+    ...trail.map((text) => {
+      const row = document.createElement("li");
+      row.textContent = text;
+      return row;
+    }),
+  );
   const fields = [
     ["Formula", data.formula],
     ...Object.entries(sample.files).map(([name, hash]) => [
@@ -336,7 +369,8 @@ function showBoxRelease() {
       dateStyle: "medium",
       timeZone: "UTC",
     });
-  byId("reopen-date").textContent = `Live Box test · ${date(reopen.recorded)}`;
+  byId("reopen-date").textContent =
+    `Separate Box sign-in test · ${date(reopen.recorded)}`;
   byId("save-date").textContent = `Saved ${date(save.recorded)} · Rate 4`;
   for (const [name, description] of Object.entries(releaseFiles)) {
     const item = document.createElement("details");
@@ -449,7 +483,7 @@ async function start() {
   };
   byId("reset").onclick = () => {
     seen.clear();
-    showHistory(true);
+    showHistory(false);
     updateProgress();
     select(keys[0]);
   };

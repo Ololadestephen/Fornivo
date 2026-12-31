@@ -43,7 +43,7 @@
           <nav aria-label="Demo sections">
             <a href="#cases-start">Predict the total</a>
             <a href="#history">Compare releases</a>
-            <a href="#box">Box reopen</a>
+            <a href="#box">Box &amp; Sprites</a>
           </nav>
         </div>
         <section id="cases-start" tabindex="-1" aria-label="Predict the total">
@@ -115,6 +115,7 @@
                 <details id="evidence">
                   <summary>Inspect the recorded check</summary>
                   <p id="engine"></p>
+                  <ol id="case-trail"></ol>
                   <dl id="hashes"></dl>
                   <div class="actions">
                     <a
@@ -143,20 +144,27 @@
         </section>
         <section id="history" aria-labelledby="history-title" tabindex="-1">
           <div>
-            <h2 id="history-title">Which ZIP still applies?</h2>
+            <h2 id="history-title">What if the supplier changes the rate?</h2>
             <p>
-              The supplier changed the rate in Box. The original report stayed
-              the same.
+              Replay the recorded change in Box. Each unit represents $1,000.
             </p>
             <div
               class="switch"
               role="group"
               aria-label="Recorded source change"
             >
-              <button id="before" aria-pressed="false">Before change</button>
-              <button id="after" aria-pressed="true">After change</button>
+              <button id="before" aria-pressed="true">Original ZIP</button>
+              <button id="after" aria-pressed="false">
+                Replay rate change
+              </button>
             </div>
-            <p id="change-note" role="status"></p>
+            <div role="status">
+              <strong id="change-decision"></strong>
+              <p id="change-note"></p>
+            </div>
+            <a class="btn primary" href="#box" id="review-new" hidden
+              >Review the new release</a
+            >
             <a class="jump" href="#cases-start" id="inspect-replay"
               >Try the offline replay</a
             >
@@ -180,6 +188,17 @@
           </div>
         </section>
         <section id="box" tabindex="-1" aria-labelledby="box-title">
+          <div class="connector-run">
+            <h2>Fly Box connector</h2>
+            <p class="caption">Recorded connector run</p>
+            <ol>
+              <li><strong>Retrieve</strong><span id="retrieve"></span></li>
+              <li><strong>Verify</strong><span id="isolation"></span></li>
+              <li>
+                <strong>Save and read back</strong><span id="readback"></span>
+              </li>
+            </ol>
+          </div>
           <div>
             <p class="caption" id="reopen-date"></p>
             <h2 id="box-title">Saved to Box. Reopened intact.</h2>

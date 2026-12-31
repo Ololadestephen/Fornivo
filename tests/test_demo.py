@@ -69,6 +69,8 @@ class DemoEvidence(unittest.TestCase):
                 "version_pinned_downloads": 10,
                 "workers": 5,
                 "calc_profiles": 9,
+                "worker_box_grants": 0,
+                "worker_internet": False,
                 "rate4_zip": self.cases["rate4"]["zip"],
                 "currentness_at_check": "CURRENT",
                 "recipient": "REFRESH REQUIRED",
