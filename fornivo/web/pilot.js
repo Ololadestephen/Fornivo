@@ -128,7 +128,7 @@ function upload(target = "") {
  <p>${target ? "Or drop the source file here" : "Or drop a linked XLSX pair, a ZIP of the pair, or one CSV or TSV"}</p>
  <p class="fine">Up to 2 MiB per file or 4 MiB per ZIP. Use non-sensitive files only.</p>
  ${target ? "" : '<p class="fine" id="availability" role="status">Checking shared attempts…</p>'}</div>
- ${target ? restart : `<a class="jump" id="example" href="/demo">${icon("cell")}Judge demo</a>`}`,
+ ${target ? restart : `<div class="links"><a class="jump" id="example" href="/demo">${icon("cell")}Judge demo</a><a class="jump" href="/releases">${icon("receipt")}Check a release</a></div>`}`,
   );
   const picker = $("#picker"),
     drop = $(".drop");
@@ -264,20 +264,34 @@ function advice(s, r, refresh) {
   return `${reason} The original report is unchanged. Ask recipients to extract both files together and refresh trusted links in Calc before using the figures.`;
 }
 
-function observations(s, r) {
+function observations(s, r, checked) {
   const steps = s.table
     ? [
-        ["Read the original.", describeTable(r.original.table) + "."],
         [
-          "Checked the ZIP copy.",
+          "First Sprite · Original table",
+          describeTable(r.original.table) + ". Every row had the same width.",
+        ],
+        [
+          "Second Sprite · ZIP replay",
           "The second worker confirmed the same file hash, dimensions and row widths. Review data accuracy separately.",
         ],
       ]
     : workbookSteps(s, r);
   return `<section class="activity" aria-labelledby="activity-title"><h2 id="activity-title">What Fornivo checked</h2>
+    <p class="fine">Completed ${esc(new Date(checked).toUTCString())} · Uploaded snapshot only</p>
     <ol>${steps.map(([title, text]) => `<li><strong>${title}</strong> ${text}</li>`).join("")}</ol></section>
+    ${s.table ? "" : linkedEvidence(s, r)}
     <details class="findings"><summary>File details and ZIP hash</summary>${list(s)}
     <p class="fine">ZIP SHA-256 ${esc(s.archive)}</p></details>`;
+}
+
+function linkedEvidence(s, r) {
+  const rows = s.checks.map((c, i) => {
+    const alone = r.missing.initial.cells[i];
+    const refreshed = r.bundle.full_update_calculate_all.cells[i];
+    return `<li><b>${esc(c.sheet)}!${esc(c.cell)}</b> displayed ${esc(alone.display)} without the source. With the source, Calc read ${esc(c.source_value)} from ${esc(c.source_sheet)}!${esc(c.source_cell)} and displayed ${esc(refreshed.display)} after refresh.<code>${esc(refreshed.formula)}</code></li>`;
+  });
+  return `<details class="trace"><summary>How Calc resolved each link</summary><ul>${rows.join("")}</ul></details>`;
 }
 
 function workbookSteps(s, r) {
@@ -289,19 +303,19 @@ function workbookSteps(s, r) {
   ).length;
   return [
     [
-      "Found the dependency.",
+      "Fornivo · Dependency review",
       `${esc(report.name)} links to ${esc(source.name)} in ${count} cell${count === 1 ? "" : "s"}.`,
     ],
     [
-      "Tested the report alone.",
+      "First Sprite · Missing source",
       "Without the source, the first Sprite could display saved values but could not verify a refresh.",
     ],
     [
-      "Reopened the ZIP.",
-      `A second Sprite refreshed the links in Calc. ${changes} of ${count} displayed ${count === 1 ? "value" : "values"} changed.`,
+      "Second Sprite · ZIP replay",
+      `Calc opened the ZIP contents and refreshed links in a separate profile. ${changes} of ${count} displayed ${count === 1 ? "value" : "values"} changed.`,
     ],
     [
-      "Reviewed delivery.",
+      "Fornivo · Recipient instructions",
       r.readiness === "REFRESH REQUIRED"
         ? "Keep both originals together and include refresh instructions."
         : "The saved and refreshed values match. Keep both originals together.",
@@ -324,9 +338,10 @@ function results(receipt, delivery, boxTicket) {
     2,
     `<h1>${refresh ? "Refresh required" : s.table ? "Table structure verified" : "Linked values match"}</h1>
  <p class="${refresh ? "alert" : "success"}">${advice(s, r, refresh)}</p>
- ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}${observations(s, r)}
+ ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}${observations(s, r, receipt.checked)}
  ${consent("I approve export of the whole original files." + (refresh ? " I understand that recipients must refresh links." : ""))}
- <div class="actions">${button("download", "Download ZIP")}<button type="button" id="to-box" class="btn" disabled>Save to Box</button>${button("receipt", "Save receipt", "receipt", "btn")}${restart}</div>`,
+ <div class="actions">${button("download", "Download ZIP")}<button type="button" id="to-box" class="btn" disabled>Save to Box</button>${button("receipt", "Save receipt", "receipt", "btn")}${restart}</div>
+ <p class="fine">Send the ZIP with its receipt. Recipients can <a class="sample-link" href="/releases" target="_blank" rel="noopener">check the release</a> without using an attempt.</p>`,
   );
   $("#receipt").onclick = () =>
     save(

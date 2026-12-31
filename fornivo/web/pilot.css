@@ -62,7 +62,32 @@ h1 {
   color: var(--muted);
 }
 .activity li strong {
+  display: block;
   color: var(--ink);
+}
+.trace {
+  font-size: var(--small);
+  color: var(--deep);
+}
+.trace li,
+.trace ul {
+  padding: 0;
+  list-style: none;
+}
+.trace code {
+  display: block;
+  color: var(--ink);
+  margin: var(--xs) 0 var(--md);
+  white-space: pre-wrap;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 var(--lg);
+}
+#stage .links .jump {
+  margin-inline: 0;
 }
 .activity li::before,
 .activity li:not(:last-child)::after {

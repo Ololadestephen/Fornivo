@@ -132,6 +132,14 @@ test(
           /include refresh instructions/,
         );
       }
+      if (excel) {
+        await page.click(".trace summary");
+        assert.match(
+          await page.innerText(".trace"),
+          /displayed 20 without the source.*read 4 from Sheet1!A1/,
+        );
+        assert.match(await page.innerText(".trace code"), /Rates.xlsx/);
+      }
       await page.click(".findings summary");
       if (excel)
         assert.match(
