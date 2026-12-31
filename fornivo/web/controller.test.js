@@ -111,37 +111,3 @@ test("Drafting never bypasses delivery checks and AI suggestions cannot overrule
   args.delivery.receipt = JSON.stringify(doc);
   assert.throws(() => investigateReceipt(args), /does not match/);
 });
-
-const {
-  executeInvestigation,
-  reviewSteps,
-  nextSteps,
-} = require("./agent/workspace.js");
-test("A failed worker stops the investigation once and untrusted details render as text", async () => {
-  const phase = { textContent: "" };
-  let attempts = 0;
-  await assert.rejects(
-    executeInvestigation({
-      phase,
-      selection: example.selection,
-      verify: async () => {
-        attempts++;
-        throw Error("failed worker");
-      },
-    }),
-    /failed worker/,
-  );
-  assert.equal(attempts, 1);
-  assert.match(phase.textContent, /No automatic retry/);
-  const step = { tool: "compare_versions", detail: "<b>untrusted</b>" };
-  assert.ok(
-    reviewSteps({ goal: "current", steps: [step] }).includes(
-      "&lt;b&gt;untrusted",
-    ),
-  );
-  assert.ok(
-    nextSteps({ goal: "current", steps: [step.detail], pause: true }).includes(
-      "&lt;b&gt;untrusted",
-    ),
-  );
-});

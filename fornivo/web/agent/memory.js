@@ -24,132 +24,135 @@ function find(items, s) {
 }
 
 export function releaseMemory(storage = () => window.localStorage) {
-  const recent = [];
-  let problem = "";
-  function read() {
+  return new ReleaseMemory(storage);
+}
+
+class ReleaseMemory {
+  #recent = [];
+  #storage;
+  problem = "";
+  constructor(storage) {
+    this.#storage = storage;
+  }
+  read() {
     try {
-      return stored(storage(), KEY, LIMIT);
+      return stored(this.#storage(), KEY, LIMIT);
     } catch {
-      problem =
+      this.problem =
         "Device history is unavailable. You can clear it or keep checking in this tab.";
       return null;
     }
   }
-  return {
-    get size() {
-      return recent.length;
-    },
-    get enabled() {
-      return read() !== null;
-    },
-    get problem() {
-      return problem;
-    },
-    get detailed() {
-      try {
-        return this.enabled && journal(storage()).enabled;
-      } catch {
-        return false;
+  get size() {
+    return this.#recent.length;
+  }
+  get enabled() {
+    return this.read() !== null;
+  }
+  get detailed() {
+    try {
+      return this.enabled && journal(this.#storage()).enabled;
+    } catch {
+      return false;
+    }
+  }
+  setDetailed(enabled) {
+    try {
+      journal(this.#storage()).set(enabled && this.enabled);
+      this.problem = "";
+    } catch {
+      this.problem =
+        "Couldn’t update saved observations. Check this site’s storage settings.";
+    }
+  }
+  setEnabled(enabled) {
+    try {
+      if (enabled) {
+        if (this.read() === null) this.#storage().setItem(KEY, "[]");
+      } else {
+        this.#storage().removeItem(KEY);
+        journal(this.#storage()).set(false);
       }
-    },
-    setDetailed(enabled) {
+      this.problem = "";
+    } catch {
+      this.problem = enabled
+        ? "Couldn’t enable device history."
+        : "Couldn’t clear device history. Clear this site’s data in your browser.";
+    }
+  }
+  clear() {
+    this.#recent.length = 0;
+    this.setEnabled(false);
+  }
+  sources(reportHash) {
+    return new Set(
+      this.#recent
+        .concat(this.read() ?? [])
+        .filter((p) => !p.table && p.files[0].sha256 === reportHash)
+        .map((p) => p.files[1].sha256),
+    );
+  }
+  prior(s) {
+    // Prefer exact bytes over a changed source or a filename match.
+    // For ties keep the richer receipt from this tab.
+    const p = find(this.#recent.concat(this.read() ?? []), s);
+    const advice = reviewAction({ previous: p, current: s });
+    const exact = advice.kind === "reuse";
+    let message = p ? historyAdvice(p, s) : "";
+    if (p?.date) {
+      if (exact)
+        message =
+          "The fingerprints match a previous check. Use your saved ZIP and receipt to check that release, or verify again for a fresh result.";
+      message = "Device history · " + p.date + ". " + message;
+    }
+    let baseline;
+    if (p && (exact || advice.kind === "recheck")) {
       try {
-        journal(storage()).set(enabled && this.enabled);
-        problem = "";
+        baseline = p.receipt
+          ? summarize(p.receipt)
+          : journal(this.#storage()).lookup(p);
       } catch {
-        problem =
-          "Couldn’t update saved observations. Check this site’s storage settings.";
+        this.problem =
+          "Saved observations are unavailable. Use the original receipt.";
       }
-    },
-    setEnabled(enabled) {
-      try {
-        if (enabled) {
-          if (read() === null) storage().setItem(KEY, "[]");
-        } else {
-          storage().removeItem(KEY);
-          journal(storage()).set(false);
-        }
-        problem = "";
-      } catch {
-        problem = enabled
-          ? "Couldn’t enable device history."
-          : "Couldn’t clear device history. Clear this site’s data in your browser.";
-      }
-    },
-    clear() {
-      recent.length = 0;
-      this.setEnabled(false);
-    },
-    sources(reportHash) {
-      return new Set(
-        recent
-          .concat(read() ?? [])
-          .filter((p) => !p.table && p.files[0].sha256 === reportHash)
-          .map((p) => p.files[1].sha256),
+    }
+    return {
+      ...advice,
+      message,
+      baseline,
+      pin: p,
+      receipt: exact ? p?.receipt : undefined,
+    };
+  }
+  remember(s, receipt) {
+    const index = this.#recent.findIndex((p) => sameSelection(p, s));
+    if (index >= 0) this.#recent.splice(index, 1);
+    this.#recent.unshift({
+      archive: s.archive,
+      table: !!s.table,
+      receipt,
+      files: s.files.map(({ name, sha256 }) => ({ name, sha256 })),
+      checks: s.checks?.map(({ sheet, cell, source_value }) => ({
+        sheet,
+        cell,
+        source_value,
+      })),
+    });
+    this.#recent.length = Math.min(LIMIT, this.#recent.length);
+    if (!receipt) return;
+    const list = this.read();
+    if (list === null) return;
+    try {
+      const row = fingerprint(s, receipt.checked);
+      const pins = [row, ...list.filter((p) => !sameSelection(p, row))].slice(
+        0,
+        LIMIT,
       );
-    },
-    prior(s) {
-      // Prefer exact bytes over a changed source or a filename match.
-      // For ties keep the richer receipt from this tab.
-      const p = find(recent.concat(read() ?? []), s);
-      const advice = reviewAction({ previous: p, current: s });
-      const exact = advice.kind === "reuse";
-      let message = p ? historyAdvice(p, s) : "";
-      if (p?.date) {
-        if (exact)
-          message =
-            "The fingerprints match a previous check. Use your saved ZIP and receipt to check that release, or verify again for a fresh result.";
-        message = "Device history · " + p.date + ". " + message;
-      }
-      let baseline;
-      if (p && (exact || advice.kind === "recheck")) {
-        try {
-          baseline = p.receipt
-            ? summarize(p.receipt)
-            : journal(storage()).lookup(p);
-        } catch {
-          problem =
-            "Saved observations are unavailable. Use the original receipt.";
-        }
-      }
-      return {
-        ...advice,
-        message,
-        baseline,
-        pin: p,
-        receipt: exact ? p?.receipt : undefined,
-      };
-    },
-    remember(s, receipt) {
-      const index = recent.findIndex((p) => sameSelection(p, s));
-      if (index >= 0) recent.splice(index, 1);
-      recent.unshift({
-        archive: s.archive,
-        table: !!s.table,
-        receipt,
-        files: s.files.map(({ name, sha256 }) => ({ name, sha256 })),
-        checks: s.checks?.map(({ sheet, cell, source_value }) => ({
-          sheet,
-          cell,
-          source_value,
-        })),
-      });
-      recent.length = Math.min(LIMIT, recent.length);
-      if (!receipt) return;
-      const list = read();
-      if (list === null) return;
-      try {
-        const row = fingerprint(s, receipt.checked);
-        const pins = [row, ...list.filter((p) => !sameSelection(p, row))].slice(
-          0,
-          LIMIT,
-        );
-        storage().setItem(KEY, JSON.stringify(pins));
-        if (this.detailed) journal(storage()).recordCheck(receipt, pins);
-      } catch {
-        problem =
-          "Couldn’t save this check on this device. Save your receipt separately.";
-      }
-    },
-  };
+      this.#storage().setItem(KEY, JSON.stringify(pins));
+      if (this.detailed) journal(this.#storage()).recordCheck(receipt, pins);
+    } catch {
+      this.problem =
+        "Couldn’t save this check on this device. Save your receipt separately.";
+    }
+  }
 }
