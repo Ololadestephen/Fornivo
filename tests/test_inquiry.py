@@ -107,6 +107,18 @@ class InquiryTests(unittest.TestCase):
         with self.assertRaises(Blocked):
             self.ask()
 
+    def test_final_round_has_only_supported_recoveries(self):
+        frame = {**self.frame, "observations": ["missing:stale", "impact:single"]}
+        messages = json.loads(request_body("refresh", frame))["messages"]
+        self.assertEqual(
+            json.loads(messages[1]["content"])["available"], ["recipient", "stop"]
+        )
+        self.assertIn("recipient =", messages[0]["content"])
+        for other in ["supplier =", "client =", "missing tests", "history ="]:
+            self.assertNotIn(other, messages[0]["content"])
+        with self.assertRaises(Blocked):
+            validate_choice({"action": "impact"}, frame)
+
     def test_bad_provider_result_closes_grant(self):
         self.model.side_effect = ["export"]
         with self.assertRaises(Blocked):

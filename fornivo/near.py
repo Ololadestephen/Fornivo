@@ -97,7 +97,8 @@ def validate_tools(value: dict, state: str) -> list[str]:
 
 def request_body(state: str, question: str | dict) -> bytes:
     if isinstance(question, dict):
-        return chat(inquiry.PROMPT, inquiry.payload(state, question))
+        payload = inquiry.payload(state, question)
+        return chat(inquiry.prompt(question), payload)
     require(
         state in STATES
         and isinstance(question, str)
