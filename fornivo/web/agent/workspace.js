@@ -25,14 +25,26 @@ export function nextSteps(plan) {
  ${plan.steps.map((step) => `<p>${esc(step)}</p>`).join("")}
  <p id="phase" role="status">${plan.pause ? "Paused here. No attempt used. A fresh check is optional." : "Waiting for your approval."}</p></div>`;
 }
+function decision(steps) {
+  const drift = steps.some((step) => step.trigger === "drift");
+  const risk = steps.some((step) => step.trigger === "risk");
+  if (drift && risk)
+    return "The source changed. I traced the affected cells, then checked what still appeared without the source.";
+  if (risk)
+    return "The values differed. I checked what the recipient could still see without the source.";
+  if (drift)
+    return "The source changed. I traced which linked cells it affected.";
+  return "I checked the delivery against the approved files and receipt.";
+}
+
 export function reviewSteps(run) {
   const label = run.model
     ? "NEAR AI prioritized the marked steps. All analysis ran locally."
     : run.requested
       ? "AI planning unavailable. Used the local plan."
       : "Local plan";
-  return `<details id="tool-log" class="plan" ${run.goal === "safe" ? "" : "open"}><summary>${esc(goals[run.goal])} · ${run.steps.length} follow-up steps</summary>
- <p>${label}</p>${run.steps.map((step) => `<p><strong>${labels[step.tool]}${step.selected ? " · AI pick" : ""}</strong> ${esc(step.detail)}</p>`).join("")}</details>`;
+  return `<div class="plan"><strong>Why I took these steps</strong><p id="decision">${decision(run.steps)}</p><details id="tool-log" ${run.goal === "safe" ? "" : "open"}><summary>${esc(goals[run.goal])} · ${run.steps.length} follow-up steps</summary>
+ <p>${label}</p>${run.steps.map((step) => `<p><strong>${labels[step.tool]}${step.selected ? " · AI pick" : step.trigger ? " · Follow-up" : ""}</strong> ${esc(step.detail)}</p>`).join("")}</details></div>`;
 }
 
 export async function executeInvestigation({

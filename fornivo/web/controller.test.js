@@ -41,6 +41,22 @@ test("Goal and findings select different tools and new evidence expands the plan
       "check_delivery",
     ],
   );
+  const reordered = runTools(
+    {
+      goal: "safe",
+      history: true,
+      proposed: ["inspect_control", "compare_versions"],
+    },
+    tools,
+  );
+  assert.deepEqual(
+    reordered.steps.filter((s) => s.trigger).map((s) => s.trigger),
+    ["drift"],
+  );
+  assert.equal(
+    reordered.steps.filter((s) => s.tool === "inspect_control").length,
+    1,
+  );
   for (const proposed of [
     ["download"],
     ["__proto__"],

@@ -98,6 +98,10 @@ test(
       await page.innerText("#tool-log"),
       /previously refreshed to 30.*refreshed to 40/,
     );
+    assert.match(
+      await page.innerText("#decision"),
+      /source changed.*without the source/,
+    );
     assert.equal(checks.length, 2);
     assert.ok(await page.isDisabled("#download"));
   },

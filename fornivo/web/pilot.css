@@ -401,6 +401,9 @@ footer summary {
   font-size: inherit;
   line-height: 1.45;
 }
+#tool-log {
+  margin-top: var(--sm);
+}
 .plan summary {
   font-weight: 600;
   color: var(--deep);

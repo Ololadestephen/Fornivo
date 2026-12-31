@@ -449,8 +449,9 @@ function results(receipt, delivery, boxTicket, questionTicket, advice, run) {
     `<h1>${refresh ? "Refresh required" : s.table ? "Table structure verified" : "Linked values match"}</h1>
  <p class="${refresh ? "alert" : "success"}"><strong>${esc(assessment.action)}.</strong> ${esc(assessment.reason)}</p>
  ${assessment.changes.length > 1 ? `<details class="trace"><summary>${assessment.changes.length} cells need review</summary><ul>${assessment.changes.map((c) => `<li>${esc(c.reason)}</li>`).join("")}</ul></details>` : ""}
- ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}${observations(s, r, receipt.checked, advice, assessment)}
+ ${s.table ? `<p>${describeTable(s.table)}</p>` : cells(s, r)}
  ${reviewSteps(run)}
+ ${observations(s, r, receipt.checked, advice, assessment)}
  <details id="ask"></details>
  ${memory.problem ? `<p class="fine">${esc(memory.problem)}</p>` : ""}
  ${consent("I approve export of the whole original files." + (refresh ? " I understand that recipients must refresh links." : ""))}

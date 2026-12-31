@@ -144,7 +144,13 @@ export function runTools({ goal, table, hold, history, proposed }, tools) {
   queue.push("check_delivery");
   if (goal === "handoff" || goal === "safe") queue.push("draft_recipient_note");
   const steps = [],
-    done = new Set();
+    done = new Set(),
+    triggers = new Map();
+  function followUp(tool, reason) {
+    if (done.has(tool)) return;
+    triggers.set(tool, reason);
+    queue.unshift(tool);
+  }
   while (queue.length) {
     const tool = queue.shift();
     if (done.has(tool)) continue;
@@ -157,10 +163,11 @@ export function runTools({ goal, table, hold, history, proposed }, tools) {
     steps.push({
       tool,
       detail: observation.detail,
+      trigger: triggers.get(tool),
       selected: model && proposed.includes(tool),
     });
-    if (observation.drift && !table) queue.unshift("trace_discrepancy");
-    if (observation.risk && !table) queue.unshift("inspect_control");
+    if (observation.drift && !table) followUp("trace_discrepancy", "drift");
+    if (observation.risk && !table) followUp("inspect_control", "risk");
   }
   return { steps, model };
 }
